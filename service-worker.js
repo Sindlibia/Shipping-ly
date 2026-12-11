@@ -1,5 +1,5 @@
 /* SANAD PWA service worker. Keep this scope-relative for GitHub Pages. */
-const CACHE_NAME = 'sanad-pwa-v1';
+const CACHE_NAME = 'sanad-pwa-v2';
 const APP_ROOT = new URL('./', self.location.href);
 const OFFLINE_URL = new URL('./offline.html', APP_ROOT).href;
 const PRECACHE_URLS = [
@@ -7,7 +7,9 @@ const PRECACHE_URLS = [
   new URL('./manifest.webmanifest', APP_ROOT).href,
   new URL('./icons/icon-192.png', APP_ROOT).href,
   new URL('./icons/icon-512.png', APP_ROOT).href,
-  new URL('./icons/icon-maskable-512.png', APP_ROOT).href
+  new URL('./icons/icon-maskable-512.png', APP_ROOT).href,
+  new URL('./assets/sanad-brand.webp', APP_ROOT).href,
+  new URL('./assets/sanad-emblem.webp', APP_ROOT).href
 ];
 
 self.addEventListener('install', (event) => {

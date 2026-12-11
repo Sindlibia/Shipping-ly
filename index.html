@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0F172A">
+<meta name="theme-color" content="#111111">
 <meta name="description" content="سند للتسوق من الصين والشحن الجوي والبحري إلى ليبيا بكل سهولة.">
 <meta name="application-name" content="سند">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -261,6 +261,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .tl-step.current{color:var(--accent);font-weight:800}
 .tl-step.current::before{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-glow)}
 .contact-btn{display:flex;align-items:center;justify-content:center;gap:8px;background:#25D366;color:#fff;padding:14px;border-radius:var(--radius-sm);text-decoration:none;font-weight:800;margin-top:10px;font-size:.9rem}
+.order-whatsapp{width:100%;border:0;font-family:inherit;cursor:pointer}
 .notif-panel{position:fixed;top:0;right:50%;transform:translate(50%,-100%);width:100%;max-width:480px;background:var(--card-bg);border-radius:0 0 24px 24px;box-shadow:var(--shadow-hover);z-index:500;transition:transform .4s;padding:20px;max-height:70vh;overflow-y:auto}
 .notif-panel.show{transform:translate(50%,0)}
 .notif-panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid var(--border)}
@@ -323,6 +324,71 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 #network-banner{position:fixed;top:env(safe-area-inset-top);right:50%;transform:translateX(50%);z-index:11000;width:min(calc(100% - 24px),456px);padding:10px 14px;border-radius:0 0 14px 14px;background:#B45309;color:#fff;text-align:center;font-size:.82rem;font-weight:800;box-shadow:0 8px 20px #0002}
 .install-menu-item[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* SANAD brand refresh: restrained black, red and white system */
+.recaptcha-container{display:flex;justify-content:center;min-height:78px;margin:0 0 12px;overflow:hidden}
+
+:root{--primary:#101010;--secondary:#242424;--accent:#C8101E;--accent-glow:rgba(200,16,30,.24);--accent-light:#FFF1F2;--red:#C8101E;--bg:#F6F6F7;--bg-alt:#F0F0F1;--card-bg:#FFFFFF;--text-main:#151515;--text-muted:#68686B;--border:#E6E6E8;--shadow:0 5px 18px rgba(18,18,18,.06);--shadow-hover:0 14px 34px rgba(18,18,18,.13)}
+body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-light:rgba(240,68,79,.12);--bg:#101011;--bg-alt:#19191B;--card-bg:#202022;--text-main:#F7F7F8;--text-muted:#A6A6AA;--border:#343438;--lyd-color:#F5F5F5}
+#splash,#login-screen{background:radial-gradient(ellipse at 50% 0%,#3C090D 0%,#171112 42%,#080808 100%)}
+.splash-logo span,.splash-status{color:#E51B2B}
+.login-card{max-width:430px;padding:30px 28px 26px;border:1px solid #eee;box-shadow:0 28px 90px rgba(0,0,0,.38)}
+.login-logo{margin:0 auto 4px;height:172px;display:flex;align-items:center;justify-content:center}
+.login-logo img{display:block;width:min(100%,190px);height:172px;object-fit:contain}
+.login-subtitle{margin-bottom:20px}
+.login-welcome{text-align:center;margin:5px 0 22px}
+.login-welcome h2{font-size:1.4rem;font-weight:900;color:#141414;margin:9px 0 4px}
+.login-welcome p{font-size:.85rem;color:#6A6A6D}
+.brand-kicker{font-size:.68rem;letter-spacing:2px;font-weight:900;color:#C8101E}
+.auth-btn{border-radius:14px;min-height:51px;transition:transform .2s,box-shadow .2s,filter .2s}
+.auth-btn:hover,.btn-primary:hover,.admin-action-btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.auth-email,.btn-primary,.review-submit-btn,.coupon-box button,.admin-action-btn:not(.secondary):not(.success):not(.danger){background:linear-gradient(135deg,#D51B29,#A80E19);box-shadow:0 8px 20px rgba(200,16,30,.18)}
+.auth-phone{background:#171717;color:#fff}
+.login-input:focus,.form-control:focus,.search-container input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.login-toggle a{color:var(--accent)}
+.top-header{background:linear-gradient(115deg,#080808,#191919 76%,#35080C);border-bottom:3px solid #C8101E;border-radius:0 0 22px 22px;box-shadow:0 7px 24px rgba(0,0,0,.14)}
+.header-logo{display:flex;align-items:center;gap:9px}
+.header-logo h1{font-size:1.4rem;line-height:1}
+.header-logo small{display:block;margin-top:4px;color:#D7D7D7;font-size:.62rem;font-weight:600;letter-spacing:.2px}
+.header-emblem{display:block;object-fit:contain;background:#fff;border-radius:10px;padding:2px;width:48px;height:42px}
+.header-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:rgba(255,255,255,.09);transition:background .2s}
+.header-icon:active{background:rgba(255,255,255,.18)}
+.bottom-nav{box-shadow:0 -8px 28px rgba(0,0,0,.09)}
+.nav-item.active::after{height:4px;width:24px}
+.featured-slide{box-shadow:0 12px 24px rgba(0,0,0,.1)}
+.product-card{transition:transform .2s,box-shadow .2s}
+.product-card:active{transform:scale(.99)}
+.price-main,.details-price-main,.cart-item-price,.summary-row.total span:last-child{color:var(--text-main)}
+.flash-sale{background:linear-gradient(125deg,#A90D18 0%,#DB2432 58%,#292020 100%);box-shadow:0 12px 26px rgba(200,16,30,.16)}
+#admin-screen{max-width:1180px;left:0;right:0;margin:0 auto}
+.admin-header{background:linear-gradient(115deg,#090909,#242020 70%,#780D17);border-bottom:3px solid #C8101E}
+.admin-header h2 i{color:#F0444F}
+.admin-tab.active{background:linear-gradient(135deg,#D51B29,#A80E19);border-color:#C8101E}
+.admin-item-actions .admin-icon-btn.edit{background:#FFF1F2;color:#C8101E}
+.status-processing{background:#FFF1F2;color:#B20D18}
+.stat-blue .stat-icon{background:#FFF1F2;color:#C8101E}
+.stat-green .stat-icon{background:#F0FDF4;color:#16A34A}
+.points-badge{background:rgba(200,16,30,.18)}
+@media(min-width:760px){
+ body{background:#ECECEE}
+ #app-container{max-width:1160px;box-shadow:0 0 60px rgba(0,0,0,.12);border-left:1px solid #e2e2e2;border-right:1px solid #e2e2e2}
+ .top-header{padding:18px 34px}
+ main{padding-bottom:100px}
+ .screen{padding:26px 34px}
+ #screen-home .search-container{max-width:920px;margin:0 auto 24px}
+ #screen-home .featured-carousel{max-width:100%;margin:0 auto 10px}
+ #screen-home .featured-slide{min-width:48%;height:178px}
+ #screen-home .product-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+ #screen-home .product-image{height:190px}
+ .categories-scroll{justify-content:flex-start}
+ .bottom-nav{left:0;right:0;margin:auto;max-width:1160px;border-radius:22px 22px 0 0;padding-top:12px}
+ #admin-screen{max-width:1180px;border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:0 0 70px rgba(0,0,0,.16)}
+ .admin-header{padding:20px 34px}
+ .admin-body{width:100%;max-width:1180px;margin:0 auto;padding:28px 34px 100px}
+ .admin-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .admin-tabs{flex-wrap:wrap}
+}
+@media(max-width:380px){.login-card{padding:24px 18px}.login-logo{height:150px}.login-logo img{height:150px}.header-emblem{width:42px;height:38px}.header-actions{gap:8px}}
 </style>
 </head>
 <body>
@@ -331,16 +397,15 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 
 <div id="login-screen" class="hidden">
 <div class="login-card">
-<div class="login-logo">سـنـد<span>.</span></div>
+<div class="login-logo"><img src="./assets/sanad-brand.webp" alt="سند للشحن والتسوق" width="190" height="181" fetchpriority="high"></div>
 <div class="login-subtitle">تسوق من الصين بكل سهولة</div>
 <div class="login-error" id="login-error"></div>
 
 <div class="login-step active" id="login-step-main">
-<button class="auth-btn auth-google" onclick="loginWithGoogle()"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>متابعة عبر Google</button>
-<div class="auth-divider">أو</div>
-<button class="auth-btn auth-email" onclick="showLoginStep('email')"><i class="fas fa-envelope"></i> البريد الإلكتروني</button>
-<button class="auth-btn auth-phone" onclick="showLoginStep('phone')"><i class="fas fa-mobile-alt"></i> رقم الهاتف (سريع)</button>
-<div class="login-toggle"><span style="font-size:.75rem;color:#94A3B8;display:block;margin-top:15px"><i class="fas fa-shield-alt"></i> بياناتك محمية</span></div>
+<div class="login-welcome"><span class="brand-kicker">SANAD • ليبيا</span><h2>أهلاً بيك في سند</h2><p>تسوّق من الصين، وخلي الشحن علينا.</p></div>
+<button class="auth-btn auth-email" onclick="showLoginStep('email')"><i class="fas fa-envelope"></i> البريد الإلكتروني وكلمة المرور</button>
+<button class="auth-btn auth-phone" onclick="showLoginStep('phone')"><i class="fas fa-mobile-alt"></i> الدخول برقم الهاتف</button>
+<div class="login-toggle"><span style="font-size:.75rem;color:#94A3B8;display:block;margin-top:15px"><i class="fas fa-shield-alt"></i> تسجيل آمن • لا نستخدم Google أو الدخول المجهول</span></div>
 </div>
 
 <div class="login-step" id="login-step-email">
@@ -354,11 +419,20 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 </div>
 
 <div class="login-step" id="login-step-phone">
-<h3 style="text-align:center;margin-bottom:10px;color:#0F172A;font-size:1.1rem">دخول سريع</h3>
-<p style="text-align:center;font-size:.8rem;color:#64748B;margin-bottom:20px">أدخل رقمك للدخول السريع</p>
-<input type="tel" id="phone-input" class="login-input" placeholder="09XXXXXXXX" maxlength="10" inputmode="numeric">
-<button class="auth-btn auth-phone" onclick="loginWithPhone()"><i class="fas fa-arrow-left"></i> متابعة</button>
+<h3 style="text-align:center;margin-bottom:10px;color:#111;font-size:1.1rem">دخول برقم الهاتف</h3>
+<p style="text-align:center;font-size:.8rem;color:#64748B;margin-bottom:16px">بنرسلولك رمز تحقق SMS. اكتب الرقم الليبي أو الدولي مع رمز الدولة.</p>
+<input type="tel" id="phone-input" class="login-input" placeholder="0912345678 أو +218912345678" maxlength="18" inputmode="tel" autocomplete="tel">
+<div id="phone-recaptcha-container" class="recaptcha-container"></div>
+<button class="auth-btn auth-phone" id="phone-send-btn" onclick="loginWithPhone()"><i class="fas fa-sms"></i> إرسال رمز التحقق</button>
 <div class="login-toggle"><a onclick="showLoginStep('main')" style="font-size:.75rem"><i class="fas fa-arrow-right"></i> رجوع</a></div>
+</div>
+
+<div class="login-step" id="login-step-phone-code">
+<h3 style="text-align:center;margin-bottom:10px;color:#111;font-size:1.1rem">تأكيد رقم الهاتف</h3>
+<p id="phone-code-hint" style="text-align:center;font-size:.8rem;color:#64748B;margin-bottom:16px">أدخل رمز التحقق المرسل برسالة SMS.</p>
+<input type="text" id="sms-code-input" class="login-input" placeholder="رمز التحقق المكوّن من 6 أرقام" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+<button class="auth-btn auth-phone" onclick="confirmPhoneCode()"><i class="fas fa-check"></i> تأكيد وتسجيل الدخول</button>
+<div class="login-toggle"><a onclick="showLoginStep('phone')" style="font-size:.75rem"><i class="fas fa-redo"></i> تغيير الرقم أو إعادة المحاولة</a></div>
 </div>
 </div>
 </div>
@@ -368,7 +442,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 
 <div id="app-container" class="hidden">
 <header class="top-header">
-<div class="header-logo" id="logo-hold"><h1>سـنـد<span>.</span></h1></div>
+<div class="header-logo" id="logo-hold"><img class="header-emblem" src="./assets/sanad-emblem.webp" alt="" width="52" height="42"><div><h1>سـنـد<span>.</span></h1><small>تسوّق • شحن • توصيل</small></div></div>
 <div class="header-actions">
 <div class="sync-dot" id="sync-dot"></div>
 <div class="header-icon" onclick="openNotifications()"><i class="fas fa-bell"></i><span class="header-badge"></span></div>
@@ -515,13 +589,18 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 <div class="admin-badge hidden" id="admin-badge"><i class="fas fa-shield-alt"></i> مدير</div>
 </div>
 </div>
+<div class="menu-list hidden" id="legacy-account-link-list">
+<div class="menu-item" onclick="openAccountLink('phone')"><div class="menu-icon"><i class="fas fa-mobile-alt"></i></div><div class="menu-text">ربط حسابي برقم الهاتف</div><i class="fas fa-chevron-left menu-arrow"></i></div>
+<div class="menu-item" onclick="openAccountLink('email')"><div class="menu-icon"><i class="fas fa-envelope"></i></div><div class="menu-text">ربط حسابي ببريد وكلمة مرور</div><i class="fas fa-chevron-left menu-arrow"></i></div>
+<p style="padding:0 16px 14px;color:var(--text-muted);font-size:.76rem">للمحافظة على طلباتك القديمة قبل تسجيل الخروج.</p>
+</div>
 <div class="menu-list">
 <div class="menu-item" onclick="showScreen('screen-wishlist')"><div class="menu-icon" style="color:var(--red);background:#FFF1F2"><i class="fas fa-heart"></i></div><div class="menu-text">المفضلة</div><span id="wishlist-count" style="background:var(--red);color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:800">0</span></div>
 </div>
 <div class="menu-list">
 <div class="menu-item install-menu-item" id="install-menu-item" onclick="installPWA()"><div class="menu-icon" style="background:#E0F2FE;color:#0284C7"><i class="fas fa-download"></i></div><div class="menu-text">تثبيت تطبيق سند</div><span id="install-status" style="font-size:.75rem;color:var(--text-muted)">إضافة للهاتف</span></div>
 <div class="menu-item" onclick="initFCM()"><div class="menu-icon" style="background:#DBEAFE;color:#2563EB"><i class="fas fa-bell"></i></div><div class="menu-text">تفعيل الإشعارات</div><span id="fcm-status" style="font-size:.75rem;color:var(--text-muted)">غير مفعل</span></div>
-<div class="menu-item" onclick="openSettingsModal()"><div class="menu-icon" style="background:var(--accent);color:#fff"><i class="fas fa-cog"></i></div><div class="menu-text">إعدادات سعر الصرف</div><i class="fas fa-chevron-left menu-arrow"></i></div>
+<div class="menu-item hidden" id="admin-exchange-menu-item" onclick="openSettingsModal()"><div class="menu-icon" style="background:var(--accent);color:#fff"><i class="fas fa-cog"></i></div><div class="menu-text">إعدادات سعر الصرف</div><i class="fas fa-chevron-left menu-arrow"></i></div>
 <div class="menu-item"><div class="menu-icon"><i class="fas fa-moon"></i></div><div class="menu-text">الوضع الليلي</div><div class="toggle-switch" id="dark-toggle" onclick="toggleDarkMode()"></div></div>
 <div class="menu-item" onclick="requestAdminAccess()"><div class="menu-icon" style="background:#FEF3C7;color:#D97706"><i class="fas fa-shield-alt"></i></div><div class="menu-text" style="color:#D97706;font-weight:800">لوحة الإدارة</div><i class="fas fa-chevron-left menu-arrow"></i></div>
 </div>
@@ -701,16 +780,6 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 </div>
 </div>
 
-<div class="modal-overlay" id="admin-code-modal">
-<div class="modal-content">
-<div style="text-align:center;margin-bottom:20px"><i class="fas fa-shield-alt" style="font-size:3rem;color:#F59E0B"></i><h3 style="margin-top:15px;font-weight:800">لوحة الإدارة</h3></div>
-<input type="password" id="admin-code-input" class="form-control" placeholder="رمز الإدارة" style="text-align:center;font-size:1.1rem;letter-spacing:3px">
-<div id="admin-code-error" style="color:#DC2626;font-size:.8rem;font-weight:700;text-align:center;margin-top:10px;display:none"></div>
-<button class="btn-primary mt-20" onclick="verifyAdminCode()"><i class="fas fa-lock-open"></i> دخول</button>
-<button class="btn-outline" style="margin-top:10px" onclick="document.getElementById('admin-code-modal').classList.remove('active')">إلغاء</button>
-</div>
-</div>
-
 <div class="notif-overlay" id="notif-overlay" onclick="closeNotifications()"></div>
 <div class="notif-panel" id="notif-panel">
 <div class="notif-panel-header"><h3><i class="fas fa-bell" style="color:var(--accent)"></i> الإشعارات</h3><i class="fas fa-times" style="cursor:pointer;color:var(--text-muted)" onclick="closeNotifications()"></i></div>
@@ -767,12 +836,11 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import { getDatabase, ref, get, set, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
-import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, EmailAuthProvider, PhoneAuthProvider, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-messaging.js";
 
 const firebaseConfig = {apiKey:"AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98",authDomain:"air-and-sea-freight-bill.firebaseapp.com",databaseURL:"https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"air-and-sea-freight-bill",storageBucket:"air-and-sea-freight-bill.firebasestorage.app",messagingSenderId:"3581671525",appId:"1:3581671525:web:f173f79443c4020a0c6e8c",measurementId:"G-ES2E3BP3E8"};
 const VAPID_KEY = "BFmYKwG-ikRuQK2zuFzmAg3xx_HJ32zJq2d9AncRCBhpXtlQ3Z3DSt3DaEEbWX9118I3vNd6f90sh_nIBZtb-t8";
-const ADMIN_CODE = "سند21";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -794,6 +862,8 @@ let detailQty = 1;
 let currentStore = '1688';
 let currentCat = 'الكل';
 let emailMode = 'login';
+let phoneConfirmation = null;
+let phoneRecaptchaVerifier = null;
 let searchDebounceTimer = null;
 
 const $ = id => document.getElementById(id);
@@ -845,13 +915,13 @@ function hideSplash(){const s=$('splash');if(s){s.classList.add('hide');setTimeo
 setTimeout(hideSplash, 3500);
 
 // ============ AUTH ============
-function showLoginStep(step){document.querySelectorAll('.login-step').forEach(s=>s.classList.remove('active'));$('login-step-'+step).classList.add('active');$('login-error').classList.remove('show')}
+function showLoginStep(step){document.querySelectorAll('.login-step').forEach(s=>s.classList.remove('active'));$('login-step-'+step).classList.add('active');$('login-error').classList.remove('show');if(step==='main'&&auth.currentUser?.isAnonymous){$('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden')}}
 function showLoginError(msg){const el=$('login-error');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),5000)}
 window.showLoginStep = showLoginStep;
-
-window.loginWithGoogle = async function(){
-try{showToast('جاري الاتصال...','info');await signInWithPopup(auth,new GoogleAuthProvider())}
-catch(err){if(err.code==='auth/popup-closed-by-user')return;if(err.code==='auth/unauthorized-domain')return showLoginError('النطاق غير مصرح');showLoginError('فشل: '+err.message)}
+window.openAccountLink = function(method){
+if(!auth.currentUser?.isAnonymous)return showToast('هذا الحساب مرتبط بالفعل.','info');
+$('app-container').classList.add('hidden');$('login-screen').classList.remove('hidden');
+if(method==='email'){if(emailMode==='login')window.toggleEmailMode();showLoginStep('email')}else showLoginStep('phone');
 };
 
 window.submitEmailAuth = async function(){
@@ -859,7 +929,7 @@ const email=$('email-input').value.trim(),password=$('password-input').value,con
 if(!email||!password)return showLoginError('املأ الحقول');
 if(password.length<6)return showLoginError('كلمة المرور 6+ أحرف');
 try{
-if(emailMode==='signup'){if(password!==confirm)return showLoginError('كلمتا المرور غير متطابقتين');await createUserWithEmailAndPassword(auth,email,password);showToast('تم إنشاء الحساب ✓','success')}
+if(emailMode==='signup'){if(password!==confirm)return showLoginError('كلمتا المرور غير متطابقتين');if(auth.currentUser?.isAnonymous){await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(email,password));showToast('تم ربط البريد وحافظنا على طلباتك ✓','success')}else{await createUserWithEmailAndPassword(auth,email,password);showToast('تم إنشاء الحساب ✓','success')}}
 else await signInWithEmailAndPassword(auth,email,password);
 }catch(err){
 const msgs={'auth/invalid-email':'بريد غير صحيح','auth/user-not-found':'لا يوجد حساب','auth/wrong-password':'كلمة المرور خاطئة','auth/email-already-in-use':'البريد مستخدم','auth/weak-password':'كلمة المرور ضعيفة','auth/too-many-requests':'محاولات كثيرة'};
@@ -876,11 +946,58 @@ $('email-mode-link').textContent = emailMode === 'login' ? 'إنشاء حساب'
 $('password-confirm').classList.toggle('hidden', emailMode === 'login');
 };
 
+function normalizePhoneNumber(raw){
+let digits=String(raw||'').replace(/\D/g,'');
+let phone='';
+if(String(raw||'').trim().startsWith('+')) phone='+'+digits;
+else if(digits.startsWith('00')) phone='+'+digits.slice(2);
+else if(digits.startsWith('218')) phone='+'+digits;
+else if(digits.startsWith('0')) phone='+218'+digits.slice(1);
+else if(digits.length===9) phone='+218'+digits;
+return /^\+[1-9]\d{7,14}$/.test(phone)?phone:'';
+}
+
 window.loginWithPhone = async function(){
-const phone=$('phone-input').value.trim();
-if(phone.length<9)return showLoginError('رقم غير صحيح');
-try{showToast('جاري الدخول...','info');const cred=await signInAnonymously(auth);await update(ref(db,`users/${cred.user.uid}`),{phone,lastLogin:Date.now()})}
-catch(err){showLoginError('فشل: '+err.message)}
+const phone=normalizePhoneNumber($('phone-input').value);
+if(!phone)return showLoginError('تأكد من الرقم؛ اكتب رقم ليبيا مثل 0912345678 أو رقم دولي مع +');
+const button=$('phone-send-btn');
+try{
+button.disabled=true;
+auth.languageCode='ar';
+if(!phoneRecaptchaVerifier) phoneRecaptchaVerifier=new RecaptchaVerifier(auth,'phone-recaptcha-container',{});
+phoneConfirmation=await signInWithPhoneNumber(auth,phone,phoneRecaptchaVerifier);
+$('phone-code-hint').textContent=`أرسلنا رمز التحقق إلى ${phone}.`;
+showLoginStep('phone-code');
+showToast('تم إرسال رمز التحقق عبر SMS','success');
+}catch(err){
+const msgs={'auth/invalid-phone-number':'رقم الهاتف غير صالح.','auth/operation-not-allowed':'فعّل تسجيل الهاتف من Firebase Authentication.','auth/unauthorized-domain':'أضف نطاق الموقع إلى النطاقات المصرّح بها في Firebase.','auth/captcha-check-failed':'تعذّر إكمال اختبار reCAPTCHA؛ أعد المحاولة.','auth/too-many-requests':'محاولات كثيرة؛ انتظر قليلاً ثم أعد المحاولة.','auth/quota-exceeded':'وصل المشروع إلى حد رسائل SMS المتاح.','auth/billing-not-enabled':'تحقق من إعدادات خطة Firebase الخاصة بإرسال SMS.'};
+showLoginError(msgs[err.code]||'تعذر إرسال رمز التحقق: '+err.message);
+try{phoneRecaptchaVerifier?.clear()}catch(_){}
+phoneRecaptchaVerifier=null;
+}finally{button.disabled=false}
+};
+
+window.confirmPhoneCode = async function(){
+const code=$('sms-code-input').value.replace(/\D/g,'');
+if(!phoneConfirmation)return showLoginError('اطلب رمز تحقق جديد أولاً.');
+if(!/^\d{6}$/.test(code))return showLoginError('اكتب رمز التحقق المكوّن من 6 أرقام.');
+try{
+const result=auth.currentUser?.isAnonymous
+?await linkWithCredential(auth.currentUser,PhoneAuthProvider.credential(phoneConfirmation.verificationId,code))
+:await phoneConfirmation.confirm(code);
+await update(ref(db,`users/${result.user.uid}`),{phone:result.user.phoneNumber,lastLogin:Date.now()});
+state.user=result.user;
+phoneConfirmation=null;
+$('sms-code-input').value='';
+$('login-screen').classList.add('hidden');
+$('app-container').classList.remove('hidden');
+updateProfileDisplay();
+updateAdminUI();
+showToast('تم تسجيل الدخول وحفظ بيانات حسابك','success');
+}catch(err){
+const msgs={'auth/invalid-verification-code':'رمز التحقق غير صحيح.','auth/code-expired':'انتهت صلاحية الرمز؛ اطلب رمزاً جديداً.','auth/session-expired':'انتهت صلاحية جلسة التحقق؛ ابدأ من جديد.','auth/credential-already-in-use':'هذا الرقم مرتبط بحساب آخر. ادخل به أولاً أو تواصل مع الدعم لنقل الطلبات.'};
+showLoginError(msgs[err.code]||'تعذر تأكيد الرمز: '+err.message);
+}
 };
 
 window.doLogout = async function(){
@@ -889,7 +1006,8 @@ try{await signOut(auth);cart=[];updateBadge();state.listeners.forEach(fn=>fn&&fn
 catch(err){console.error(err)}
 };
 
-document.getElementById('phone-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/\D/g,'')});
+document.getElementById('phone-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/[^\d+]/g,'').replace(/(?!^)\+/g,'')});
+document.getElementById('sms-code-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 
 onAuthStateChanged(auth, async (user) => {
 if(user){
@@ -920,14 +1038,15 @@ hideSplash();
 function updateProfileDisplay(){
 if(!state.user)return;
 const name = state.user.displayName || state.userData?.displayName || (state.user.isAnonymous ? 'مستخدم سند' : (state.user.email?.split('@')[0] || 'مستخدم'));
-const email = state.user.email || (state.user.isAnonymous ? 'دخول سريع' : '—');
+const email = state.user.email || state.user.phoneNumber || (state.user.isAnonymous ? 'دخول سريع' : '—');
 $('account-name').textContent = name;
 $('account-email').textContent = email;
+$('legacy-account-link-list')?.classList.toggle('hidden',!state.user.isAnonymous);
 const avatar = $('profile-avatar');
 if(state.user.photoURL){avatar.innerHTML = `<img src="${state.user.photoURL}" alt="">`}
 else{avatar.innerHTML = `<span style="font-weight:900;font-size:1.3rem">${name.charAt(0).toUpperCase()}</span>`}
 }
-function updateAdminUI(){const badge = $('admin-badge');if(state.isAdmin) badge.classList.remove('hidden');else badge.classList.add('hidden')}
+function updateAdminUI(){const badge = $('admin-badge');if(state.isAdmin) badge.classList.remove('hidden');else badge.classList.add('hidden');$('admin-exchange-menu-item')?.classList.toggle('hidden',!state.isAdmin)}
 
 async function saveUserField(key, value){if(!state.user) return;try{await update(ref(db, `users/${state.user.uid}`), {[key]: value})}catch(e){console.warn(e)}}
 
@@ -1310,6 +1429,14 @@ if(showMsg) showToast(`تم تحميل ${userOrders.length} طلب`,'success');
 }catch(err){c.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle" style="color:var(--warning)"></i><h3>تعذر التحميل</h3></div>'}
 };
 
+window.shareOrderWhatsApp = function(order){
+if(!order)return;
+const customer=order.customer||{};
+const items=(order.items||[]).map(item=>`• ${item.name} × ${item.qty}`).join('\n');
+const message=[`طلب جديد من سند: ${order.orderId||'—'}`,`الاسم: ${customer.name||'—'}`,`الهاتف: ${customer.phone||order.customerPhone||'—'}`,`المدينة: ${customer.city||'—'}`,`الإجمالي: ${order.total?.lyd||'—'}`,items].filter(Boolean).join('\n');
+window.open(`https://wa.me/218914114181?text=${encodeURIComponent(message)}`,'_blank','noopener,noreferrer');
+};
+
 function renderOrders(){
 const c = $('orders-container');
 if(!c) return;
@@ -1323,6 +1450,13 @@ const firstItem = o.items && o.items[0];
 const card = document.createElement('div');
 card.className = 'order-card';
 card.innerHTML = `<div class="order-header"><span class="order-id">#${(o.orderId || o.fbKey || '').substring(0, 12).toUpperCase()}</span><span class="order-status ${statusClass}">${statusText}</span></div>${firstItem ? `<div style="display:flex;gap:10px;margin-bottom:15px"><img src="${firstItem.image}" style="width:55px;height:55px;border-radius:10px;object-fit:cover"><div><h4 style="font-size:.9rem;margin-bottom:4px">${firstItem.name}</h4><p style="font-size:.75rem;color:var(--text-muted)">${o.items.length} منتج • ${o.total?.lyd || ''}</p></div></div>` : ''}<div class="order-timeline"><div class="tl-step done">تم استلام الطلب</div><div class="tl-step ${status === 'processing' ? 'current' : (status !== 'processing' ? 'done' : '')}">قيد التجهيز</div><div class="tl-step ${status === 'shipped' ? 'current' : (status === 'delivered' ? 'done' : '')}">في الشحن</div><div class="tl-step ${status === 'delivered' ? 'current' : ''}">تم التوصيل</div></div>`;
+const shareButton=document.createElement('button');
+shareButton.type='button';
+shareButton.className='contact-btn order-whatsapp';
+shareButton.title='يفتح رسالة جاهزة؛ اضغط إرسال داخل WhatsApp لإيصالها';
+shareButton.innerHTML='<i class="fab fa-whatsapp"></i> إرسال ملخص الطلب إلى واتساب';
+shareButton.addEventListener('click',event=>{event.stopPropagation();shareOrderWhatsApp(o)});
+card.appendChild(shareButton);
 c.appendChild(card);
 });
 }
@@ -1342,9 +1476,10 @@ document.querySelector('main').scrollTop = 0;
 };
 
 // ============ SETTINGS ============
-window.openSettingsModal = function(){$('input-rate-lyd').value = state.rateLYD;$('input-rate-cny').value = state.rateCNY;$('settings-modal').classList.add('active')};
+window.openSettingsModal = function(){if(!requireAdmin())return;$('input-rate-lyd').value = state.rateLYD;$('input-rate-cny').value = state.rateCNY;$('settings-modal').classList.add('active')};
 window.closeSettingsModal = function(){$('settings-modal').classList.remove('active')};
 window.saveSettings = async function(){
+if(!requireAdmin())return;
 const l = parseFloat($('input-rate-lyd').value);
 const c = parseFloat($('input-rate-cny').value);
 if(l > 0 && c > 0){
@@ -1442,40 +1577,10 @@ if(t) t.innerHTML = `<div class="flash-timer-box">${h}</div>:<div class="flash-t
 }, 1000);
 
 // ============ ADMIN ============
+function requireAdmin(){if(state.user&&state.isAdmin)return true;showToast('غير مصرح: هذه العملية للمشرف فقط.','error');return false}
 window.requestAdminAccess = function(){
-if(state.isAdmin) openAdmin();
-else {$('admin-code-modal').classList.add('active');setTimeout(() => $('admin-code-input')?.focus(), 300)}
-};
-
-window.verifyAdminCode = async function(){
-const code = $('admin-code-input').value.trim();
-const errEl = $('admin-code-error');
-if(code !== ADMIN_CODE){errEl.textContent = 'رمز غير صحيح';errEl.style.display = 'block';setTimeout(() => errEl.style.display = 'none', 3000);return}
-try{
-const adminSnap = await get(ref(db, `admins/${state.user.uid}`));
-if(adminSnap.exists() && adminSnap.val() === true){
-state.isAdmin = true;
-$('admin-code-modal').classList.remove('active');
-$('admin-code-input').value = '';
-updateAdminUI();
-openAdmin();
-} else {
-const allAdminsSnap = await get(ref(db, 'admins'));
-if(!allAdminsSnap.exists() || Object.keys(allAdminsSnap.val()).length === 0){
-await set(ref(db, `admins/${state.user.uid}`), true);
-state.isAdmin = true;
-$('admin-code-modal').classList.remove('active');
-$('admin-code-input').value = '';
-updateAdminUI();
-showToast('تم تعيينك مديراً ✓','success');
-openAdmin();
-} else {
-errEl.textContent = 'هذا الحساب ليس لديه صلاحية إدارة';
-errEl.style.display = 'block';
-setTimeout(() => errEl.style.display = 'none', 3000);
-}
-}
-}catch(err){errEl.textContent = 'خطأ: ' + err.message;errEl.style.display = 'block'}
+if(state.isAdmin) return openAdmin();
+showToast('هذا الحساب ليس مديراً. يجب تعيين صلاحية المدير من Firebase Console؛ رمز داخل الموقع لا يمنح صلاحية آمنة.','error');
 };
 
 window.openAdmin = function(){
@@ -1537,10 +1642,12 @@ c.appendChild(el);
 }
 
 window.updateOrderStatus = async function(fbKey, status){
+if(!requireAdmin())return;
 try{await update(ref(db, `orders/${fbKey}`), {status});showToast('تم التحديث ✓','success');loadAdminData()}
 catch(err){showToast('فشل','error')}
 };
 window.deleteOrder = async function(fbKey){
+if(!requireAdmin())return;
 if(!confirm('حذف الطلب؟')) return;
 try{await remove(ref(db, `orders/${fbKey}`));showToast('تم الحذف','success');loadAdminData()}
 catch(err){showToast('فشل','error')}
@@ -1560,6 +1667,7 @@ c.appendChild(el);
 }
 
 window.openProductForm = function(id = null){
+if(!requireAdmin())return;
 $('product-form-id').value = id || '';
 $('product-form-title').textContent = id ? 'تعديل منتج' : 'إضافة منتج';
 if(id){
@@ -1585,6 +1693,7 @@ $('product-form-modal').classList.add('active');
 window.closeProductForm = function(){$('product-form-modal').classList.remove('active')};
 
 window.saveProduct = async function(){
+if(!requireAdmin())return;
 const id = $('product-form-id').value;
 const name = $('product-form-name').value.trim();
 const price = parseFloat($('product-form-price').value);
@@ -1609,6 +1718,7 @@ loadAdminData();
 };
 
 window.deleteProduct = async function(id){
+if(!requireAdmin())return;
 if(!confirm('حذف المنتج؟')) return;
 try{await remove(ref(db, `products/${id}`));showToast('تم الحذف','success');loadAdminData()}
 catch(err){showToast('فشل','error')}
@@ -1629,10 +1739,12 @@ c.appendChild(el);
 });
 }
 
-window.openCouponForm = function(){$('coupon-form-modal').classList.add('active');$('coupon-form-code').value = '';$('coupon-form-value').value = '';$('coupon-form-min').value = 0};
+window.openCouponForm = function(){
+if(!requireAdmin())return;$('coupon-form-modal').classList.add('active');$('coupon-form-code').value = '';$('coupon-form-value').value = '';$('coupon-form-min').value = 0};
 window.closeCouponForm = function(){$('coupon-form-modal').classList.remove('active')};
 
 window.saveCoupon = async function(){
+if(!requireAdmin())return;
 const code = $('coupon-form-code').value.trim().toUpperCase();
 const type = $('coupon-form-type').value;
 const value = parseFloat($('coupon-form-value').value);
@@ -1642,6 +1754,7 @@ try{await set(ref(db, `coupons/${code}`), {type, value, min});showToast('تم ا
 catch(err){showToast('فشل','error')}
 };
 window.deleteCoupon = async function(code){
+if(!requireAdmin())return;
 if(!confirm('حذف الكوبون؟')) return;
 try{await remove(ref(db, `coupons/${code}`));showToast('تم الحذف','success');loadAdminData()}
 catch(err){showToast('فشل','error')}
@@ -1662,6 +1775,7 @@ c.appendChild(el);
 }
 
 window.openBannerForm = function(id = null){
+if(!requireAdmin())return;
 $('banner-form-modal').classList.add('active');
 if(id){
 const b = state.banners[id];
@@ -1689,6 +1803,7 @@ $('banner-form-order').value = 1;
 window.closeBannerForm = function(){$('banner-form-modal').classList.remove('active')};
 
 window.saveBanner = async function(){
+if(!requireAdmin())return;
 const id = Date.now();
 const data = {id,title: $('banner-form-title').value.trim(),desc: $('banner-form-desc').value.trim(),icon: $('banner-form-icon').value.trim() || 'fa-plane',color1: $('banner-form-color1').value,color2: $('banner-form-color2').value,btn: $('banner-form-btn').value.trim() || 'اكتشف',action: $('banner-form-action').value.trim(),order: parseInt($('banner-form-order').value) || 1};
 if(!data.title || !data.desc) return showToast('املأ الحقول','error');
@@ -1696,12 +1811,14 @@ try{await set(ref(db, `banners/${id}`), data);showToast('تم الحفظ ✓','s
 catch(err){showToast('فشل','error')}
 };
 window.deleteBanner = async function(id){
+if(!requireAdmin())return;
 if(!confirm('حذف البانر؟')) return;
 try{await remove(ref(db, `banners/${id}`));showToast('تم الحذف','success');loadAdminData()}
 catch(err){showToast('فشل','error')}
 };
 
 window.saveAdminRates = async function(){
+if(!requireAdmin())return;
 const l = parseFloat($('admin-input-rate-lyd').value);
 const c = parseFloat($('admin-input-rate-cny').value);
 if(l > 0 && c > 0){
@@ -1754,12 +1871,14 @@ c.appendChild(el);
 }
 
 window.deleteToken = async function(token){
+if(!requireAdmin())return;
 if(!confirm('حذف الجهاز؟')) return;
 try{await remove(ref(db, `fcm-tokens/${token}`));showToast('تم الحذف','success');loadAdminTokens()}
 catch(err){showToast('فشل','error')}
 };
 
 window.sendAdminNotification = async function(){
+if(!requireAdmin())return;
 const title = $('notif-title').value.trim();
 const body = $('notif-body').value.trim();
 const url = $('notif-url').value.trim();
