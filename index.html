@@ -2,8 +2,16 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0F172A">
+<meta name="description" content="سند للتسوق من الصين والشحن الجوي والبحري إلى ليبيا بكل سهولة.">
+<meta name="application-name" content="سند">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سند">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>سند | SANAD</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -11,7 +19,7 @@
 :root{--primary:#0F172A;--secondary:#1E293B;--accent:#3B82F6;--accent-glow:rgba(59,130,246,.4);--accent-light:#EFF6FF;--red:#EF4444;--bg:#F8FAFC;--bg-alt:#F1F5F9;--card-bg:#FFF;--text-main:#0F172A;--text-muted:#64748B;--border:#E2E8F0;--radius:18px;--radius-sm:12px;--radius-xs:8px;--shadow:0 4px 15px rgba(15,23,42,.05);--shadow-hover:0 12px 30px rgba(15,23,42,.12);--transition:all .3s cubic-bezier(.4,0,.2,1);--success:#10B981;--warning:#F59E0B;--lyd-color:#059669}
 body.dark-mode{--primary:#020617;--secondary:#0F172A;--accent:#60A5FA;--accent-light:#1E3A8A33;--bg:#0A0F1C;--bg-alt:#111827;--card-bg:#1E293B;--text-main:#F1F5F9;--text-muted:#94A3B8;--border:#334155;--lyd-color:#34D399}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Tajawal',sans-serif;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--text-main);overflow:hidden;height:100vh;display:flex;justify-content:center;transition:background .3s}
+body{background:var(--bg);color:var(--text-main);overflow:hidden;height:100vh;height:100dvh;display:flex;justify-content:center;transition:background .3s}
 .hidden{display:none!important}
 #splash{position:fixed;inset:0;background:linear-gradient(135deg,#0F172A,#1E293B);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10000;transition:opacity .6s,visibility .6s}
 #splash.hide{opacity:0;visibility:hidden;pointer-events:none}
@@ -128,7 +136,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .skeleton-img{height:160px}
 .skeleton-line{height:12px;margin:10px 12px;border-radius:6px}
 @keyframes skeletonShine{0%{background-position:200% 0}100%{background-position:-200% 0}}
-.bottom-nav{position:absolute;bottom:0;width:100%;background:var(--card-bg);display:flex;justify-content:space-around;padding:10px 5px 18px 5px;box-shadow:0 -4px 20px rgba(0,0,0,.08);border-top:1px solid var(--border);z-index:100;border-radius:24px 24px 0 0}
+.bottom-nav{position:absolute;bottom:0;width:100%;background:var(--card-bg);display:flex;justify-content:space-around;padding:10px 5px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(0,0,0,.08);border-top:1px solid var(--border);z-index:100;border-radius:24px 24px 0 0}
 .nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text-muted);cursor:pointer;flex:1;position:relative}
 .nav-item.active{color:var(--accent)}
 .nav-item.active::after{content:'';position:absolute;bottom:-8px;width:18px;height:3px;background:var(--accent);border-radius:3px}
@@ -312,6 +320,9 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .whatsapp-fab{position:fixed;bottom:100px;left:20px;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;box-shadow:0 8px 25px rgba(37,211,102,.5);cursor:pointer;z-index:200}
 .text-center{text-align:center}
 .mt-20{margin-top:20px}
+#network-banner{position:fixed;top:env(safe-area-inset-top);right:50%;transform:translateX(50%);z-index:11000;width:min(calc(100% - 24px),456px);padding:10px 14px;border-radius:0 0 14px 14px;background:#B45309;color:#fff;text-align:center;font-size:.82rem;font-weight:800;box-shadow:0 8px 20px #0002}
+.install-menu-item[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
@@ -353,6 +364,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 </div>
 
 <div class="toast-container" id="toast-container"></div>
+<div id="network-banner" role="status" aria-live="polite" hidden>أنت غير متصل — بعض الخدمات تحتاج إلى الإنترنت</div>
 
 <div id="app-container" class="hidden">
 <header class="top-header">
@@ -507,6 +519,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 <div class="menu-item" onclick="showScreen('screen-wishlist')"><div class="menu-icon" style="color:var(--red);background:#FFF1F2"><i class="fas fa-heart"></i></div><div class="menu-text">المفضلة</div><span id="wishlist-count" style="background:var(--red);color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:800">0</span></div>
 </div>
 <div class="menu-list">
+<div class="menu-item install-menu-item" id="install-menu-item" onclick="installPWA()"><div class="menu-icon" style="background:#E0F2FE;color:#0284C7"><i class="fas fa-download"></i></div><div class="menu-text">تثبيت تطبيق سند</div><span id="install-status" style="font-size:.75rem;color:var(--text-muted)">إضافة للهاتف</span></div>
 <div class="menu-item" onclick="initFCM()"><div class="menu-icon" style="background:#DBEAFE;color:#2563EB"><i class="fas fa-bell"></i></div><div class="menu-text">تفعيل الإشعارات</div><span id="fcm-status" style="font-size:.75rem;color:var(--text-muted)">غير مفعل</span></div>
 <div class="menu-item" onclick="openSettingsModal()"><div class="menu-icon" style="background:var(--accent);color:#fff"><i class="fas fa-cog"></i></div><div class="menu-text">إعدادات سعر الصرف</div><i class="fas fa-chevron-left menu-arrow"></i></div>
 <div class="menu-item"><div class="menu-icon"><i class="fas fa-moon"></i></div><div class="menu-text">الوضع الليلي</div><div class="toggle-switch" id="dark-toggle" onclick="toggleDarkMode()"></div></div>
@@ -706,6 +719,50 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 
 <div class="zoom-overlay" id="zoom-overlay" onclick="closeZoom()"><i class="fas fa-times zoom-close"></i><img id="zoom-img" src=""></div>
 <div class="whatsapp-fab" onclick="window.open('https://wa.me/218914114181','_blank')"><i class="fab fa-whatsapp"></i></div>
+
+<script>
+(() => {
+  let installPrompt = null;
+  const status = () => document.getElementById('install-status');
+  const installed = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const refreshInstallStatus = () => {
+    const el = status();
+    if (el && installed()) el.textContent = 'مثبت ✓';
+  };
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    installPrompt = event;
+    const el = status();
+    if (el && !installed()) el.textContent = 'تثبيت';
+  });
+  window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    const el = status();
+    if (el) el.textContent = 'مثبت ✓';
+  });
+  window.installPWA = async () => {
+    if (installed()) return window.showToast?.('تطبيق سند مثبت بالفعل','info');
+    if (!installPrompt) return window.showToast?.('من قائمة المتصفح اختر «إضافة إلى الشاشة الرئيسية» لتثبيت سند','info');
+    installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    installPrompt = null;
+    if (choice?.outcome === 'accepted') {
+      const el = status();
+      if (el) el.textContent = 'مثبت ✓';
+    }
+  };
+  refreshInstallStatus();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js')
+      .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
+  }
+  const banner = document.getElementById('network-banner');
+  const setNetworkState = () => { if (banner) banner.hidden = navigator.onLine; };
+  window.addEventListener('online', setNetworkState);
+  window.addEventListener('offline', setNetworkState);
+  setNetworkState();
+})();
+</script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -1326,7 +1383,7 @@ try{
 showToast('جاري الطلب...','info');
 const permission = await Notification.requestPermission();
 if(permission !== 'granted') return showToast('تم رفض الإذن','error');
-const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+const registration = await navigator.serviceWorker.register('./service-worker.js');
 const token = await getToken(messaging, {vapidKey: VAPID_KEY, serviceWorkerRegistration: registration});
 if(!token) return showToast('فشل الحصول على Token','error');
 await set(ref(db, `fcm-tokens/${token}`), {token,uid: state.user.uid,phone: state.userData?.phone || null,email: state.user.email || null,createdAt: Date.now(),platform: 'web'});
