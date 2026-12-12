@@ -1264,7 +1264,7 @@ if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch 
 await signInAnonymously(auth);
 showToast('تم الدخول كزائر. اربط حسابك لاحقاً لحفظه على جهاز آخر.','success');
 }catch(err){
-const msgs={'auth/operation-not-allowed':'الدخول كزائر غير مفعّل بعد في Firebase Authentication.','auth/network-request-failed':'تحقق من اتصال الإنترنت ثم أعد المحاولة.','auth/too-many-requests':'محاولات كثيرة؛ انتظر قليلاً ثم أعد المحاولة.'};
+const msgs={'auth/operation-not-allowed':'الدخول كزائر غير مفعّل بعد في Firebase Authentication. فعّل مزوّد Anonymous من إعدادات تسجيل الدخول.','auth/admin-restricted-operation':'الدخول كزائر مقيّد من إعدادات Firebase. فعّل مزوّد Anonymous من Authentication ثم أعد المحاولة.','auth/network-request-failed':'تحقق من اتصال الإنترنت ثم أعد المحاولة.','auth/too-many-requests':'محاولات كثيرة؛ انتظر قليلاً ثم أعد المحاولة.'};
 showLoginError(msgs[err.code]||'تعذر الدخول كزائر: '+err.message);
 }finally{if(button){button.disabled=false;button.innerHTML='<i class="fas fa-user"></i> الدخول كزائر — بدون حساب'}}
 };

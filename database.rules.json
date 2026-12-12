@@ -144,22 +144,25 @@
       "$noticeId": {
         ".validate": "newData.hasChildren(['title','body','audience','status','createdAt','sentBy']) && newData.child('title').isString() && newData.child('title').val().length <= 60 && newData.child('body').isString() && newData.child('body').val().length <= 500 && newData.child('audience').val() === 'all' && newData.child('status').val() === 'published' && newData.child('createdAt').isNumber() && newData.child('createdAt').val() > 0 && newData.child('sentBy').val() === auth.uid && (!newData.child('url').exists() || (newData.child('url').isString() && newData.child('url').val().length <= 2000))"
       }
-    }
-    ,"calculators": {
+    },
+    "calculators": {
       "shipping": {
         ".read": "auth != null",
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['enabled','settings','categories']) && newData.child('enabled').isBoolean() && newData.child('settings').hasChildren() && newData.child('categories').hasChildren())"
       },
       "transfer": {
         ".read": "auth != null",
-        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['enabled','settings','paymentMethods']) && newData.child('enabled').isBoolean() && newData.child('settings').hasChildren() && newData.child('paymentMethods').hasChildren())"
       },
       "history": {
         "$uid": {
           ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
           ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+          ".indexOn": ["createdAt", "calculationType"],
           "$calculationId": {
-            ".validate": "newData.hasChildren(['uid','calculationType','inputData','resultData','pricingSnapshot','createdAt']) && newData.child('uid').val() === $uid && newData.child('createdAt').isNumber() && (newData.child('calculationType').val() === 'shipping' || newData.child('calculationType').val() === 'transfer')"
+            ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['uid','calculationType','inputData','resultData','pricingSnapshot','createdAt']) && newData.child('uid').val() === $uid && newData.child('createdAt').isNumber() && (newData.child('calculationType').val() === 'shipping' || newData.child('calculationType').val() === 'transfer'))"
           }
         }
       }

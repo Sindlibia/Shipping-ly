@@ -14,7 +14,7 @@
 
 ## قواعد أمان Realtime Database
 
-ملف `database.rules.json` هو قالب قواعد متوافق مع مسارات هذا التطبيق. لم تُنشر القواعد تلقائياً إلى Firebase: خذ نسخة احتياطية من القواعد الحالية أولاً، ثم افتح Firebase Console ← Realtime Database ← Rules، والصق محتوى الملف واضغط **Publish**. اختبره على نسخة تجريبية إن كانت قاعدة البيانات تخدم تطبيقاً آخر، لأن القواعد تغيّر صلاحيات القراءة والكتابة فوراً. مرجع Firebase: [قواعد أمان Realtime Database](https://firebase.google.com/docs/database/security).
+ملف `database.rules.json` هو ملف القواعد الشامل المتوافق مع جميع المسارات المستخدمة حالياً: `admins`, `users`, `products`, `settings`, `banners`, `orders`, `reviews`, `fcm-tokens`, `notification-queue`, `app-notifications`, و`calculators` بما فيها سجل الحسابات. تسمح القواعد للمستخدم المصادق عليه، بما في ذلك الحساب المجهول، بقراءة البيانات العامة المسموح بها وحفظ بياناته وطلباته فقط، وتقصر الكتابة الإدارية على UID موجود تحت `/admins/{UID}: true`. لم تُنشر القواعد تلقائياً إلى Firebase بمجرد رفعها إلى GitHub: خذ نسخة احتياطية من القواعد الحالية أولاً، ثم افتح Firebase Console ← Realtime Database ← Rules، والصق محتوى الملف واضغط **Publish**. اختبره على نسخة تجريبية إن كانت قاعدة البيانات تخدم تطبيقاً آخر، لأن القواعد تغيّر صلاحيات القراءة والكتابة فوراً. مرجع Firebase: [قواعد أمان Realtime Database](https://firebase.google.com/docs/database/security).
 
 تقصر القواعد الطلبات على صاحب الحساب عند القراءة باستعلام `uid`، وتسمح للإدارة بقراءة الطلبات كلها وتغيير حالتها، وتمنع العميل من تعديل طلب محفوظ بعد إنشائه. لهذا السبب يستخدم الموقع استعلام Firebase بحسب UID؛ لا تستبدل هذا الاستعلام بقراءة `/orders` كاملة من حساب العميل. صلاحية المدير تُمنح يدوياً بإضافة Boolean `true` إلى `/admins/{UID}` من وحدة Firebase أو عبر بيئة موثوقة؛ لا تسمح القواعد بتعديل `/admins` من المتصفح.
 
@@ -22,7 +22,7 @@
 
 ## المصادقة وصلاحيات الإدارة
 
-يدعم التطبيق الدخول كزائر (Anonymous)، أو البريد الإلكتروني وكلمة المرور، أو رقم الهاتف برمز SMS لمرة واحدة مع reCAPTCHA. لتفعيل زر الزائر، افتح Firebase Console ← Authentication ← Sign-in method، ثم فعّل **Anonymous**. قبل إتاحة دخول الهاتف، فعّل مزوّد **Phone**، واسمح بإرسال SMS إلى ليبيا في سياسة مناطق SMS، وأضف `sindlibia.github.io` إلى النطاقات المصرّح بها. قد تخضع رسائل SMS للحصص والرسوم وشروط خطة Firebase. مرجع Firebase: [تسجيل الدخول برقم الهاتف على الويب](https://firebase.google.com/docs/auth/web/phone-auth).
+يدعم التطبيق الدخول كزائر (Anonymous)، أو البريد الإلكتروني وكلمة المرور، أو رقم الهاتف برمز SMS لمرة واحدة مع reCAPTCHA. لتفعيل زر الزائر، افتح Firebase Console ← Authentication ← Sign-in method، ثم فعّل **Anonymous**؛ تحديث GitHub أو قواعد Realtime Database وحده لا يفعّل مزوّد المصادقة. إذا ظهر `auth/operation-not-allowed` أو `auth/admin-restricted-operation` فهذه علامة على أن Anonymous غير مفعّل أو مقيّد في Firebase. قبل إتاحة دخول الهاتف، فعّل مزوّد **Phone**، واسمح بإرسال SMS إلى ليبيا في سياسة مناطق SMS، وأضف `sindlibia.github.io` إلى النطاقات المصرّح بها. قد تخضع رسائل SMS للحصص والرسوم وشروط خطة Firebase. مرجع Firebase: [تسجيل الدخول برقم الهاتف على الويب](https://firebase.google.com/docs/auth/web/phone-auth).
 
 لا يوجد رمز مدير داخل الواجهة. لمنح حساب صلاحية الإدارة، أنشئ/تحقق من الحساب في Firebase Authentication، انسخ UID الخاص به، ثم أضف قيمة Boolean `true` في Realtime Database عند `/admins/{UID}`. يجب أن تفرض **Realtime Database Rules** الصلاحيات أيضاً؛ فإخفاء لوحة الإدارة في المتصفح وحده ليس حماية لعمليات الكتابة. ملف `database.rules.json` قالب لإعداد القواعد، لكن نشر الموقع إلى GitHub لا ينشر قواعد Firebase تلقائياً.
 
