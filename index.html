@@ -75,8 +75,16 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .toast.error{background:var(--red)}
 .toast.info{background:var(--accent)}
 .search-container{position:relative;margin-bottom:20px}
-.search-container input{width:100%;padding:15px 45px 15px 15px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card-bg);box-shadow:var(--shadow);font-size:.95rem;color:var(--text-main);outline:none;font-family:inherit}
+.search-container input{width:100%;padding:15px 45px 15px 58px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card-bg);box-shadow:var(--shadow);font-size:.95rem;color:var(--text-main);outline:none;font-family:inherit}
 .search-container .search-icon{position:absolute;right:18px;top:50%;transform:translateY(-50%);color:var(--text-muted)}
+.image-search-btn{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:11px;background:var(--accent-light);color:var(--accent);display:grid;place-items:center;cursor:pointer;font-size:1rem;transition:transform .2s,background .2s}
+.image-search-btn:hover{background:var(--accent);color:#fff;transform:translateY(-50%) scale(1.04)}
+.image-search-input{display:none!important}
+.image-search-preview{display:none;align-items:center;gap:9px;margin-top:9px;padding:8px 10px;border:1px solid var(--border);border-radius:11px;background:var(--accent-light);font-size:.76rem;color:var(--text-main)}
+.image-search-preview.show{display:flex}
+.image-search-preview img{width:38px;height:38px;object-fit:cover;border-radius:8px;background:#fff}
+.image-search-preview span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.image-search-preview button{border:0;background:transparent;color:var(--accent);cursor:pointer;font-size:.9rem;padding:5px}
 .search-suggestions{position:absolute;top:100%;right:0;left:0;margin-top:8px;background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow-hover);border:1px solid var(--border);z-index:50;overflow:hidden;max-height:0;opacity:0;transition:.3s}
 .search-suggestions.show{max-height:400px;opacity:1}
 .suggestion-title{padding:10px 15px 5px;font-size:.7rem;color:var(--text-muted);font-weight:800}
@@ -614,8 +622,11 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <section id="screen-home" class="screen active">
 <div class="search-container">
 <i class="fas fa-search search-icon"></i>
+<button type="button" class="image-search-btn" aria-label="البحث بالصورة" title="البحث بالصورة" onclick="openImageSearchPicker()"><i class="fas fa-camera"></i></button>
+<input type="file" id="image-search-input" class="image-search-input" accept="image/*" capture="environment" onchange="handleImageSearchChange(event)">
 <input type="text" id="home-search" placeholder="ابحث عن منتجات..." oninput="onSearchInput()" onfocus="showSearchSuggestions()" onblur="hideSearchSuggestions()">
 <div class="search-suggestions" id="search-suggestions"></div>
+<div class="image-search-preview" id="image-search-preview"><img id="image-search-preview-image" alt="الصورة المختارة للبحث"><span id="image-search-file-name"></span><button type="button" aria-label="إزالة الصورة" title="إزالة الصورة" onclick="clearImageSearch()"><i class="fas fa-times"></i></button></div>
 </div>
 
 <div class="flash-sale">
@@ -1368,6 +1379,32 @@ function setSyncStatus(s){const dot = $('sync-dot');if(!dot) return;dot.classLis
 
 // ============ SEARCH ============
 window.onSearchInput = function(){const term = $('home-search').value.trim();clearTimeout(searchDebounceTimer);searchDebounceTimer = setTimeout(()=>{filterHomeProducts();if(term.length>=2) addSearchHistory(term)}, 400)};
+window.openImageSearchPicker = function(){
+const picker=$('image-search-input');
+if(picker) picker.click();
+};
+window.handleImageSearchChange = function(event){
+const file=event.target.files?.[0];
+if(!file) return;
+if(!file.type.startsWith('image/')){showToast('اختر صورة صالحة للبحث','error');event.target.value='';return}
+const preview=$('image-search-preview');
+const image=$('image-search-preview-image');
+const name=$('image-search-file-name');
+if(window.imageSearchPreviewUrl) URL.revokeObjectURL(window.imageSearchPreviewUrl);
+window.imageSearchFile=file;
+window.imageSearchPreviewUrl=URL.createObjectURL(file);
+if(image) image.src=window.imageSearchPreviewUrl;
+if(name) name.textContent=file.name;
+preview?.classList.add('show');
+// نقطة الربط المستقبلية: أرسل window.imageSearchFile إلى مزود Visual Search API هنا.
+showToast('تم اختيار الصورة؛ البحث بالصورة جاهز للربط مع API','info');
+};
+window.clearImageSearch = function(){
+if(window.imageSearchPreviewUrl) URL.revokeObjectURL(window.imageSearchPreviewUrl);
+window.imageSearchPreviewUrl='';window.imageSearchFile=null;
+const picker=$('image-search-input');if(picker) picker.value='';
+$('image-search-preview')?.classList.remove('show');
+};
 function addSearchHistory(term){const hist = JSON.parse(localStorage.getItem('search_history')||'[]');const updated = [term,...hist.filter(h=>h!==term)].slice(0,8);localStorage.setItem('search_history', JSON.stringify(updated))}
 window.showSearchSuggestions = function(){const box = $('search-suggestions');let html = '';const hist = JSON.parse(localStorage.getItem('search_history')||'[]');if(hist.length>0){html += '<div class="suggestion-title">بحث سابق</div>';hist.slice(0,5).forEach(h => {html += `<div class="suggestion-item" onmousedown="applySuggestion('${h.replace(/'/g,"\\'")}')"><i class="fas fa-history"></i> ${h}</div>`})}html += '<div class="suggestion-title">اقتراحات</div>';['حقيبة','ساعة','سماعات','حذاء','نظارة'].forEach(s => {html += `<div class="suggestion-item" onmousedown="applySuggestion('${s}')"><i class="fas fa-search"></i> ${s}</div>`});box.innerHTML = html;box.classList.add('show')};
 window.hideSearchSuggestions = function(){setTimeout(()=>{const b=$('search-suggestions');if(b)b.classList.remove('show')},150)};
