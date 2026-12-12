@@ -376,7 +376,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-light:#702033;--bg:#3A0C16;--bg-alt:#4A101D;--card-bg:#5A1727;--text-main:#FFF5F6;--text-muted:#E7B6BE;--border:#853648;--lyd-color:#FFC0C8}
 #splash,#login-screen{background:linear-gradient(135deg,#971326,#C8102E 58%,#E74759)}
 .splash-logo span,.splash-status{color:#FFE5E8}
-.login-card{max-width:430px;padding:30px 28px 26px;border:1px solid #eee;box-shadow:0 28px 90px rgba(0,0,0,.38)}
+ .login-card{max-width:none;min-height:100dvh;width:100%;padding:clamp(24px,6vh,64px) 28px;border:0;border-radius:0;box-shadow:none}
 .login-logo{margin:0 auto 4px;height:172px;display:flex;align-items:center;justify-content:center}
 .login-logo img{display:block;width:min(100%,190px);height:172px;object-fit:contain}
 .login-subtitle{margin-bottom:20px}
@@ -921,14 +921,16 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 </script>
 
 <script>
+window.__sanadAuthResolved = false;
 // Emergency startup fallback: Firebase modules must never trap the user on the splash screen.
 window.setTimeout(function(){
   var splash = document.getElementById('splash');
   var login = document.getElementById('login-screen');
   var app = document.getElementById('app-container');
+  if (window.__sanadAuthResolved) return;
   if (splash) { splash.classList.add('hide'); setTimeout(function(){ if (splash.parentNode) splash.remove(); }, 700); }
   if (login && app && app.classList.contains('hidden')) login.classList.remove('hidden');
-}, 2500);
+}, 8000);
 </script>
 
 <script type="module">
@@ -1033,11 +1035,9 @@ setTimeout(()=>{t.classList.remove('show');setTimeout(()=>{t.remove();processToa
 window.showToast = showToast;
 
 function hideSplash(){const s=$('splash');if(s){s.classList.add('hide');setTimeout(()=>{if(s.parentNode)s.remove()},700)}}
-setTimeout(hideSplash, 3500);
 function withTimeout(promise, ms, label='العملية'){
 return Promise.race([promise,new Promise((_, reject)=>setTimeout(()=>reject(new Error(`${label} انتهت مهلة الانتظار`)),ms))]);
 }
-setTimeout(()=>{if($('splash')){hideSplash();if(!$('app-container').classList.contains('hidden')||!$('login-screen').classList.contains('hidden'))showToast('تعذر الاتصال بالخادم؛ يمكنك المتابعة ثم المحاولة لاحقاً.','info')}},8000);
 
 // ============ AUTH ============
 function showLoginStep(step){document.querySelectorAll('.login-step').forEach(s=>s.classList.remove('active'));$('login-step-'+step).classList.add('active');$('login-error').classList.remove('show');if(step==='main'&&auth.currentUser?.isAnonymous){$('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden')}}
@@ -1134,7 +1134,7 @@ catch(err){console.error(err)}
 document.getElementById('phone-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/[^\d+]/g,'').replace(/(?!^)\+/g,'')});
 document.getElementById('sms-code-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 
-onAuthStateChanged(auth, async (user) => {
+onAuthStateChanged(auth, async (user) =>{window.__sanadAuthResolved = true;
 if(!hasLegalConsent()){state.user=null;state.userData=null;state.isAdmin=false;$('login-screen')?.classList.add('hidden');$('app-container')?.classList.add('hidden');hideSplash();return}
 if(!user){
 state.user = null;state.userData = null;state.isAdmin = false;
