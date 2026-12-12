@@ -944,6 +944,10 @@ window.showToast = showToast;
 
 function hideSplash(){const s=$('splash');if(s){s.classList.add('hide');setTimeout(()=>{if(s.parentNode)s.remove()},700)}}
 setTimeout(hideSplash, 3500);
+function withTimeout(promise, ms, label='العملية'){
+return Promise.race([promise,new Promise((_, reject)=>setTimeout(()=>reject(new Error(`${label} انتهت مهلة الانتظار`)),ms))]);
+}
+setTimeout(()=>{if($('splash')){hideSplash();if(!$('app-container').classList.contains('hidden')||!$('login-screen').classList.contains('hidden'))showToast('تعذر الاتصال بالخادم؛ يمكنك المتابعة ثم المحاولة لاحقاً.','info')}},8000);
 
 // ============ AUTH ============
 function showLoginStep(step){document.querySelectorAll('.login-step').forEach(s=>s.classList.remove('active'));$('login-step-'+step).classList.add('active');$('login-error').classList.remove('show');if(step==='main'&&auth.currentUser?.isAnonymous){$('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden')}}
@@ -1041,29 +1045,18 @@ document.getElementById('phone-input')?.addEventListener('input', e => {e.target
 document.getElementById('sms-code-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 
 onAuthStateChanged(auth, async (user) => {
-if(user){
-state.user = user;
-try{const uSnap = await get(ref(db, `users/${user.uid}`));if(!uSnap.exists()){await set(ref(db, `users/${user.uid}`), {displayName: user.displayName || null, email: user.email || null, createdAt: Date.now()})}else{state.userData = uSnap.val();if(state.userData.wishlist) state.wishlist = state.userData.wishlist}}catch(e){console.warn(e)}
-try{const adminSnap = await get(ref(db, `admins/${user.uid}`));state.isAdmin = adminSnap.exists() && adminSnap.val() === true}catch(e){state.isAdmin=false}
-$('login-screen').classList.add('hidden');
-$('app-container').classList.remove('hidden');
-updateProfileDisplay();
-updateAdminUI();
-updateBadge();
-updateWishlistCount();
-await loadFromFirebase();
-attachRealtimeListeners();
-loadOrders();
-if(await isSupported()){messaging = getMessaging(app);onMessage(messaging, (payload) => {console.log('[FCM]', payload);showInAppNotification(payload)})}
-hideSplash();
-} else {
-state.user = null;
-state.userData = null;
-state.isAdmin = false;
-$('login-screen').classList.remove('hidden');
-$('app-container').classList.add('hidden');
-hideSplash();
+if(!user){
+state.user = null;state.userData = null;state.isAdmin = false;
+$('login-screen').classList.remove('hidden');$('app-container').classList.add('hidden');hideSplash();return;
 }
+state.user = user;
+// افتح التطبيق فوراً؛ لا تجعل قراءة Firebase أو الإشعارات تحجب الواجهة.
+$('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden');
+updateProfileDisplay();updateAdminUI();updateBadge();updateWishlistCount();hideSplash();
+try{const uSnap = await withTimeout(get(ref(db, `users/${user.uid}`)),5000,'بيانات الحساب');if(!uSnap.exists()) await withTimeout(set(ref(db, `users/${user.uid}`), {displayName: user.displayName || null, email: user.email || null, createdAt: Date.now()}),5000,'حفظ الحساب');else{state.userData = uSnap.val();if(state.userData.wishlist) state.wishlist = state.userData.wishlist;updateProfileDisplay()}}catch(e){console.warn('[SANAD] user data:',e)}
+try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;updateAdminUI()}catch(e){state.isAdmin=false;updateAdminUI();console.warn('[SANAD] admin check:',e)}
+try{await withTimeout(loadFromFirebase(),7000,'تحميل البيانات');attachRealtimeListeners();loadOrders()}catch(e){console.warn('[SANAD] data loading:',e);if(state.products.length===0){state.products=DEMO_PRODUCTS;state.banners=DEMO_BANNERS;renderAll();toggleShippingInputs()}}
+try{if(await withTimeout(isSupported(),3000,'فحص الإشعارات')){messaging=getMessaging(app);onMessage(messaging,(payload)=>{console.log('[FCM]',payload);showInAppNotification(payload)})}}catch(e){console.warn('[SANAD] messaging unavailable:',e)}
 });
 
 function updateProfileDisplay(){
