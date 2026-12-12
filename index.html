@@ -974,6 +974,8 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
 let messaging = null;
+let notificationTokensCache = null;
+let notificationTokensLoadPromise = null;
 
 const PRODUCT_CACHE_KEY = 'sanad_public_products_v1';
 const RATE_CACHE_KEY = 'sanad_public_rates_v1';
@@ -1186,7 +1188,7 @@ const productLoadPromise=withTimeout(loadFromFirebase(),7000,'تحميل الب�
 try{const uSnap = await withTimeout(get(ref(db, `users/${user.uid}`)),5000,'بيانات الحساب');if(!uSnap.exists()) await withTimeout(set(ref(db, `users/${user.uid}`), {displayName: user.displayName || null, email: user.email || null, createdAt: Date.now()}),5000,'حفظ الحساب');else{state.userData = uSnap.val();if(state.userData.wishlist) state.wishlist = state.userData.wishlist;updateProfileDisplay()}}catch(e){console.warn('[SANAD] user data:',e)}
 try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;updateAdminUI()}catch(e){state.isAdmin=false;updateAdminUI();console.warn('[SANAD] admin check:',e)}
 await productLoadPromise;attachRealtimeListeners();loadOrders();
-try{if(await withTimeout(isSupported(),3000,'فحص الإشعارات')){messaging=getMessaging(app);onMessage(messaging,(payload)=>{console.log('[FCM]',payload);showInAppNotification(payload)})}}catch(e){console.warn('[SANAD] messaging unavailable:',e)}
+try{if(await withTimeout(isSupported(),3000,'فحص الإشعارات')){messaging=getMessaging(app);onMessage(messaging,(payload)=>{console.log('[FCM]',payload);showInAppNotification(payload)});if('Notification' in window&&Notification.permission==='granted')registerMessagingDevice().catch(e=>console.warn('[SANAD] FCM token refresh:',e))}}catch(e){console.warn('[SANAD] messaging unavailable:',e)}
 });
 
 function updateProfileDisplay(){
@@ -1758,19 +1760,24 @@ if(list){const item = document.createElement('div');item.className = 'notif-item
 }
 
 // ============ FCM ============
+async function registerMessagingDevice(){
+if(!state.user||!messaging||!('Notification' in window)||Notification.permission!=='granted')return false;
+const registration=await navigator.serviceWorker.register('./service-worker.js?v=10',{updateViaCache:'none'});
+const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:registration});
+if(!token)throw new Error('تعذر الحصول على رمز الجهاز');
+const tokenKey=encodeURIComponent(token);
+await set(ref(db,`fcm-tokens/${tokenKey}`),{token,uid:state.user.uid,phone:state.userData?.phone||null,email:state.user.email||null,createdAt:Date.now(),platform:'web'});
+const status=$('fcm-status');if(status){status.textContent='مفعل ✓';status.style.color='var(--success)'}
+return true;
+}
 window.initFCM = async function(){
 if(!messaging) return showToast('غير مدعوم','error');
+if(!state.user)return showToast('سجّل الدخول أولاً لتفعيل الإشعارات','error');
 try{
 showToast('جاري الطلب...','info');
 const permission = await Notification.requestPermission();
 if(permission !== 'granted') return showToast('تم رفض الإذن','error');
-const registration = await navigator.serviceWorker.register('./service-worker.js?v=10', {updateViaCache:'none'});
-const token = await getToken(messaging, {vapidKey: VAPID_KEY, serviceWorkerRegistration: registration});
-if(!token) return showToast('فشل الحصول على Token','error');
-const tokenKey = encodeURIComponent(token);
-await set(ref(db, `fcm-tokens/${tokenKey}`), {token,uid: state.user.uid,phone: state.userData?.phone || null,email: state.user.email || null,createdAt: Date.now(),platform: 'web'});
-$('fcm-status').textContent = 'مفعل ✓';
-$('fcm-status').style.color = 'var(--success)';
+await registerMessagingDevice();
 showToast('تم تفعيل الإشعارات ✓','success');
 }catch(err){console.error(err);showToast('فشل: ' + err.message, 'error')}
 };
@@ -2121,27 +2128,33 @@ async function loadAdminTokens(){
 const c = $('admin-tokens-list');
 const countEl = $('tokens-count');
 if(!c) return;
+ c.innerHTML='<div class="empty-state" style="padding:24px"><i class="fas fa-circle-notch fa-spin"></i><h3 style="font-size:.9rem">جاري تحميل الأجهزة…</h3></div>';
 try{
-const snap = await get(ref(db, 'fcm-tokens'));
-if(!snap.exists()){c.innerHTML = '<div class="empty-state" style="padding:30px"><i class="fas fa-mobile-alt"></i><h3 style="font-size:.9rem">لا توجد أجهزة</h3></div>';if(countEl) countEl.textContent = '0';return}
-const tokens = snap.val();
-const entries = Object.entries(tokens);
+const entries=await getAdminTokenEntries(true);
+if(entries.length===0){c.innerHTML='<div class="empty-state" style="padding:30px"><i class="fas fa-mobile-alt"></i><h3 style="font-size:.9rem">لا توجد أجهزة مسجّلة للإشعارات</h3><p style="font-size:.78rem;line-height:1.6">وجود حسابات مستخدمين لا يعني تفعيل الإشعارات. يجب أن يفعّل كل مستخدم الإشعارات من «حسابي» ويوافق على الإذن.</p></div>';if(countEl)countEl.textContent='0';return}
 if(countEl) countEl.textContent = entries.length + ' جهاز';
 c.innerHTML = '';
-entries.forEach(([tokenKey, data]) => {
+entries.forEach(({tokenKey,data}) => {
 const el = document.createElement('div');
 el.className = 'admin-item';
 el.innerHTML = `<div style="width:45px;height:45px;border-radius:10px;background:#EFF6FF;color:#2563EB;display:flex;align-items:center;justify-content:center"><i class="fas fa-mobile-alt"></i></div><div class="admin-item-info"><h4>${data.phone || data.email || 'زائر'}</h4><p>${String(data.platform || 'web')} • ${String(data.token || tokenKey).substring(0, 30)}...</p></div><button type="button" class="admin-icon-btn delete"><i class="fas fa-trash"></i></button>`;
 el.querySelector('.delete')?.addEventListener('click',()=>deleteToken(tokenKey));
 c.appendChild(el);
 });
-}catch(err){console.error(err)}
+}catch(err){console.error(err);c.innerHTML='<div class="empty-state" style="padding:24px"><i class="fas fa-exclamation-triangle"></i><h3 style="font-size:.9rem">تعذّر قراءة الأجهزة</h3><p style="font-size:.78rem">تحقق من صلاحيات قواعد Firebase واتصال الشبكة.</p></div>'}
+}
+
+async function getAdminTokenEntries(forceRefresh=false){
+if(!forceRefresh&&notificationTokensCache!==null)return notificationTokensCache;
+if(notificationTokensLoadPromise)return notificationTokensLoadPromise;
+notificationTokensLoadPromise=(async()=>{const snap=await get(ref(db,'fcm-tokens'));notificationTokensCache=snap.exists()?Object.entries(snap.val()).map(([tokenKey,data])=>({tokenKey,data})):[];return notificationTokensCache})();
+try{return await notificationTokensLoadPromise}finally{notificationTokensLoadPromise=null}
 }
 
 window.deleteToken = async function(token){
 if(!requireAdmin())return;
 if(!confirm('حذف الجهاز؟')) return;
-try{await remove(ref(db, `fcm-tokens/${token}`));showToast('تم الحذف','success');loadAdminTokens()}
+try{await remove(ref(db, `fcm-tokens/${token}`));notificationTokensCache=null;showToast('تم الحذف','success');loadAdminTokens()}
 catch(err){showToast('فشل','error')}
 };
 
@@ -2153,23 +2166,28 @@ const url = $('notif-url').value.trim();
 const audience = $('notif-audience').value;
 const customPhones = $('notif-phones-input').value.split(',').map(s => s.trim()).filter(Boolean);
 if(!title || !body) return showToast('املأ العنوان والنص','error');
+const button=document.querySelector('#admin-panel-notifications .admin-action-btn.success');
+const originalButtonHtml=button?.innerHTML;
+if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري تجهيز الإشعار…'}
+showToast('جاري تجهيز الإشعار وإضافته للطابور…','info');
 try{
-const tokensSnap = await get(ref(db, 'fcm-tokens'));
-if(!tokensSnap.exists()) return showToast('لا توجد أجهزة','error');
-const allTokens = Object.keys(tokensSnap.val());
-let targetTokens = allTokens;
+const entries=(await getAdminTokenEntries(false)).filter(({data})=>data?.token&&data?.uid);
+if(entries.length===0){showToast('لا توجد أجهزة مسجّلة. على المستخدمين تفعيل الإشعارات من «حسابي» أولاً.','error');return}
+let matchingEntries=entries;
 if(audience === 'custom'){
-targetTokens = [];
-tokensSnap.forEach(child => {const t = child.val();if(customPhones.includes(t.phone)) targetTokens.push(child.key)});
-if(targetTokens.length === 0) return showToast('لا تطابق','error');
+const normalizedPhones=new Set(customPhones.map(phone=>phone.replace(/[^\d+]/g,'')));
+matchingEntries=entries.filter(({data})=>data.phone&&normalizedPhones.has(String(data.phone).replace(/[^\d+]/g,'')));
+if(matchingEntries.length===0){showToast('لا توجد أجهزة مسجّلة تطابق أرقام الهواتف المحددة','error');return}
 }
+const targetTokens=matchingEntries.map(({tokenKey})=>tokenKey);
 const newRef = push(ref(db, 'notification-queue'));
 await set(newRef, {title, body, url: url || location.origin, targetTokens, audience, count: targetTokens.length, status: 'pending', createdAt: Date.now(), sentBy: state.user.uid});
-showToast(`تم إرسال الطلب (${targetTokens.length}) ✓`, 'success');
+showToast(`أُضيف الإشعار إلى طابور الإرسال (${targetTokens.length} جهاز) ✓`, 'success');
 $('notif-title').value = '';
 $('notif-body').value = '';
 loadAdminNotifications();
-}catch(err){showToast('فشل: ' + err.message,'error')}
+}catch(err){console.error('[SANAD] queue notification:',err);showToast('تعذر إضافة الإشعار: ' + (err?.message||'تحقق من صلاحيات الإدارة والاتصال'),'error')}
+finally{if(button){button.disabled=false;button.innerHTML=originalButtonHtml}}
 };
 
 document.getElementById('notif-audience')?.addEventListener('change', (e) => {$('notif-custom-phones').style.display = e.target.value === 'custom' ? 'block' : 'none'});
