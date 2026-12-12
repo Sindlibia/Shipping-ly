@@ -650,8 +650,10 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <div class="summary-row" style="font-size:.8rem;color:var(--text-muted);margin-top:-5px"><span>ما يعادل</span><span id="summary-total-sub">0.00 CNY</span></div>
 <div class="summary-row" style="font-size:.75rem;color:var(--accent);font-weight:700"><i class="fas fa-info-circle"></i> 1$ = <span id="current-rate-display">12</span> د.ل</div>
 </div>
-<div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
-<button class="btn-primary mt-20" onclick="openShippingForm()"><i class="fas fa-check-circle"></i> إتمام الطلب وإرفاق الوصل</button>
+<div class="form-group" style="margin-top:15px"><label for="payment-method">طريقة الدفع</label><select id="payment-method" class="form-control" onchange="togglePaymentMethod()"><option value="bank_transfer">حوالة بنكية</option><option value="office_payment">الدفع في مقر الشركة</option></select></div>
+<div class="payment-details" id="cart-bank-payment-details" data-bank-payment="true" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
+<div id="office-payment-note" style="display:none;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;border-radius:12px;padding:12px;font-size:.8rem;line-height:1.6;text-align:center"><i class="fas fa-building"></i> ستدفع قيمة الطلب عند استلامه في مقر شركة سند.</div>
+<button class="btn-primary mt-20" onclick="openShippingForm()"><i class="fas fa-check-circle"></i> إتمام الطلب</button>
 </div>
 </section>
 
@@ -815,10 +817,11 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <div class="form-group"><label>المدينة *</label><input type="text" id="ship-city" class="form-control"></div>
 <div class="form-group"><label>العنوان *</label><input type="text" id="ship-address" class="form-control"></div>
 <div class="form-group"><label>ملاحظات</label><input type="text" id="ship-notes" class="form-control"></div>
-<div class="payment-details"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div></div>
-<div class="form-group"><label for="receipt-image">صورة وصل الحوالة</label><input id="receipt-image" class="file-input" type="file" accept="image/*" onchange="handleReceiptChange(event)"><div id="receipt-preview" class="receipt-preview"><img id="receipt-preview-image" alt="معاينة الوصل"><span id="receipt-file-name"></span></div></div>
-<p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-top:12px">سنحفظ الطلب أولاً. بعدها بنفتح مشاركة مباشرة؛ اختَر WhatsApp وأرفق صورة الوصل مع ملخص السلة. إذا لم تظهر المشاركة، سيفتح WhatsApp برسالة جاهزة ويمكنك إرفاق الصورة يدويًا.</p>
-<button class="btn-primary mt-20" id="confirm-order-btn" onclick="confirmOrder()"><i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال الوصل</button>
+<div class="payment-details" id="modal-bank-payment-details" data-bank-payment="true"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div></div>
+<div class="form-group" id="receipt-form-group"><label for="receipt-image">صورة وصل الحوالة</label><input id="receipt-image" class="file-input" type="file" accept="image/*" onchange="handleReceiptChange(event)"><div id="receipt-preview" class="receipt-preview"><img id="receipt-preview-image" alt="معاينة الوصل"><span id="receipt-file-name"></span></div></div>
+<div id="modal-office-payment-note" style="display:none;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;border-radius:12px;padding:12px;font-size:.8rem;line-height:1.6;text-align:center"><i class="fas fa-building"></i> ستدفع قيمة الطلب عند استلامه في مقر شركة سند.</div>
+<p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-top:12px">سنحفظ الطلب أولاً، وبعدها بنفتح رسالة جاهزة لقسم المشتريات على WhatsApp.</p>
+<button class="btn-primary mt-20" id="confirm-order-btn" onclick="confirmOrder()"><i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال التفاصيل</button>
 </div>
 </div>
 
@@ -1402,6 +1405,7 @@ el.className = 'cart-item';
 el.innerHTML = `<img src="${item.image}" class="cart-item-img"><div class="cart-item-details"><div class="cart-item-title">${item.name}</div><div class="cart-item-variant">${item.color} | ${item.size}</div><div class="cart-item-bottom"><div class="cart-item-price">${price.lyd}<small>${price.cny} • ${price.usd}</small></div><div class="quantity-selector" style="padding:2px"><button onclick="updateQty(${item.cartId},-1)">-</button><span style="min-width:20px;font-size:.85rem">${item.qty}</span><button onclick="updateQty(${item.cartId},1)">+</button></div></div></div><i class="fas fa-trash remove-item" onclick="removeItem(${item.cartId})"></i>`;
 c.appendChild(el);
 });
+if($('payment-method')) {$('payment-method').value = localStorage.getItem('sanad_payment_method') || 'bank_transfer';togglePaymentMethod()}
 calculateFinalTotal();
 };
 
@@ -1421,6 +1425,19 @@ $('current-rate-display').textContent = state.rateLYD;
 
 window.updateQty = function(id, c){const i = cart.find(x => x.cartId === id);if(i){i.qty += c;if(i.qty <= 0) removeItem(id);else {persistCart();renderCart();updateBadge()}}};
 window.removeItem = function(id){cart = cart.filter(i => i.cartId !== id);persistCart();renderCart();updateBadge();showToast('حُذف','info')};
+window.togglePaymentMethod = function(){
+const select = $('payment-method');
+const method = select?.value || 'bank_transfer';
+localStorage.setItem('sanad_payment_method', method);
+const office = method === 'office_payment';
+document.querySelectorAll('[data-bank-payment="true"]').forEach(el => {el.style.display = office ? 'none' : ''});
+const receiptGroup = $('receipt-form-group');
+if(receiptGroup) receiptGroup.style.display = office ? 'none' : '';
+const cartNote = $('office-payment-note');
+if(cartNote) cartNote.style.display = office ? 'block' : 'none';
+const modalNote = $('modal-office-payment-note');
+if(modalNote) modalNote.style.display = office ? 'block' : 'none';
+};
 window.toggleShippingInputs = function(){
 const m = $('home-shipping-method');
 const c = $('home-shipping-category');
@@ -1456,6 +1473,9 @@ preview?.classList.add('show');
 
 window.openShippingForm = function(){
 if(cart.length === 0) return showToast('السلة فارغة','error');
+const savedPaymentMethod = localStorage.getItem('sanad_payment_method') || 'bank_transfer';
+if($('payment-method')) $('payment-method').value = savedPaymentMethod;
+togglePaymentMethod();
 const saved = JSON.parse(localStorage.getItem('shipping_info') || 'null');
 if(saved){$('ship-name').value = saved.name || '';$('ship-phone').value = saved.phone || '';$('ship-city').value = saved.city || '';$('ship-address').value = saved.address || ''}
 paymentReceiptFile = null;
@@ -1473,6 +1493,7 @@ const phone = $('ship-phone').value.trim();
 const city = $('ship-city').value.trim();
 const address = $('ship-address').value.trim();
 const notes = $('ship-notes').value.trim();
+const paymentMethod = $('payment-method')?.value || localStorage.getItem('sanad_payment_method') || 'bank_transfer';
 if(!name || !phone || !city || !address) return showToast('املأ الحقول المطلوبة','error');
 if(phone.length < 9) return showToast('رقم هاتف غير صحيح','error');
 if(cart.length === 0) return showToast('السلة فارغة','error');
@@ -1505,8 +1526,8 @@ shippingCategory: cat.value,
 shippingWeight: parseFloat(w.value) || 0,
 customer: {name, phone, city, address, notes},
 customerPhone: phone,
-paymentMethod: 'bank_transfer',
-paymentReceiptName: receiptFile?.name || null,
+paymentMethod,
+paymentReceiptName: paymentMethod === 'bank_transfer' ? (receiptFile?.name || null) : null,
 exchangeRates: {rateLYD: state.rateLYD, rateCNY: state.rateCNY}
 };
 const whatsappWindow = window.open('about:blank','_blank');
@@ -1521,7 +1542,7 @@ await set(newRef, orderData);
 console.error(err);
 try{whatsappWindow?.close()}catch(_){}
 orderSaving = false;
-if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال الوصل'}
+if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال التفاصيل'}
 showToast('تعذر حفظ الطلب؛ بقيت السلة كما هي. ' + (err?.message || 'تحقق من الاتصال والصلاحيات'),'error');
 return;
 }
@@ -1531,9 +1552,9 @@ updateBadge();
 renderCart();
 closeShippingForm();
 paymentReceiptFile = null;
-if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال الوصل'}
-const whatsappOpened = await shareOrderToWhatsApp(orderData, receiptFile, whatsappWindow);
-showToast(whatsappOpened?'تم حفظ الطلب. أرسل الرسالة في محادثة قسم المشتريات وأرفق صورة الوصل يدويًا ✓':'تم حفظ الطلب؛ أرسل الملخص من سجل الطلبات إلى قسم المشتريات.','success');
+if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال التفاصيل'}
+const whatsappOpened = await shareOrderToWhatsApp(orderData, paymentMethod === 'bank_transfer' ? receiptFile : null, whatsappWindow);
+showToast(whatsappOpened?(paymentMethod === 'office_payment' ? 'تم حفظ الطلب مع اختيار الدفع في مقر الشركة ✓' : 'تم حفظ الطلب. أرسل الرسالة وأرفق صورة الوصل يدويًا ✓'):'تم حفظ الطلب؛ أرسل الملخص من سجل الطلبات إلى قسم المشتريات.','success');
 setTimeout(() => {showScreen('screen-orders');loadOrders(true)}, 800);
 orderSaving = false;
 };
@@ -1569,6 +1590,7 @@ if(imageUrl) details.push(`الصورة: ${imageUrl}`);
 return details.join('\n');
 }).join('\n\n');
 const shippingMethod=order.shippingMethod==='air'?'جوي':'بحري';
+const paymentText=order.paymentMethod==='office_payment'?'الدفع عند الاستلام في مقر شركة سند':'حوالة مصرفية إلى مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات';
 const total=order.total||{};
 return [
 '*طلب جديد من سند — بانتظار تأكيد الإدارة*',
@@ -1586,9 +1608,9 @@ customer.notes?`ملاحظات العميل: ${customer.notes}`:'',
 `الخصم: ${order.discount?.cny||'—'} (${order.discount?.lyd||'—'})`,
 `الشحن: ${order.shipping?.cny||'—'} (${order.shipping?.lyd||'—'})`,
 `*الإجمالي النهائي: ${total.lyd||'—'} | ${total.cny||'—'} | ${total.usd||'—'}*`,
-'الدفع: حوالة مصرفية إلى مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات',
-'OnePay: 027010645985021 | LYPay: LY40007027027010645985021',
-'يرجى إرفاق صورة وصل الحوالة مع هذه الرسالة لتأكيد الطلب.',
+'الدفع: '+paymentText,
+order.paymentMethod==='office_payment'?'لا توجد حاجة لإرفاق وصل حوالة.':'OnePay: 027010645985021 | LYPay: LY40007027027010645985021',
+order.paymentMethod==='office_payment'?'سيتم الدفع عند استلام الطلب في مقر الشركة.':'يرجى إرفاق صورة وصل الحوالة مع هذه الرسالة لتأكيد الطلب.',
 'يرجى مراجعة الطلب وتأكيده من الإدارة.'
 ].filter(Boolean).join('\n');
 }
