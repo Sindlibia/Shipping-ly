@@ -1100,12 +1100,13 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 
 <script>
 window.__sanadAuthResolved = false;
+window.__sanadAuthUser = null;
 // Consent must remain usable even if Firebase/module loading is delayed.
 (function(){
   const consentVersion='privacy-terms-v1-2026-12-12';
   const syncConsentButton=()=>{const checkbox=document.getElementById('legal-accept-checkbox'),button=document.getElementById('legal-continue-btn');if(button)button.disabled=!checkbox?.checked};
   window.toggleLegalConsentButton=syncConsentButton;
-  window.acceptLegalConsent=function(){const checkbox=document.getElementById('legal-accept-checkbox'),screen=document.getElementById('legal-consent-screen');if(!checkbox?.checked){syncConsentButton();return}try{localStorage.setItem('sanad_legal_consent_version',consentVersion);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString())}catch(_){ }screen?.classList.add('hidden');window.setTimeout(()=>window.location.reload(),30)};
+  window.acceptLegalConsent=function(){const checkbox=document.getElementById('legal-accept-checkbox'),screen=document.getElementById('legal-consent-screen');if(!checkbox?.checked){syncConsentButton();return}try{localStorage.setItem('sanad_legal_consent_version',consentVersion);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString())}catch(_){ }screen?.classList.add('hidden');if(window.__sanadAuthResolved&&!window.__sanadAuthUser){document.getElementById('login-screen')?.classList.remove('hidden');document.getElementById('app-container')?.classList.add('hidden')}};
   document.addEventListener('DOMContentLoaded',syncConsentButton,{once:true});
 })();
 // Emergency startup fallback: Firebase modules must never trap the user on the splash screen.
@@ -1178,7 +1179,7 @@ const LEGAL_CONSENT_VERSION='privacy-terms-v1-2026-12-12';
 const hasLegalConsent=()=>localStorage.getItem('sanad_legal_consent_version')===LEGAL_CONSENT_VERSION;
 if(hasLegalConsent()) $('legal-consent-screen')?.classList.add('hidden');
 window.toggleLegalConsentButton=function(){const checkbox=$('legal-accept-checkbox'),button=$('legal-continue-btn');if(button)button.disabled=!checkbox?.checked};
-window.acceptLegalConsent=function(){const checkbox=$('legal-accept-checkbox');if(!checkbox?.checked)return;localStorage.setItem('sanad_legal_consent_version',LEGAL_CONSENT_VERSION);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString());location.reload()};
+window.acceptLegalConsent=function(){const checkbox=$('legal-accept-checkbox'),screen=$('legal-consent-screen');if(!checkbox?.checked)return;try{localStorage.setItem('sanad_legal_consent_version',LEGAL_CONSENT_VERSION);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString())}catch(_){ }screen?.classList.add('hidden');if(window.__sanadAuthResolved&&!window.__sanadAuthUser){$('login-screen')?.classList.remove('hidden');$('app-container')?.classList.add('hidden')}};
 
 const DEMO_PRODUCTS = [
 {id:1,name:"حقيبة ظهر عصرية مقاومة للماء",priceCNY:85,image:"https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80",store:"1688",badge:"الأكثر مبيعاً",category:"أزياء",rating:4.8,reviews:124,viewers:15,stock:8,images:["https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80"],url:null},
@@ -1344,7 +1345,7 @@ catch(err){console.error(err)}
 document.getElementById('phone-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/[^\d+]/g,'').replace(/(?!^)\+/g,'')});
 document.getElementById('sms-code-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 
-onAuthStateChanged(auth, async (user) =>{window.__sanadAuthResolved = true;
+onAuthStateChanged(auth, async (user) =>{window.__sanadAuthUser = user || null;window.__sanadAuthResolved = true;
 if(appNotificationUnsubscribe){appNotificationUnsubscribe();appNotificationUnsubscribe=null}
 if(!hasLegalConsent()){state.user=null;state.userData=null;state.isAdmin=false;$('login-screen')?.classList.add('hidden');$('app-container')?.classList.add('hidden');hideSplash();return}
 if(!user){
