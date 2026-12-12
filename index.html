@@ -1086,7 +1086,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
       refreshedForWorker = true;
       window.location.reload();
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=11', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=12', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1100,6 +1100,14 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 
 <script>
 window.__sanadAuthResolved = false;
+// Consent must remain usable even if Firebase/module loading is delayed.
+(function(){
+  const consentVersion='privacy-terms-v1-2026-12-12';
+  const syncConsentButton=()=>{const checkbox=document.getElementById('legal-accept-checkbox'),button=document.getElementById('legal-continue-btn');if(button)button.disabled=!checkbox?.checked};
+  window.toggleLegalConsentButton=syncConsentButton;
+  window.acceptLegalConsent=function(){const checkbox=document.getElementById('legal-accept-checkbox'),screen=document.getElementById('legal-consent-screen');if(!checkbox?.checked){syncConsentButton();return}try{localStorage.setItem('sanad_legal_consent_version',consentVersion);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString())}catch(_){ }screen?.classList.add('hidden');window.setTimeout(()=>window.location.reload(),30)};
+  document.addEventListener('DOMContentLoaded',syncConsentButton,{once:true});
+})();
 // Emergency startup fallback: Firebase modules must never trap the user on the splash screen.
 window.setTimeout(function(){
   var splash = document.getElementById('splash');
