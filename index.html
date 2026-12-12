@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#C8102E">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -11,7 +11,7 @@
 <meta name="application-name" content="سند">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سند">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -19,34 +19,34 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
-:root{--primary:#0F172A;--secondary:#1E293B;--accent:#3B82F6;--accent-glow:rgba(59,130,246,.4);--accent-light:#EFF6FF;--red:#EF4444;--bg:#F8FAFC;--bg-alt:#F1F5F9;--card-bg:#FFF;--text-main:#0F172A;--text-muted:#64748B;--border:#E2E8F0;--radius:18px;--radius-sm:12px;--radius-xs:8px;--shadow:0 4px 15px rgba(15,23,42,.05);--shadow-hover:0 12px 30px rgba(15,23,42,.12);--transition:all .3s cubic-bezier(.4,0,.2,1);--success:#10B981;--warning:#F59E0B;--lyd-color:#059669}
-body.dark-mode{--primary:#020617;--secondary:#0F172A;--accent:#60A5FA;--accent-light:#1E3A8A33;--bg:#0A0F1C;--bg-alt:#111827;--card-bg:#1E293B;--text-main:#F1F5F9;--text-muted:#94A3B8;--border:#334155;--lyd-color:#34D399}
+:root{--primary:#C8102E;--secondary:#9E1427;--accent:#C8102E;--accent-glow:rgba(200,16,46,.22);--accent-light:#FFF0F2;--red:#B9152B;--bg:#FFF9FA;--bg-alt:#FFF1F3;--card-bg:#FFFFFF;--text-main:#4A101A;--text-muted:#795A60;--border:#F0C8CE;--radius:18px;--radius-sm:12px;--radius-xs:8px;--shadow:0 4px 15px rgba(148,18,37,.07);--shadow-hover:0 12px 30px rgba(148,18,37,.15);--transition:all .3s cubic-bezier(.4,0,.2,1);--success:#10B981;--warning:#F59E0B;--lyd-color:#A11227}
+body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-light:#702033;--bg:#3A0C16;--bg-alt:#4A101D;--card-bg:#5A1727;--text-main:#FFF5F6;--text-muted:#E7B6BE;--border:#853648;--lyd-color:#FFC0C8}
 *{margin:0;padding:0;box-sizing:border-box;font-family:'Tajawal',sans-serif;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--text-main);overflow:hidden;height:100vh;height:100dvh;display:flex;justify-content:center;transition:background .3s}
 .hidden{display:none!important}
-#splash{position:fixed;inset:0;background:linear-gradient(135deg,#0F172A,#1E293B);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10000;transition:opacity .6s,visibility .6s}
+#splash{position:fixed;inset:0;background:linear-gradient(135deg,#971326,#C8102E 58%,#E74759);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10000;transition:opacity .6s,visibility .6s}
 #splash.hide{opacity:0;visibility:hidden;pointer-events:none}
 .splash-logo{font-size:3.5rem;font-weight:900;color:#fff;letter-spacing:6px;animation:logoIn 1s forwards}
 .splash-logo span{color:#3B82F6}
 @keyframes logoIn{from{opacity:0;transform:scale(.7) translateY(30px)}to{opacity:1;transform:scale(1)}}
-.splash-tagline{color:#64748B;margin-top:15px;font-size:.85rem;letter-spacing:6px}
-.splash-status{color:#3B82F6;margin-top:30px;font-size:.8rem;display:flex;align-items:center;gap:8px}
-#login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#0F172A,#1E293B);display:flex;align-items:center;justify-content:center;z-index:9500;padding:20px;overflow-y:auto}
+.splash-tagline{color:#FFE5E8;margin-top:15px;font-size:.85rem;letter-spacing:6px}
+.splash-status{color:#FFE5E8;margin-top:30px;font-size:.8rem;display:flex;align-items:center;gap:8px}
+#login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#971326,#C8102E 58%,#E74759);display:flex;align-items:center;justify-content:center;z-index:9500;padding:20px;overflow-y:auto}
 .login-card{background:#fff;border-radius:24px;padding:30px 25px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-.login-logo{text-align:center;font-size:2.5rem;font-weight:900;color:#0F172A;margin-bottom:5px}
-.login-logo span{color:#3B82F6}
+.login-logo{text-align:center;font-size:2.5rem;font-weight:900;color:#941225;margin-bottom:5px}
+.login-logo span{color:#C8102E}
 .login-subtitle{text-align:center;color:#64748B;font-size:.85rem;margin-bottom:25px}
 .auth-btn{width:100%;padding:14px;border-radius:12px;font-size:.95rem;font-weight:800;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;border:none;transition:.2s}
 .auth-btn:active{transform:scale(.97)}
 .auth-google{background:#fff;color:#1F1F1F;border:2px solid #E2E8F0}
-.auth-email{background:#3B82F6;color:#fff;box-shadow:0 6px 20px rgba(59,130,246,.4)}
-.auth-phone{background:#0F172A;color:#fff}
+.auth-email{background:linear-gradient(135deg,#D51B29,#A80E19);color:#fff;box-shadow:0 6px 20px rgba(200,16,30,.22)}
+.auth-phone{background:linear-gradient(135deg,#A80E19,#C8102E);color:#fff}
 .auth-divider{display:flex;align-items:center;gap:10px;margin:15px 0;color:#94A3B8;font-size:.75rem;font-weight:700}
 .auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:#E2E8F0}
-.login-input{width:100%;padding:14px;border:2px solid #E2E8F0;border-radius:12px;font-size:.95rem;font-family:inherit;font-weight:600;outline:none;color:#0F172A;background:#F8FAFC;margin-bottom:10px}
+.login-input{width:100%;padding:14px;border:2px solid #E2E8F0;border-radius:12px;font-size:.95rem;font-family:inherit;font-weight:600;outline:none;color:#4A101A;background:#F8FAFC;margin-bottom:10px}
 .login-input:focus{border-color:#3B82F6;background:#fff}
 .login-toggle{text-align:center;font-size:.8rem;color:#64748B;margin-top:12px}
-.login-toggle a{color:#3B82F6;font-weight:700;cursor:pointer;text-decoration:none}
+.login-toggle a{color:#C8102E;font-weight:700;cursor:pointer;text-decoration:none}
 .login-error{background:#FEF2F2;color:#DC2626;padding:10px;border-radius:8px;font-size:.8rem;font-weight:700;margin-bottom:12px;display:none;text-align:center}
 .login-error.show{display:block}
 .login-step{display:none}
@@ -320,11 +320,11 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .whatsapp-fab{position:fixed;bottom:100px;left:20px;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;box-shadow:0 8px 25px rgba(37,211,102,.5);cursor:pointer;z-index:200}
 .text-center{text-align:center}
 .mt-20{margin-top:20px}
-#network-banner{position:fixed;top:env(safe-area-inset-top);right:50%;transform:translateX(50%);z-index:11000;width:min(calc(100% - 24px),456px);padding:10px 14px;border-radius:0 0 14px 14px;background:#B45309;color:#fff;text-align:center;font-size:.82rem;font-weight:800;box-shadow:0 8px 20px #0002}
+#network-banner{position:fixed;top:env(safe-area-inset-top);right:50%;transform:translateX(50%);z-index:11000;width:min(calc(100% - 24px),456px);padding:10px 14px;border-radius:0 0 14px 14px;background:#B9152B;color:#fff;text-align:center;font-size:.82rem;font-weight:800;box-shadow:0 8px 20px rgba(148,18,37,.16)}
 .install-menu-item[hidden]{display:none!important}
 .splash-brand{width:min(82vw,360px);height:auto;display:block;background:#fff;border-radius:18px;padding:12px;box-shadow:0 20px 70px rgba(0,0,0,.35);animation:logoIn 1s forwards}
 .splash-tagline{color:#E8E8E8;margin-top:18px;font-size:.86rem;letter-spacing:1px;font-weight:700}
-.brand-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#171717,#3A080D);color:#fff;border-radius:var(--radius);padding:15px 16px;margin:0 0 20px;box-shadow:0 12px 25px rgba(200,16,30,.13);border:1px solid rgba(255,255,255,.08)}
+.brand-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#A10F24,#D51B29 70%,#E74759);color:#fff;border-radius:var(--radius);padding:15px 16px;margin:0 0 20px;box-shadow:0 12px 25px rgba(200,16,30,.13);border:1px solid rgba(255,255,255,.08)}
 .brand-strip h3{font-size:1rem;font-weight:900;margin-bottom:4px}
 .brand-strip p{font-size:.76rem;color:#E5E5E5;line-height:1.55}
 .brand-strip .brand-mark{width:62px;height:62px;object-fit:contain;background:#fff;border-radius:14px;padding:4px;flex-shrink:0}
@@ -339,7 +339,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .shipping-price-list span{color:var(--accent);font-weight:900;white-space:nowrap}
 .payment-details{background:linear-gradient(135deg,#FFF8F8,#FFF);color:#292929!important;border:1px solid #F2C6CA;border-radius:14px;padding:14px;margin:12px 0;font-size:.8rem;line-height:1.75}
 .payment-details strong{color:var(--accent)}
-.payment-details code{direction:ltr;unicode-bidi:plaintext;font-family:inherit;font-weight:900;color:#171717!important;background:#FFECEF!important;border:1px solid #F2C6CA;border-radius:6px;padding:2px 6px;white-space:nowrap}
+.payment-details code{direction:ltr;unicode-bidi:plaintext;font-family:inherit;font-weight:900;color:#4A101A!important;background:#FFECEF!important;border:1px solid #F2C6CA;border-radius:6px;padding:2px 6px;white-space:nowrap}
 .payment-details span{color:#575757!important}
 .payment-account-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid #F2C6CA}
 .payment-account-row>span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
@@ -360,35 +360,35 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .receipt-preview img{width:46px;height:46px;border-radius:8px;object-fit:cover}
 .file-input{width:100%;padding:10px;border:1px dashed var(--accent);border-radius:10px;background:var(--accent-light);color:var(--text-main);font-family:inherit;font-size:.78rem}
 .admin-action-btn:disabled,.admin-icon-btn:disabled,.btn-primary:disabled{opacity:.55;cursor:wait;transform:none!important}
-.admin-overview{background:linear-gradient(135deg,#090909,#3A080D);color:#fff;border-radius:20px;padding:20px;margin-bottom:20px;box-shadow:0 14px 30px rgba(200,16,30,.18)}
+.admin-overview{background:linear-gradient(135deg,#A10F24,#D51B29 70%,#E74759);color:#fff;border-radius:20px;padding:20px;margin-bottom:20px;box-shadow:0 14px 30px rgba(200,16,30,.18)}
 .admin-overview h3{font-size:1.15rem;font-weight:900;margin-bottom:6px}.admin-overview p{font-size:.78rem;color:#F5D5D8;line-height:1.7}.admin-rate-card{background:var(--card-bg);border:2px solid var(--accent);border-radius:16px;padding:16px;margin-bottom:18px;box-shadow:0 8px 22px rgba(200,16,30,.09)}.admin-rate-card .rate-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.admin-rate-card .rate-grid label{font-size:.74rem;font-weight:800;color:var(--text-muted);display:block;margin-bottom:5px}.admin-rate-card .rate-grid input{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--bg-alt);color:var(--text-main);font-weight:900;font-size:1rem}.admin-rate-preview{background:var(--accent-light);border-radius:10px;padding:11px;margin-top:12px;font-size:.78rem;font-weight:800;line-height:1.8}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
-/* SANAD brand refresh: restrained black, red and white system */
+/* SANAD brand refresh: red and white system */
 .recaptcha-container{display:flex;justify-content:center;min-height:78px;margin:0 0 12px;overflow:hidden}
 
-:root{--primary:#101010;--secondary:#242424;--accent:#C8101E;--accent-glow:rgba(200,16,30,.24);--accent-light:#FFF1F2;--red:#C8101E;--bg:#F6F6F7;--bg-alt:#F0F0F1;--card-bg:#FFFFFF;--text-main:#151515;--text-muted:#68686B;--border:#E6E6E8;--shadow:0 5px 18px rgba(18,18,18,.06);--shadow-hover:0 14px 34px rgba(18,18,18,.13)}
-body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-light:rgba(240,68,79,.12);--bg:#101011;--bg-alt:#19191B;--card-bg:#202022;--text-main:#F7F7F8;--text-muted:#A6A6AA;--border:#343438;--lyd-color:#F5F5F5}
-#splash,#login-screen{background:radial-gradient(ellipse at 50% 0%,#3C090D 0%,#171112 42%,#080808 100%)}
-.splash-logo span,.splash-status{color:#E51B2B}
+:root{--primary:#C8102E;--secondary:#9E1427;--accent:#C8102E;--accent-glow:rgba(200,16,46,.22);--accent-light:#FFF0F2;--red:#B9152B;--bg:#FFF9FA;--bg-alt:#FFF1F3;--card-bg:#FFFFFF;--text-main:#4A101A;--text-muted:#795A60;--border:#F0C8CE;--shadow:0 5px 18px rgba(148,18,37,.07);--shadow-hover:0 14px 34px rgba(148,18,37,.15)}
+body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-light:#702033;--bg:#3A0C16;--bg-alt:#4A101D;--card-bg:#5A1727;--text-main:#FFF5F6;--text-muted:#E7B6BE;--border:#853648;--lyd-color:#FFC0C8}
+#splash,#login-screen{background:linear-gradient(135deg,#971326,#C8102E 58%,#E74759)}
+.splash-logo span,.splash-status{color:#FFE5E8}
 .login-card{max-width:430px;padding:30px 28px 26px;border:1px solid #eee;box-shadow:0 28px 90px rgba(0,0,0,.38)}
 .login-logo{margin:0 auto 4px;height:172px;display:flex;align-items:center;justify-content:center}
 .login-logo img{display:block;width:min(100%,190px);height:172px;object-fit:contain}
 .login-subtitle{margin-bottom:20px}
 .login-welcome{text-align:center;margin:5px 0 22px}
-.login-welcome h2{font-size:1.4rem;font-weight:900;color:#141414;margin:9px 0 4px}
-.login-welcome p{font-size:.85rem;color:#6A6A6D}
+.login-welcome h2{font-size:1.4rem;font-weight:900;color:#941225;margin:9px 0 4px}
+.login-welcome p{font-size:.85rem;color:#795A60}
 .brand-kicker{font-size:.68rem;letter-spacing:2px;font-weight:900;color:#C8101E}
 .auth-btn{border-radius:14px;min-height:51px;transition:transform .2s,box-shadow .2s,filter .2s}
 .auth-btn:hover,.btn-primary:hover,.admin-action-btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
 .auth-email,.btn-primary,.review-submit-btn,.admin-action-btn:not(.secondary):not(.success):not(.danger){background:linear-gradient(135deg,#D51B29,#A80E19);box-shadow:0 8px 20px rgba(200,16,30,.18)}
-.auth-phone{background:#171717;color:#fff}
+.auth-phone{background:linear-gradient(135deg,#A80E19,#C8102E);color:#fff}
 .login-input:focus,.form-control:focus,.search-container input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
 .login-toggle a{color:var(--accent)}
-.top-header{background:linear-gradient(115deg,#080808,#191919 76%,#35080C);border-bottom:3px solid #C8101E;border-radius:0 0 22px 22px;box-shadow:0 7px 24px rgba(0,0,0,.14)}
+.top-header{background:linear-gradient(115deg,#971326,#C8102E 72%,#E74759);border-bottom:3px solid #C8101E;border-radius:0 0 22px 22px;box-shadow:0 7px 24px rgba(148,18,37,.15)}
 .header-logo{display:flex;align-items:center;gap:9px}
 .header-logo h1{font-size:1.4rem;line-height:1}
-.header-logo small{display:block;margin-top:4px;color:#D7D7D7;font-size:.62rem;font-weight:600;letter-spacing:.2px}
+.header-logo small{display:block;margin-top:4px;color:#FFE5E8;font-size:.62rem;font-weight:600;letter-spacing:.2px}
 .header-emblem{display:block;object-fit:contain;background:#fff;border-radius:10px;padding:2px;width:48px;height:42px}
 .header-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:rgba(255,255,255,.09);transition:background .2s}
 .header-icon:active{background:rgba(255,255,255,.18)}
@@ -398,9 +398,9 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 .product-card{transition:transform .2s,box-shadow .2s}
 .product-card:active{transform:scale(.99)}
 .price-main,.details-price-main,.cart-item-price,.summary-row.total span:last-child{color:var(--text-main)}
-.flash-sale{background:linear-gradient(125deg,#A90D18 0%,#DB2432 58%,#292020 100%);box-shadow:0 12px 26px rgba(200,16,30,.16)}
+.flash-sale{background:linear-gradient(125deg,#9F0E22 0%,#D51B29 58%,#E74759 100%);box-shadow:0 12px 26px rgba(200,16,30,.16)}
 #admin-screen{max-width:1180px;left:0;right:0;margin:0 auto}
-.admin-header{background:linear-gradient(115deg,#090909,#242020 70%,#780D17);border-bottom:3px solid #C8101E}
+.admin-header{background:linear-gradient(115deg,#971326,#C8102E 70%,#E74759);border-bottom:3px solid #C8101E}
 .admin-header h2 i{color:#F0444F}
 .admin-tab.active{background:linear-gradient(135deg,#D51B29,#A80E19);border-color:#C8101E}
 .admin-item-actions .admin-icon-btn.edit{background:#FFF1F2;color:#C8101E}
@@ -409,7 +409,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 .stat-green .stat-icon{background:#F0FDF4;color:#16A34A}
 .points-badge{background:rgba(200,16,30,.18)}
 @media(min-width:760px){
- body{background:#ECECEE}
+ body{background:#FFF2F4}
  #app-container{max-width:1160px;box-shadow:0 0 60px rgba(0,0,0,.12);border-left:1px solid #e2e2e2;border-right:1px solid #e2e2e2}
  .top-header{padding:18px 34px}
  main{padding-bottom:100px}
@@ -428,9 +428,37 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
  .admin-tabs{flex-wrap:wrap}
 }
 @media(max-width:380px){.login-card{padding:24px 18px}.login-logo{height:150px}.login-logo img{height:150px}.header-emblem{width:42px;height:38px}.header-actions{gap:8px}}
+
+#legal-consent-screen{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#971326,#C8102E 58%,#E74759);overflow-y:auto}
+.legal-consent-card{width:min(100%,460px);max-height:calc(100dvh - 36px);overflow-y:auto;background:#fff;border:1px solid #F0C8CE;border-radius:22px;padding:22px;box-shadow:0 22px 60px rgba(92,8,22,.25);color:#4A101A}
+.legal-consent-logo{display:block;width:74px;height:74px;object-fit:contain;padding:4px;background:#FFF1F3;border-radius:16px;margin:0 auto 12px}
+.legal-consent-card h1{text-align:center;color:#941225;font-size:1.22rem;margin-bottom:8px}
+.legal-consent-card p{font-size:.84rem;line-height:1.7;color:#795A60;margin:8px 0}
+.legal-disclosure{padding:12px 14px;border:1px solid #F0C8CE;background:#FFF7F8;border-radius:13px;margin:14px 0}
+.legal-consent-label{display:flex;align-items:flex-start;gap:10px;margin:16px 0;font-size:.85rem;line-height:1.7;font-weight:800;cursor:pointer}
+.legal-consent-label input{width:20px;height:20px;accent-color:#C8102E;flex:none;margin-top:3px}
+.legal-consent-links{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:8px 0 14px;font-size:.82rem;font-weight:800}
+.legal-consent-links a{color:#A11227}
+#legal-continue-btn{width:100%;min-height:48px;border:0;border-radius:13px;background:linear-gradient(135deg,#C8102E,#A80E19);color:#fff;font:inherit;font-size:.94rem;font-weight:900;cursor:pointer}
+#legal-continue-btn:disabled{background:#9E1427;cursor:not-allowed}
+.legal-account-links{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0;font-size:.78rem;font-weight:800}
+.legal-account-links a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:380px){.legal-consent-card{padding:17px;border-radius:18px}}
 </style>
 </head>
 <body>
+
+<div id="legal-consent-screen" role="dialog" aria-modal="true" aria-labelledby="legal-consent-title">
+  <div class="legal-consent-card">
+    <img class="legal-consent-logo" src="./assets/sanad-emblem.webp" alt="شعار سند" width="74" height="74">
+    <h1 id="legal-consent-title">قبل ما تبدأ مع سند</h1>
+    <p>نستخدم بيانات الحساب ومعلومات الشحن والطلب لتسجيل الدخول وتنفيذ طلبك. تُحفظ بيانات الحساب والطلبات لدى Firebase. عند اختيارك WhatsApp، تراجع ملخص الطلب وترسله بنفسك.</p>
+    <div class="legal-disclosure"><p><strong>بخصوص وصل التحويل:</strong> لا يرفع التطبيق صورة الوصل إلى قاعدة بيانات سند في هذا الإصدار. اخترها وأرسلها بنفسك في WhatsApp عند تأكيد الطلب.</p></div>
+    <label class="legal-consent-label"><input type="checkbox" id="legal-accept-checkbox" onchange="toggleLegalConsentButton()"><span>قرأت وأوافق على شروط الاستخدام وسياسة الخصوصية لتطبيق سند.</span></label>
+    <div class="legal-consent-links"><a href="./privacy.html#terms" target="_blank" rel="noopener">شروط الاستخدام</a><a href="./privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></div>
+    <button type="button" id="legal-continue-btn" disabled onclick="acceptLegalConsent()">أوافق وأتابع</button>
+  </div>
+</div>
 
 <div id="splash"><img class="splash-brand" src="./assets/sanad-brand.webp" alt="سند للشحن الجوي والبحري"><div class="splash-tagline">تسوّق من الصين • شحن جوي وبحري إلى ليبيا</div><div class="splash-status" id="splash-status"><i class="fas fa-circle-notch fa-spin"></i><span>جاري التحميل...</span></div></div>
 
@@ -448,7 +476,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 </div>
 
 <div class="login-step" id="login-step-email">
-<h3 style="text-align:center;margin-bottom:20px;color:#0F172A;font-size:1.1rem" id="email-title">تسجيل الدخول</h3>
+<h3 style="text-align:center;margin-bottom:20px;color:#941225;font-size:1.1rem" id="email-title">تسجيل الدخول</h3>
 <input type="email" id="email-input" class="login-input" placeholder="البريد الإلكتروني">
 <input type="password" id="password-input" class="login-input" placeholder="كلمة المرور (6+ أحرف)">
 <input type="password" id="password-confirm" class="login-input hidden" placeholder="تأكيد كلمة المرور">
@@ -458,7 +486,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 </div>
 
 <div class="login-step" id="login-step-phone">
-<h3 style="text-align:center;margin-bottom:10px;color:#111;font-size:1.1rem">دخول برقم الهاتف</h3>
+<h3 style="text-align:center;margin-bottom:10px;color:#941225;font-size:1.1rem">دخول برقم الهاتف</h3>
 <p style="text-align:center;font-size:.8rem;color:#64748B;margin-bottom:16px">بنرسلولك رمز تحقق SMS. اكتب الرقم الليبي أو الدولي مع رمز الدولة.</p>
 <input type="tel" id="phone-input" class="login-input" placeholder="0912345678 أو +218912345678" maxlength="18" inputmode="tel" autocomplete="tel">
 <div id="phone-recaptcha-container" class="recaptcha-container"></div>
@@ -467,7 +495,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 </div>
 
 <div class="login-step" id="login-step-phone-code">
-<h3 style="text-align:center;margin-bottom:10px;color:#111;font-size:1.1rem">تأكيد رقم الهاتف</h3>
+<h3 style="text-align:center;margin-bottom:10px;color:#941225;font-size:1.1rem">تأكيد رقم الهاتف</h3>
 <p id="phone-code-hint" style="text-align:center;font-size:.8rem;color:#64748B;margin-bottom:16px">أدخل رمز التحقق المرسل برسالة SMS.</p>
 <input type="text" id="sms-code-input" class="login-input" placeholder="رمز التحقق المكوّن من 6 أرقام" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
 <button class="auth-btn auth-phone" onclick="confirmPhoneCode()"><i class="fas fa-check"></i> تأكيد وتسجيل الدخول</button>
@@ -676,6 +704,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <p style="font-size:.85rem"><i class="fas fa-map-marker-alt" style="color:var(--accent);width:20px"></i> طرابلس - السياحية بجانب زرقاء اليمامة</p>
 </div>
 <div class="social-links"><a href="https://wa.me/218914114181" target="_blank" rel="noopener" class="channel-link"><i class="fab fa-whatsapp"></i> تواصل عبر واتساب</a><a href="https://www.facebook.com/profile.php?id=61591250896634" target="_blank" rel="noopener" class="facebook-link"><i class="fab fa-facebook-f"></i> صفحة فيسبوك سند</a><a href="https://whatsapp.com/channel/0029VbDJYT7BvvsXabxq1h1J" target="_blank" rel="noopener" class="channel-link"><i class="fas fa-bullhorn"></i> قناة واتساب</a></div>
+<div class="legal-account-links"><a href="./privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a><a href="./privacy.html#terms" target="_blank" rel="noopener">شروط الاستخدام</a><a href="./privacy.html#account-deletion" target="_blank" rel="noopener">طلب حذف الحساب</a></div>
 <button class="btn-outline" style="margin-top:10px" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</button>
 </div>
 </div>
@@ -810,8 +839,8 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="form-group"><label>العنوان *</label><input type="text" id="banner-form-title" class="form-control"></div>
 <div class="form-group"><label>الوصف *</label><input type="text" id="banner-form-desc" class="form-control"></div>
 <div class="form-group"><label>الأيقونة</label><input type="text" id="banner-form-icon" class="form-control" value="fa-plane"></div>
-<div class="form-group"><label>اللون 1</label><input type="color" id="banner-form-color1" class="form-control" value="#0F172A" style="padding:5px;height:45px"></div>
-<div class="form-group"><label>اللون 2</label><input type="color" id="banner-form-color2" class="form-control" value="#1E40AF" style="padding:5px;height:45px"></div>
+<div class="form-group"><label>اللون 1</label><input type="color" id="banner-form-color1" class="form-control" value="#971326" style="padding:5px;height:45px"></div>
+<div class="form-group"><label>اللون 2</label><input type="color" id="banner-form-color2" class="form-control" value="#C8102E" style="padding:5px;height:45px"></div>
 <div class="form-group"><label>نص الزر</label><input type="text" id="banner-form-btn" class="form-control" value="اكتشف"></div>
 <div class="form-group"><label>الإجراء</label><input type="text" id="banner-form-action" class="form-control" placeholder="screen-account" value="showScreen('screen-stores')"></div>
 <div class="form-group"><label>الترتيب</label><input type="number" id="banner-form-order" class="form-control" value="1"></div>
@@ -868,7 +897,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
       refreshedForWorker = true;
       window.location.reload();
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=8', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=10', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -931,6 +960,11 @@ let phoneRecaptchaVerifier = null;
 let searchDebounceTimer = null;
 
 const $ = id => document.getElementById(id);
+const LEGAL_CONSENT_VERSION='privacy-terms-v1-2026-12-12';
+const hasLegalConsent=()=>localStorage.getItem('sanad_legal_consent_version')===LEGAL_CONSENT_VERSION;
+if(hasLegalConsent()) $('legal-consent-screen')?.classList.add('hidden');
+window.toggleLegalConsentButton=function(){const checkbox=$('legal-accept-checkbox'),button=$('legal-continue-btn');if(button)button.disabled=!checkbox?.checked};
+window.acceptLegalConsent=function(){const checkbox=$('legal-accept-checkbox');if(!checkbox?.checked)return;localStorage.setItem('sanad_legal_consent_version',LEGAL_CONSENT_VERSION);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString());location.reload()};
 
 const DEMO_PRODUCTS = [
 {id:1,name:"حقيبة ظهر عصرية مقاومة للماء",priceCNY:85,image:"https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80",store:"1688",badge:"الأكثر مبيعاً",category:"أزياء",rating:4.8,reviews:124,viewers:15,stock:8,images:["https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80"],url:null},
@@ -941,9 +975,9 @@ const DEMO_PRODUCTS = [
 {id:6,name:"نظارة شمسية بولارايزد",priceCNY:45,image:"https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80",store:"taobao",badge:"",category:"أزياء",rating:4.9,reviews:312,viewers:35,stock:5,images:["https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80"],url:null}
 ];
 const DEMO_BANNERS = {
-1:{id:1,title:"شحن جوي سريع ✈️",desc:"7-15 يوم بأسعار تبدأ من 10.5$/كجم",icon:"fa-plane",color1:"#0F172A",color2:"#1E40AF",btn:"اكتشف",action:"showToast('قريباً','info')",order:1},
-2:{id:2,title:"شحن بحري COSCO 🚢",desc:"220$/CBM، 45-55 يوم",icon:"fa-ship",color1:"#7C2D12",color2:"#EA580C",btn:"اكتشف",action:"showToast('قريباً','info')",order:2},
-3:{id:3,title:"عروض حصرية 🎉",desc:"للأوزان فوق 500 كجم",icon:"fa-tags",color1:"#065F46",color2:"#10B981",btn:"تواصل",action:"showScreen('screen-account')",order:3}
+1:{id:1,title:"شحن جوي سريع ✈️",desc:"7-15 يوم بأسعار تبدأ من 10.5$/كجم",icon:"fa-plane",color1:"#971326",color2:"#C8102E",btn:"اكتشف",action:"showToast('قريباً','info')",order:1},
+2:{id:2,title:"شحن بحري COSCO 🚢",desc:"220$/CBM، 45-55 يوم",icon:"fa-ship",color1:"#A80E19",color2:"#D51B29",btn:"اكتشف",action:"showToast('قريباً','info')",order:2},
+3:{id:3,title:"عروض حصرية 🎉",desc:"للأوزان فوق 500 كجم",icon:"fa-tags",color1:"#C8102E",color2:"#E74759",btn:"تواصل",action:"showScreen('screen-account')",order:3}
 };
 const shippingRates = {air:{general:10.5,copy:11.5,electronics:12.5,phones:12,cosmetics:11.5,medical:13.5},sea:{general:220,copy:225,cosmetics:225,heavy:230}};
 
@@ -1088,6 +1122,7 @@ document.getElementById('phone-input')?.addEventListener('input', e => {e.target
 document.getElementById('sms-code-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 
 onAuthStateChanged(auth, async (user) => {
+if(!hasLegalConsent()){state.user=null;state.userData=null;state.isAdmin=false;$('login-screen')?.classList.add('hidden');$('app-container')?.classList.add('hidden');hideSplash();return}
 if(!user){
 state.user = null;state.userData = null;state.isAdmin = false;
 cart = [];updateBadge();renderCart();
@@ -1620,7 +1655,7 @@ try{
 showToast('جاري الطلب...','info');
 const permission = await Notification.requestPermission();
 if(permission !== 'granted') return showToast('تم رفض الإذن','error');
-const registration = await navigator.serviceWorker.register('./service-worker.js?v=8', {updateViaCache:'none'});
+const registration = await navigator.serviceWorker.register('./service-worker.js?v=10', {updateViaCache:'none'});
 const token = await getToken(messaging, {vapidKey: VAPID_KEY, serviceWorkerRegistration: registration});
 if(!token) return showToast('فشل الحصول على Token','error');
 await set(ref(db, `fcm-tokens/${token}`), {token,uid: state.user.uid,phone: state.userData?.phone || null,email: state.user.email || null,createdAt: Date.now(),platform: 'web'});
@@ -1867,8 +1902,8 @@ $('banner-form-order').value = b.order;
 $('banner-form-title').value = '';
 $('banner-form-desc').value = '';
 $('banner-form-icon').value = 'fa-plane';
-$('banner-form-color1').value = '#0F172A';
-$('banner-form-color2').value = '#1E40AF';
+$('banner-form-color1').value = '#971326';
+$('banner-form-color2').value = '#C8102E';
 $('banner-form-btn').value = 'اكتشف';
 $('banner-form-action').value = "showScreen('screen-stores')";
 $('banner-form-order').value = 1;
