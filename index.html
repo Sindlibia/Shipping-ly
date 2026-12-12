@@ -375,6 +375,28 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .admin-action-btn.secondary{background:var(--bg-alt);color:var(--text-main);border:1px solid var(--border)}
 .admin-item{background:var(--card-bg);border-radius:var(--radius-sm);padding:15px;margin-bottom:10px;border:1px solid var(--border);display:flex;align-items:center;gap:12px}
 .admin-item img{width:50px;height:50px;border-radius:8px;object-fit:cover;flex-shrink:0}
+.bulk-import-card{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
+.bulk-import-help{font-size:.78rem;color:var(--text-muted);line-height:1.8;margin-bottom:14px}
+.bulk-import-textarea{width:100%;min-height:150px;resize:vertical;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-alt);color:var(--text-main);font:inherit;font-size:.82rem;direction:ltr;text-align:left;line-height:1.7}
+.bulk-import-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.bulk-import-toolbar .admin-action-btn{flex:1;min-width:135px;justify-content:center}
+.bulk-import-progress{height:10px;background:var(--bg-alt);border-radius:20px;overflow:hidden;border:1px solid var(--border);margin:12px 0 6px}
+.bulk-import-progress-bar{height:100%;width:0;background:linear-gradient(90deg,#C8102E,#E74759);transition:width .25s}
+.bulk-import-stats{display:flex;gap:8px;flex-wrap:wrap;font-size:.74rem;color:var(--text-muted)}
+.bulk-import-stat{padding:5px 9px;background:var(--bg-alt);border-radius:8px}
+.bulk-import-list{display:grid;gap:9px;margin-top:12px;max-height:560px;overflow:auto}
+.bulk-import-row{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:11px;border:1px solid var(--border);border-radius:12px;background:var(--bg-alt)}
+.bulk-import-row.is-success{border-color:#86efac}.bulk-import-row.is-failed{border-color:#fca5a5}.bulk-import-row.is-processing{border-color:#fbbf24}
+.bulk-import-row-main{display:flex;gap:9px;align-items:flex-start;min-width:0}
+.bulk-import-row-main input[type=checkbox]{margin-top:4px;accent-color:var(--accent)}
+.bulk-import-row-content{min-width:0;flex:1}
+.bulk-import-row-title{font-size:.82rem;font-weight:900;display:flex;justify-content:space-between;gap:8px}
+.bulk-import-row-url{display:block;direction:ltr;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-muted);font-size:.68rem;margin-top:4px}
+.bulk-import-status{font-size:.7rem;font-weight:800;white-space:nowrap}.bulk-import-status.success{color:#059669}.bulk-import-status.failed{color:#dc2626}.bulk-import-status.processing{color:#b45309}
+.bulk-import-edit{display:grid;grid-template-columns:1.6fr .7fr 1.6fr;gap:7px;margin-top:8px}
+.bulk-import-edit input{width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text-main);font:inherit;font-size:.72rem}
+.bulk-import-empty{padding:22px;text-align:center;color:var(--text-muted);font-size:.82rem;border:1px dashed var(--border);border-radius:12px}
+@media(max-width:600px){.bulk-import-edit{grid-template-columns:1fr 1fr}.bulk-import-edit input:last-child{grid-column:1/-1}}
 .admin-item-info{flex:1;min-width:0}
 .admin-item-info h4{font-size:.9rem;font-weight:800;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .admin-item-info p{font-size:.75rem;color:var(--text-muted)}
@@ -871,6 +893,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="admin-tabs">
 <div class="admin-tab active" onclick="switchAdminTab('orders',this)"><i class="fas fa-list"></i> الطلبات</div>
 <div class="admin-tab" onclick="switchAdminTab('products',this)"><i class="fas fa-box"></i> المنتجات</div>
+<div class="admin-tab" onclick="switchAdminTab('bulk-import',this)"><i class="fas fa-file-import"></i> استيراد جماعي</div>
 <div class="admin-tab" onclick="switchAdminTab('banners',this)"><i class="fas fa-image"></i> البانرات</div>
 <div class="admin-tab" onclick="switchAdminTab('notifications',this)"><i class="fas fa-bell"></i> الإشعارات</div>
 <div class="admin-tab" onclick="switchAdminTab('settings',this)"><i class="fas fa-cog"></i> الإعدادات</div>
@@ -884,6 +907,22 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="admin-panel" id="admin-panel-products">
 <div class="admin-toolbar"><h3>المنتجات</h3><button class="admin-action-btn" onclick="openProductForm()"><i class="fas fa-plus"></i> إضافة منتج</button></div>
 <div id="admin-products-list"></div>
+</div>
+
+<div class="admin-panel" id="admin-panel-bulk-import">
+<div class="admin-toolbar"><h3><i class="fas fa-file-import" style="color:var(--accent)"></i> استيراد منتجات جماعي</h3></div>
+<div class="bulk-import-card">
+<p class="bulk-import-help"><strong>Taobao و1688 فقط.</strong> الصق رابطًا واحدًا في كل سطر، وسيتم كشف الروابط غير المدعومة والمكررة قبل المعالجة. الاستخراج يعتمد على بيانات الصفحة المتاحة فقط، ولا يتم إنشاء معلومات وهمية.</p>
+<textarea id="bulk-import-urls" class="bulk-import-textarea" dir="ltr" placeholder="https://item.taobao.com/item.htm?id=...\nhttps://detail.1688.com/offer/....html"></textarea>
+<div class="bulk-import-toolbar"><button type="button" class="admin-action-btn secondary" onclick="validateBulkImportUrls()"><i class="fas fa-check-double"></i> فحص الروابط</button><button type="button" class="admin-action-btn" onclick="startBulkImport()"><i class="fas fa-play"></i> بدء الاستيراد</button><button type="button" class="admin-action-btn secondary" onclick="pauseBulkImport()"><i class="fas fa-pause"></i> إيقاف مؤقت</button><button type="button" class="admin-action-btn secondary" onclick="clearBulkImport()"><i class="fas fa-trash"></i> مسح</button></div>
+</div>
+<div class="bulk-import-card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>المعالجة والمراجعة</strong><button type="button" class="admin-action-btn secondary" style="padding:7px 10px;font-size:.72rem" onclick="retryFailedBulkImport()"><i class="fas fa-redo"></i> إعادة الفاشل</button></div>
+<div class="bulk-import-progress"><div id="bulk-import-progress-bar" class="bulk-import-progress-bar"></div></div>
+<div id="bulk-import-stats" class="bulk-import-stats"></div>
+<div id="bulk-import-list" class="bulk-import-list"><div class="bulk-import-empty">ألصق الروابط ثم اضغط «فحص الروابط».</div></div>
+<div class="bulk-import-toolbar"><button type="button" class="admin-action-btn success" onclick="publishBulkProducts('selected')"><i class="fas fa-check"></i> نشر المحدد</button><button type="button" class="admin-action-btn" onclick="publishBulkProducts('all')"><i class="fas fa-cloud-upload-alt"></i> نشر كل الناجح</button></div>
+</div>
 </div>
 
 <div class="admin-panel" id="admin-panel-banners">
@@ -1096,6 +1135,11 @@ function persistCart(){try{localStorage.setItem(cartStorageKey(),JSON.stringify(
 function loadCart(uid){try{const saved=JSON.parse(localStorage.getItem(cartStorageKey(uid))||'[]');return Array.isArray(saved)?saved.filter(item=>item&&Number.isFinite(Number(item.priceCNY))&&Number(item.priceCNY)>=0&&Number.isFinite(Number(item.qty))&&Number(item.qty)>0).map((item,index)=>({...item,cartId:item.cartId??Date.now()+index,qty:Math.max(1,Math.floor(Number(item.qty)))})):[]}catch(err){console.warn('[SANAD] cart restore:',err);return []}}
 let orderSaving = false;
 let paymentReceiptFile = null;
+const BULK_IMPORT_STORAGE_KEY = 'sanad_bulk_import_v1';
+let bulkImportQueue = [];
+let bulkImportCursor = 0;
+let bulkImportRunning = false;
+let bulkImportPaused = false;
 let currentProduct = null;
 window.bannerVideoDataUrl = '';
 window.bannerVideoReady = Promise.resolve();
@@ -2025,6 +2069,94 @@ const t = $('flash-timer');
 if(t) t.innerHTML = `<div class="flash-timer-box">${h}</div>:<div class="flash-timer-box">${m}</div>:<div class="flash-timer-box">${s}</div>`;
 }, 1000);
 
+// ============ BULK PRODUCT IMPORT ============
+function bulkEscapeHtml(value){return String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]))}
+function bulkImportPlatform(url){try{const host=new URL(url).hostname.toLowerCase();if(host.endsWith('taobao.com'))return 'taobao';if(host.endsWith('1688.com'))return '1688'}catch(_){ }return null}
+function normalizeBulkImportUrl(raw){
+const value=String(raw||'').trim();
+if(!value)return {url:'',valid:false,reason:'سطر فارغ'};
+try{
+const parsed=new URL(value);
+const platform=bulkImportPlatform(parsed.href);
+if(!['http:','https:'].includes(parsed.protocol))return {url:value,valid:false,reason:'الرابط يجب أن يبدأ بـ https://'};
+if(!platform)return {url:value,valid:false,reason:'المنصة غير مدعومة'};
+return {url:parsed.href,valid:true,platform};
+}catch(_){return {url:value,valid:false,reason:'رابط غير صالح'}}
+}
+function persistBulkImport(){try{localStorage.setItem(BULK_IMPORT_STORAGE_KEY,JSON.stringify({queue:bulkImportQueue,cursor:bulkImportCursor}))}catch(err){console.warn('[SANAD] bulk import storage:',err)}}
+function restoreBulkImport(){try{const saved=JSON.parse(localStorage.getItem(BULK_IMPORT_STORAGE_KEY)||'null');if(saved?.queue?.length){bulkImportQueue=saved.queue;bulkImportCursor=Math.min(Number(saved.cursor)||0,bulkImportQueue.length);renderBulkImportQueue()}}catch(err){console.warn('[SANAD] bulk import restore:',err)}}
+function bulkImportStatusLabel(item){return item.status==='success'?'تم الاستخراج':item.status==='failed'?'فشل':item.status==='processing'?'جاري الاستخراج':item.status==='duplicate'?'مكرر':item.status==='invalid'?'غير صالح':'في الانتظار'}
+function bulkImportStatusClass(item){return item.status==='success'?'success':item.status==='failed'?'failed':item.status==='processing'?'processing':''}
+function updateBulkImportStats(){
+const stats=$('bulk-import-stats'), bar=$('bulk-import-progress-bar');if(!stats)return;
+const total=bulkImportQueue.length, success=bulkImportQueue.filter(x=>x.status==='success').length, failed=bulkImportQueue.filter(x=>x.status==='failed').length, invalid=bulkImportQueue.filter(x=>['invalid','duplicate'].includes(x.status)).length, done=success+failed+invalid;
+if(bar)bar.style.width=(total?Math.round(done/total*100):0)+'%';
+stats.innerHTML=`<span class="bulk-import-stat">الإجمالي: ${total}</span><span class="bulk-import-stat">ناجح: ${success}</span><span class="bulk-import-stat">فاشل: ${failed}</span><span class="bulk-import-stat">غير صالح/مكرر: ${invalid}</span><span class="bulk-import-stat">التقدم: ${total?Math.round(done/total*100):0}%</span>`;
+}
+function renderBulkImportQueue(){
+const list=$('bulk-import-list');if(!list)return;
+if(!bulkImportQueue.length){list.innerHTML='<div class="bulk-import-empty">ألصق الروابط ثم اضغط «فحص الروابط».</div>';updateBulkImportStats();return}
+list.innerHTML=bulkImportQueue.map((item,index)=>{
+const data=item.data||{};const image=data.image||'';const statusClass=bulkImportStatusClass(item);const canSelect=item.status==='success';
+return `<div class="bulk-import-row ${statusClass?'is-'+statusClass:''}">
+<div class="bulk-import-row-main"><input type="checkbox" data-bulk-select="${index}" ${item.selected!==false&&canSelect?'checked':''} ${canSelect?'':'disabled'}><div class="bulk-import-row-content"><div class="bulk-import-row-title"><span>${bulkEscapeHtml(data.name||item.url)}</span><span class="bulk-import-status ${statusClass}">${bulkImportStatusLabel(item)}</span></div><span class="bulk-import-row-url">${bulkEscapeHtml(item.url)}</span>${item.error?`<span style="display:block;color:#dc2626;font-size:.68rem;margin-top:4px">${bulkEscapeHtml(item.error)}</span>`:''}<div class="bulk-import-edit"><input data-bulk-field="name" data-bulk-index="${index}" value="${bulkEscapeHtml(data.name||'')}" placeholder="اسم المنتج"><input type="number" min="0" step="0.01" data-bulk-field="priceCNY" data-bulk-index="${index}" value="${Number.isFinite(Number(data.priceCNY))?data.priceCNY:''}" placeholder="السعر CNY"><input data-bulk-field="image" data-bulk-index="${index}" value="${bulkEscapeHtml(image)}" placeholder="رابط الصورة الرئيسية"><textarea data-bulk-field="description" data-bulk-index="${index}" placeholder="الوصف" style="grid-column:1/-1;min-height:52px;resize:vertical;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text-main);font:inherit;font-size:.72rem">${bulkEscapeHtml(data.description||'')}</textarea></div></div>${image?`<img src="${bulkEscapeHtml(image)}" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:9px;background:#fff">`:''}</div></div>`;
+}).join('');
+list.querySelectorAll('[data-bulk-select]').forEach(input=>input.addEventListener('change',event=>{bulkImportQueue[Number(event.target.dataset.bulkSelect)].selected=event.target.checked;persistBulkImport()}));
+list.querySelectorAll('[data-bulk-field]').forEach(input=>input.addEventListener('input',event=>{const item=bulkImportQueue[Number(event.target.dataset.bulkIndex)];if(!item)return;item.data=item.data||{};const field=event.target.dataset.bulkField;item.data[field]=field==='priceCNY'?(Number(event.target.value)||0):event.target.value;persistBulkImport()}));
+updateBulkImportStats();
+}
+window.validateBulkImportUrls=function(){
+const input=$('bulk-import-urls');const lines=(input?.value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const seen=new Set();bulkImportQueue=[];bulkImportCursor=0;
+lines.forEach((raw,index)=>{const normalized=normalizeBulkImportUrl(raw);const duplicate=normalized.valid&&seen.has(normalized.url);if(normalized.valid&&!duplicate)seen.add(normalized.url);bulkImportQueue.push({id:`bulk_${Date.now()}_${index}`,url:normalized.url||raw,status:normalized.valid?(duplicate?'duplicate':'queued'):'invalid',platform:normalized.platform||'',selected:true,error:duplicate?'رابط مكرر':normalized.reason,data:{name:'',description:'',priceCNY:0,image:'',images:[]}})});
+persistBulkImport();renderBulkImportQueue();showToast(`تم فحص ${lines.length} رابط`,'success');
+};
+function extractFirstMatch(text,patterns){for(const pattern of patterns){const match=text.match(pattern);if(match?.[1])return match[1].trim()}return ''}
+function extractBulkProductData(markdown,item){
+const text=String(markdown||'');
+const title=extractFirstMatch(text,[/^#\s+(.+)$/m,/^Title:\s*(.+)$/im,/^##\s+(.+)$/m])||`${item.platform==='1688'?'منتج 1688':'منتج Taobao'}`;
+const imageMatches=[...text.matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)[^)]*\)/gi)].map(m=>m[1]);
+const urlMatches=[...text.matchAll(/https?:\/\/[^\s)<>]+/gi)].map(m=>m[0].replace(/[.,]$/,''));
+const images=[...new Set([...imageMatches,...urlMatches.filter(url=>/\.(?:jpg|jpeg|png|webp)(?:\?|$)/i.test(url))])].slice(0,12);
+const rawPrice=extractFirstMatch(text,[/(?:¥|￥|RMB|CNY)\s*([\d,.]+)/i,/(?:price|价格|售价)\s*[:：]?\s*[¥￥]?\s*([\d,.]+)/i]);
+const price=rawPrice?Number(String(rawPrice).replace(/,/g,'')):0;
+const paragraphs=text.split(/\n\s*\n/).map(x=>x.replace(/[#*_>`]/g,'').trim()).filter(x=>x.length>35&&!/^https?:\/\//.test(x));
+const description=(paragraphs.find(x=>!/^title[:：]/i.test(x))||'').slice(0,1200);
+const colors=extractFirstMatch(text,[/(?:颜色|color)\s*[:：]\s*([^\n]+)/i]);
+const sizes=extractFirstMatch(text,[/(?:尺码|size)\s*[:：]\s*([^\n]+)/i]);
+if(!title||!images[0])throw new Error('لم يتم العثور على اسم أو صورة رئيسية موثوقة');
+return {id:Date.now()+Math.floor(Math.random()*1000),name:title.slice(0,200),description,priceCNY:Number.isFinite(price)?price:0,currency:'CNY',image:images[0],images,colors,sizes,url:item.url,store:item.platform,category:'أخرى',stock:10,sourceUrl:item.url};
+}
+async function extractBulkProduct(item){
+const target=item.url.replace(/^https?:\/\//i,'');
+const readerUrl=`https://r.jina.ai/http://${target}`;
+const response=await fetch(readerUrl,{headers:{Accept:'text/plain'},cache:'no-store'});
+if(!response.ok)throw new Error(`تعذر قراءة الصفحة (${response.status})`);
+const text=(await response.text()).slice(0,1500000);
+return extractBulkProductData(text,item);
+}
+const bulkWait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function processBulkImport(){
+if(bulkImportRunning)return;bulkImportRunning=true;bulkImportPaused=false;
+try{
+for(;bulkImportCursor<bulkImportQueue.length;bulkImportCursor++){
+if(bulkImportPaused)break;const item=bulkImportQueue[bulkImportCursor];if(!item||!['queued','failed'].includes(item.status))continue;
+item.status='processing';item.error='';renderBulkImportQueue();persistBulkImport();
+try{item.data=await extractBulkProduct(item);item.status='success';item.selected=true}catch(error){item.status='failed';item.error=error?.message||'تعذر استخراج البيانات'}
+renderBulkImportQueue();persistBulkImport();await bulkWait(450);
+}
+}finally{bulkImportRunning=false;renderBulkImportQueue();persistBulkImport();if(bulkImportCursor>=bulkImportQueue.length)showToast('اكتملت معالجة روابط الاستيراد','success')}
+}
+window.startBulkImport=function(){if(!requireAdmin())return;if(!bulkImportQueue.length)return showToast('افحص الروابط أولاً','error');if(bulkImportQueue.every(item=>['invalid','duplicate'].includes(item.status)))return showToast('لا توجد روابط صالحة للمعالجة','error');processBulkImport()};
+window.pauseBulkImport=function(){bulkImportPaused=true;showToast('تم إيقاف الاستيراد مؤقتًا؛ يمكنك استئنافه لاحقًا','info')};
+window.retryFailedBulkImport=function(){bulkImportQueue.forEach(item=>{if(item.status==='failed'){item.status='queued';item.error=''}});bulkImportCursor=0;persistBulkImport();renderBulkImportQueue();if(bulkImportQueue.some(item=>item.status==='queued'))processBulkImport()};
+window.clearBulkImport=function(){if(bulkImportRunning)return showToast('أوقف الاستيراد أولاً قبل المسح','error');bulkImportQueue=[];bulkImportCursor=0;localStorage.removeItem(BULK_IMPORT_STORAGE_KEY);if($('bulk-import-urls'))$('bulk-import-urls').value='';renderBulkImportQueue();showToast('تم مسح قائمة الاستيراد','info')};
+window.publishBulkProducts=async function(mode='selected'){
+if(!requireAdmin())return;const candidates=bulkImportQueue.filter(item=>item.status==='success'&&(mode==='all'||item.selected!==false));if(!candidates.length)return showToast('لا توجد منتجات ناجحة للنشر','error');
+const existingUrls=new Set(state.products.map(product=>String(product.sourceUrl||product.url||'')));let published=0,skipped=0;
+for(const item of candidates){const data=item.data||{};if(!data.name||!data.image||!Number.isFinite(Number(data.priceCNY))||Number(data.priceCNY)<0){skipped++;continue}if(existingUrls.has(String(data.url))){skipped++;continue}const key=`bulk_${Date.now()}_${published}`;const product={id:Date.now()+published,name:String(data.name).slice(0,200),description:String(data.description||'').slice(0,2000),priceCNY:Number(data.priceCNY)||0,image:String(data.image),images:Array.isArray(data.images)?data.images.slice(0,12):[String(data.image)],url:String(data.url||''),sourceUrl:String(data.sourceUrl||data.url||''),store:data.store==='taobao'?'taobao':'1688',category:data.category||'أخرى',stock:Number(data.stock)||10,rating:0,reviews:0,viewers:0,colors:data.colors||'',sizes:data.sizes||''};try{await set(ref(db,`products/${key}`),product);existingUrls.add(product.sourceUrl);published++}catch(error){console.error('[SANAD] bulk publish:',error);skipped++}}
+await loadAdminData();showToast(`تم نشر ${published} منتج${skipped?` وتجاوز ${skipped}`:''} ✓`,'success');
+};
+
 // ============ ADMIN ============
 function requireAdmin(){if(state.user&&state.isAdmin)return true;showToast('غير مصرح: هذه العملية للمشرف فقط.','error');return false}
 window.resetRevenue = async function(){
@@ -2356,6 +2488,8 @@ renderCart();
 renderWishlist();
 updateWishlistCount();
 }
+
+restoreBulkImport();
 
 const logoEl = document.getElementById('logo-hold');
 if(logoEl){
