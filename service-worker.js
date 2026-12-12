@@ -1,5 +1,5 @@
 /* SANAD PWA service worker. Keep this scope-relative for GitHub Pages. */
-const CACHE_NAME = 'sanad-pwa-v6';
+const CACHE_NAME = 'sanad-pwa-v7';
 const APP_ROOT = new URL('./', self.location.href);
 const OFFLINE_URL = new URL('./offline.html', APP_ROOT).href;
 const PRECACHE_URLS = [
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(async () => {
+      fetch(new Request(request, {cache:'no-store'})).catch(async () => {
         const cachedPage = await caches.match(request);
         return cachedPage || (await caches.match(OFFLINE_URL)) || Response.error();
       })

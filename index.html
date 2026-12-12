@@ -856,7 +856,14 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
   };
   refreshInstallStatus();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=6', {updateViaCache:'none'})
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let refreshedForWorker = false;
+    if (hadController) navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshedForWorker) return;
+      refreshedForWorker = true;
+      window.location.reload();
+    });
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=7', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -903,6 +910,9 @@ listeners: [], reviewRating: 0, lastOrderStatuses: {}
 };
 
 let cart = [];
+function cartStorageKey(uid=auth.currentUser?.uid){return `sanad_cart_v1_${uid||'guest'}`}
+function persistCart(){try{localStorage.setItem(cartStorageKey(),JSON.stringify(cart))}catch(err){console.warn('[SANAD] cart storage:',err)}}
+function loadCart(uid){try{const saved=JSON.parse(localStorage.getItem(cartStorageKey(uid))||'[]');return Array.isArray(saved)?saved.filter(item=>item&&Number.isFinite(Number(item.priceCNY))&&Number(item.priceCNY)>=0&&Number.isFinite(Number(item.qty))&&Number(item.qty)>0).map((item,index)=>({...item,cartId:item.cartId??Date.now()+index,qty:Math.max(1,Math.floor(Number(item.qty)))})):[]}catch(err){console.warn('[SANAD] cart restore:',err);return []}}
 let orderSaving = false;
 let paymentReceiptFile = null;
 let currentProduct = null;
@@ -1063,9 +1073,11 @@ document.getElementById('sms-code-input')?.addEventListener('input', e => {e.tar
 onAuthStateChanged(auth, async (user) => {
 if(!user){
 state.user = null;state.userData = null;state.isAdmin = false;
+cart = [];updateBadge();renderCart();
 $('login-screen').classList.remove('hidden');$('app-container').classList.add('hidden');hideSplash();return;
 }
 state.user = user;
+cart = loadCart(user.uid);updateBadge();renderCart();
 // افتح التطبيق فوراً؛ لا تجعل قراءة Firebase أو الإشعارات تحجب الواجهة.
 $('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden');
 updateProfileDisplay();updateAdminUI();updateBadge();updateWishlistCount();hideSplash();
@@ -1294,6 +1306,7 @@ if(!currentProduct) return;
 const color = document.querySelector('#detail-colors .variant-btn.active')?.textContent || 'افتراضي';
 const size = document.querySelector('#detail-sizes .variant-btn.active')?.textContent || 'افتراضي';
 cart.push({...currentProduct, cartId: Date.now(), color, size, qty: detailQty});
+persistCart();
 updateBadge();
 showToast('أُضيف للسلة ✓','success');
 setTimeout(()=>showScreen('screen-cart'), 600);
@@ -1304,6 +1317,7 @@ if(!p) return;
 const ex = cart.find(c => c.id === id);
 if(ex) ex.qty++;
 else cart.push({...p, cartId: Date.now(), color: 'افتراضي', size: 'افتراضي', qty: 1});
+persistCart();
 updateBadge();
 showToast('أُضيف للسلة ✓','success');
 };
@@ -1349,8 +1363,8 @@ $('summary-total-sub').textContent = formatCurrency(finalCNY).cny + ' | ' + form
 $('current-rate-display').textContent = state.rateLYD;
 };
 
-window.updateQty = function(id, c){const i = cart.find(x => x.cartId === id);if(i){i.qty += c;if(i.qty <= 0) removeItem(id);else {renderCart();updateBadge()}}};
-window.removeItem = function(id){cart = cart.filter(i => i.cartId !== id);renderCart();updateBadge();showToast('حُذف','info')};
+window.updateQty = function(id, c){const i = cart.find(x => x.cartId === id);if(i){i.qty += c;if(i.qty <= 0) removeItem(id);else {persistCart();renderCart();updateBadge()}}};
+window.removeItem = function(id){cart = cart.filter(i => i.cartId !== id);persistCart();renderCart();updateBadge();showToast('حُذف','info')};
 window.toggleShippingInputs = function(){
 const m = $('shipping-method');
 const c = $('shipping-category');
@@ -1442,6 +1456,7 @@ showToast('تعذر حفظ الطلب؛ بقيت السلة كما هي. ' + (er
 return;
 }
 cart = [];
+persistCart();
 updateBadge();
 renderCart();
 closeShippingForm();
@@ -1603,7 +1618,7 @@ try{
 showToast('جاري الطلب...','info');
 const permission = await Notification.requestPermission();
 if(permission !== 'granted') return showToast('تم رفض الإذن','error');
-const registration = await navigator.serviceWorker.register('./service-worker.js?v=6', {updateViaCache:'none'});
+const registration = await navigator.serviceWorker.register('./service-worker.js?v=7', {updateViaCache:'none'});
 const token = await getToken(messaging, {vapidKey: VAPID_KEY, serviceWorkerRegistration: registration});
 if(!token) return showToast('فشل الحصول على Token','error');
 await set(ref(db, `fcm-tokens/${token}`), {token,uid: state.user.uid,phone: state.userData?.phone || null,email: state.user.email || null,createdAt: Date.now(),platform: 'web'});
