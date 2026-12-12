@@ -18,6 +18,7 @@
 <title>سند | SANAD</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <style>
 :root{--primary:#C8102E;--secondary:#9E1427;--accent:#C8102E;--accent-glow:rgba(200,16,46,.22);--accent-light:#FFF0F2;--red:#B9152B;--bg:#FFF9FA;--bg-alt:#FFF1F3;--card-bg:#FFFFFF;--text-main:#4A101A;--text-muted:#795A60;--border:#F0C8CE;--radius:18px;--radius-sm:12px;--radius-xs:8px;--shadow:0 4px 15px rgba(148,18,37,.07);--shadow-hover:0 12px 30px rgba(148,18,37,.15);--transition:all .3s cubic-bezier(.4,0,.2,1);--success:#10B981;--warning:#F59E0B;--lyd-color:#A11227}
 body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-light:#702033;--bg:#3A0C16;--bg-alt:#4A101D;--card-bg:#5A1727;--text-main:#FFF5F6;--text-muted:#E7B6BE;--border:#853648;--lyd-color:#FFC0C8}
@@ -400,6 +401,21 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .brand-strip .brand-mark{width:62px;height:62px;object-fit:contain;background:#fff;border-radius:14px;padding:4px;flex-shrink:0}
 .brand-strip a{color:#fff;text-decoration:none;font-size:.75rem;font-weight:800;white-space:nowrap;border:1px solid rgba(255,255,255,.28);padding:7px 10px;border-radius:10px;cursor:pointer}
 .company-info-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:18px;box-shadow:var(--shadow)}
+.company-location-card{background:linear-gradient(145deg,#fff7f8,#fff);border:1px solid #efb8c0;border-right:4px solid var(--accent);border-radius:16px;padding:16px;margin:14px 0;color:#4A101A;box-shadow:0 8px 22px rgba(148,18,37,.08);text-align:right}
+.company-location-card h4{font-size:.98rem;font-weight:900;color:var(--accent);margin-bottom:5px;line-height:1.6}
+.company-location-card .location-subtitle{font-size:.75rem;color:#795A60;line-height:1.7;margin-bottom:12px}
+.company-location-card .location-line{display:flex;align-items:flex-start;gap:9px;font-size:.8rem;line-height:1.8;margin:7px 0}
+.company-location-card .location-line i{color:var(--accent);width:18px;text-align:center;margin-top:4px;flex:0 0 18px}
+.company-location-card .location-phones{display:grid;gap:4px;margin-top:8px;padding-top:9px;border-top:1px dashed #efb8c0}
+.company-location-card .location-phone{display:flex;justify-content:space-between;gap:10px;font-size:.78rem}
+.company-location-card .location-phone a{color:var(--accent);font-weight:900;text-decoration:none;direction:ltr}
+.company-location-card .location-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.company-location-card .location-actions a,.company-location-card .location-actions button{flex:1;min-width:145px;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:10px;padding:10px 11px;font:inherit;font-size:.76rem;font-weight:900;cursor:pointer;text-decoration:none}
+.company-location-card .map-link{background:var(--accent);color:#fff}
+.company-location-card .save-location-btn{background:#fff0f2;color:var(--accent);border:1px solid #efb8c0!important}
+body.dark-mode .company-location-card{background:#4A101D;color:var(--text-main);border-color:#853648}
+body.dark-mode .company-location-card .location-subtitle{color:var(--text-muted)}
+
 .company-info-card h4{font-size:.96rem;font-weight:900;margin-bottom:10px;display:flex;align-items:center;gap:8px}
 .company-info-card h4 i{color:var(--accent)}
 .shipping-price-list{display:grid;gap:7px;margin-top:8px}
@@ -734,12 +750,28 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="form-group" style="margin-top:15px"><label for="payment-method">طريقة الدفع</label><select id="payment-method" class="form-control" onchange="togglePaymentMethod()"><option value="bank_transfer">حوالة بنكية</option><option value="office_payment">الدفع في مقر الشركة</option></select></div>
 <div class="payment-details" id="cart-bank-payment-details" data-bank-payment="true" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
 <div id="office-payment-note" style="display:none;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;border-radius:12px;padding:12px;font-size:.8rem;line-height:1.6;text-align:center"><i class="fas fa-building"></i> ستدفع قيمة الطلب عند استلامه في مقر شركة سند.</div>
+<div class="company-location-card" id="cart-company-location" style="display:none" data-location-card>
+<h4><i class="fas fa-building"></i> شركة سند للشحن الجوي والبحري</h4>
+<p class="location-subtitle">التابعة لشركة المختار المتألق — للشحن الدولي والحوالات المالية. للدفع في مقر الشركة أو استلام التوجيهات، احفظ بيانات الموقع أو افتحها مباشرة في خرائط Google.</p>
+<div class="location-line"><i class="fas fa-map-marker-alt"></i><span><strong>العنوان:</strong> طرابلس السياحية بالقرب من مجمع زرقاء اليمامة 1</span></div>
+<div class="location-line"><i class="fas fa-location-arrow"></i><span><strong>الموقع:</strong> <a href="https://maps.app.goo.gl/XR7V6FuynFWvAtpG9?g_st=iwb" target="_blank" rel="noopener">فتح الموقع في Google Maps</a></span></div>
+<div class="location-phones"><div class="location-phone"><span><i class="fas fa-phone"></i> قسم الإدارة</span><a href="tel:0928573343">0928573343</a></div><div class="location-phone"><span><i class="fas fa-phone"></i> قسم المشتريات</span><a href="tel:0914114181">0914114181</a></div><div class="location-phone"><span><i class="fas fa-phone"></i> تواصل</span><a href="tel:0922236682">0922236682</a></div></div>
+<div class="location-actions"><a class="map-link" href="https://maps.app.goo.gl/XR7V6FuynFWvAtpG9?g_st=iwb" target="_blank" rel="noopener"><i class="fas fa-map-marked-alt"></i> فتح الخريطة</a><button type="button" class="save-location-btn" onclick="downloadCompanyLocationImage('cart-company-location')"><i class="fas fa-image"></i> حفظ كصورة</button></div>
+</div>
 <button class="btn-primary mt-20" onclick="openShippingForm()"><i class="fas fa-check-circle"></i> إتمام الطلب</button>
 </div>
 </section>
 
 <section id="screen-orders" class="screen">
 <div class="section-title"><h3>طلباتي</h3><a onclick="loadOrders(true)"><i class="fas fa-sync-alt"></i> تحديث</a></div>
+<div id="orders-office-location" class="company-location-card" style="display:none">
+<h4><i class="fas fa-building"></i> شركة سند للشحن الجوي والبحري</h4>
+<p class="location-subtitle">التابعة لشركة المختار المتألق — للشحن الدولي والحوالات المالية. للدفع في مقر الشركة أو استلام التوجيهات، احفظ بيانات الموقع أو افتحها مباشرة في خرائط Google.</p>
+<div class="location-line"><i class="fas fa-map-marker-alt"></i><span><strong>العنوان:</strong> طرابلس السياحية بالقرب من مجمع زرقاء اليمامة 1</span></div>
+<div class="location-line"><i class="fas fa-location-arrow"></i><span><strong>الموقع:</strong> <a href="https://maps.app.goo.gl/XR7V6FuynFWvAtpG9?g_st=iwb" target="_blank" rel="noopener">فتح الموقع في Google Maps</a></span></div>
+<div class="location-phones"><div class="location-phone"><span><i class="fas fa-phone"></i> قسم الإدارة</span><a href="tel:0928573343">0928573343</a></div><div class="location-phone"><span><i class="fas fa-phone"></i> قسم المشتريات</span><a href="tel:0914114181">0914114181</a></div><div class="location-phone"><span><i class="fas fa-phone"></i> تواصل</span><a href="tel:0922236682">0922236682</a></div></div>
+<div class="location-actions"><a class="map-link" href="https://maps.app.goo.gl/XR7V6FuynFWvAtpG9?g_st=iwb" target="_blank" rel="noopener"><i class="fas fa-map-marked-alt"></i> فتح الخريطة</a><button type="button" class="save-location-btn" onclick="downloadCompanyLocationImage('orders-office-location')"><i class="fas fa-image"></i> حفظ كصورة</button></div>
+</div>
 <div id="orders-container"><div class="empty-state"><i class="fas fa-box-open"></i><h3>لا توجد طلبات</h3></div></div>
 </section>
 
@@ -898,6 +930,14 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="payment-details" id="modal-bank-payment-details" data-bank-payment="true"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div></div>
 <div class="form-group" id="receipt-form-group"><label for="receipt-image">صورة وصل الحوالة</label><input id="receipt-image" class="file-input" type="file" accept="image/*" onchange="handleReceiptChange(event)"><div id="receipt-preview" class="receipt-preview"><img id="receipt-preview-image" alt="معاينة الوصل"><span id="receipt-file-name"></span></div></div>
 <div id="modal-office-payment-note" style="display:none;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;border-radius:12px;padding:12px;font-size:.8rem;line-height:1.6;text-align:center"><i class="fas fa-building"></i> ستدفع قيمة الطلب عند استلامه في مقر شركة سند.</div>
+<div class="company-location-card" id="modal-company-location" style="display:none" data-location-card>
+<h4><i class="fas fa-building"></i> شركة سند للشحن الجوي والبحري</h4>
+<p class="location-subtitle">التابعة لشركة المختار المتألق — للشحن الدولي والحوالات المالية. للدفع في مقر الشركة أو استلام التوجيهات، احفظ بيانات الموقع أو افتحها مباشرة في خرائط Google.</p>
+<div class="location-line"><i class="fas fa-map-marker-alt"></i><span><strong>العنوان:</strong> طرابلس السياحية بالقرب من مجمع زرقاء اليمامة 1</span></div>
+<div class="location-line"><i class="fas fa-location-arrow"></i><span><strong>الموقع:</strong> <a href="https://maps.app.goo.gl/XR7V6FuynFWvAtpG9?g_st=iwb" target="_blank" rel="noopener">فتح الموقع في Google Maps</a></span></div>
+<div class="location-phones"><div class="location-phone"><span><i class="fas fa-phone"></i> قسم الإدارة</span><a href="tel:0928573343">0928573343</a></div><div class="location-phone"><span><i class="fas fa-phone"></i> قسم المشتريات</span><a href="tel:0914114181">0914114181</a></div><div class="location-phone"><span><i class="fas fa-phone"></i> تواصل</span><a href="tel:0922236682">0922236682</a></div></div>
+<div class="location-actions"><a class="map-link" href="https://maps.app.goo.gl/XR7V6FuynFWvAtpG9?g_st=iwb" target="_blank" rel="noopener"><i class="fas fa-map-marked-alt"></i> فتح الخريطة</a><button type="button" class="save-location-btn" onclick="downloadCompanyLocationImage('modal-company-location')"><i class="fas fa-image"></i> حفظ كصورة</button></div>
+</div>
 <p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-top:12px">سنحفظ الطلب أولاً، وبعدها بنفتح رسالة جاهزة لقسم المشتريات على WhatsApp.</p>
 <button class="btn-primary mt-20" id="confirm-order-btn" onclick="confirmOrder()"><i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال التفاصيل</button>
 </div>
@@ -1552,6 +1592,7 @@ const cartNote = $('office-payment-note');
 if(cartNote) cartNote.style.display = office ? 'block' : 'none';
 const modalNote = $('modal-office-payment-note');
 if(modalNote) modalNote.style.display = office ? 'block' : 'none';
+['cart-company-location','modal-company-location'].forEach(id => { const card = $(id); if(card) card.style.display = office ? 'block' : 'none'; });
 };
 window.toggleShippingInputs = function(){
 const m = $('home-shipping-method');
@@ -1598,6 +1639,24 @@ if(image){image.src = URL.createObjectURL(paymentReceiptFile);image.onload = () 
 preview?.classList.add('show');
 };
 
+
+window.downloadCompanyLocationImage = async function(cardId){
+const card=$(cardId);
+if(!card) return showToast('تعذر العثور على بطاقة الموقع','error');
+if(typeof html2canvas !== 'function') return showToast('جاري تجهيز حفظ الصورة، حاول مرة أخرى','info');
+const button=card.querySelector('.save-location-btn');
+const original=button?.innerHTML;
+try{
+if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> تجهيز الصورة...'}
+const canvas=await html2canvas(card,{backgroundColor:'#fff7f8',scale:2,useCORS:true,logging:false});
+const link=document.createElement('a');
+link.download='موقع-شركة-سند.png';
+link.href=canvas.toDataURL('image/png');
+link.click();
+showToast('تم حفظ عنوان الشركة كصورة ✓','success');
+}catch(err){console.error('[SANAD] location image:',err);showToast('تعذر حفظ الصورة؛ جرّب مرة أخرى','error')}
+finally{if(button){button.disabled=false;button.innerHTML=original}}
+};
 window.openShippingForm = function(){
 if(cart.length === 0) return showToast('السلة فارغة','error');
 const savedPaymentMethod = localStorage.getItem('sanad_payment_method') || 'bank_transfer';
@@ -1756,6 +1815,7 @@ window.shareOrderWhatsApp = function(order){if(order)window.open(buildWhatsAppUr
 function renderOrders(){
 const c = $('orders-container');
 if(!c) return;
+const officeLocation=$('orders-office-location'); if(officeLocation) officeLocation.style.display = (state.orders||[]).some(o => o.paymentMethod === 'office_payment') ? 'block' : 'none';
 if(!state.orders || state.orders.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><h3>لا توجد طلبات</h3><p>قم بإتمام أول طلب</p></div>';return}
 c.innerHTML = '';
 state.orders.forEach(o => {
