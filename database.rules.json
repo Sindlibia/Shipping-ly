@@ -122,7 +122,7 @@
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$token": {
         ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)))",
-        ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['token','uid','createdAt','platform']) && newData.child('token').val() === $token && newData.child('uid').val() === auth.uid && newData.child('createdAt').isNumber() && newData.child('platform').isString() && (!newData.child('email').exists() || newData.child('email').isString()) && (!newData.child('phone').exists() || newData.child('phone').isString()))"
+        ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['token','uid','createdAt','platform']) && newData.child('token').isString() && newData.child('uid').val() === auth.uid && newData.child('createdAt').isNumber() && newData.child('platform').isString() && (!newData.child('email').exists() || newData.child('email').isString()) && (!newData.child('phone').exists() || newData.child('phone').isString()))"
       }
     },
     "notification-queue": {

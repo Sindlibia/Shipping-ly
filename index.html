@@ -1714,7 +1714,8 @@ if(permission !== 'granted') return showToast('تم رفض الإذن','error');
 const registration = await navigator.serviceWorker.register('./service-worker.js?v=10', {updateViaCache:'none'});
 const token = await getToken(messaging, {vapidKey: VAPID_KEY, serviceWorkerRegistration: registration});
 if(!token) return showToast('فشل الحصول على Token','error');
-await set(ref(db, `fcm-tokens/${token}`), {token,uid: state.user.uid,phone: state.userData?.phone || null,email: state.user.email || null,createdAt: Date.now(),platform: 'web'});
+const tokenKey = encodeURIComponent(token);
+await set(ref(db, `fcm-tokens/${tokenKey}`), {token,uid: state.user.uid,phone: state.userData?.phone || null,email: state.user.email || null,createdAt: Date.now(),platform: 'web'});
 $('fcm-status').textContent = 'مفعل ✓';
 $('fcm-status').style.color = 'var(--success)';
 showToast('تم تفعيل الإشعارات ✓','success');
@@ -1953,7 +1954,9 @@ if(banners.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas f
 banners.forEach(([id, b]) => {
 const el = document.createElement('div');
 el.className = 'admin-item';
- el.innerHTML = `<div style="width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,${b.color1},${b.color2});color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem"><i class="fas ${b.videoUrl ? 'fa-video' : (b.icon || 'fa-image')}"></i></div><div class="admin-item-info"><h4>${b.title}</h4><p>${b.desc}${b.videoUrl ? ' • فيديو خلفية' : ''}</p></div><div class="admin-item-actions"><button class="admin-icon-btn edit" onclick="openBannerForm(${JSON.stringify(id)})"><i class="fas fa-edit"></i></button><button class="admin-icon-btn delete" onclick="deleteBanner(${JSON.stringify(id)})"><i class="fas fa-trash"></i></button></div>`;
+ el.innerHTML = `<div style="width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,${b.color1},${b.color2});color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem"><i class="fas ${b.videoUrl ? 'fa-video' : (b.icon || 'fa-image')}"></i></div><div class="admin-item-info"><h4>${b.title}</h4><p>${b.desc}${b.videoUrl ? ' • فيديو خلفية' : ''}</p></div><div class="admin-item-actions"><button type="button" class="admin-icon-btn edit"><i class="fas fa-edit"></i></button><button type="button" class="admin-icon-btn delete"><i class="fas fa-trash"></i></button></div>`;
+ el.querySelector('.edit')?.addEventListener('click',event=>{event.stopPropagation();openBannerForm(id)});
+ el.querySelector('.delete')?.addEventListener('click',event=>{event.stopPropagation();deleteBanner(id)});
 c.appendChild(el);
 });
 }
@@ -1967,7 +1970,7 @@ window.bannerVideoReady = Promise.resolve();
 $('banner-form-id').value = id || '';
 $('banner-form-modal').classList.add('active');
 if(id){
-const b = state.banners[id];
+const b = state.banners[String(id)] || state.banners[id];
 if(b){
 $('banner-form-title').value = b.title;
 $('banner-form-desc').value = b.desc;
@@ -2010,8 +2013,8 @@ await window.bannerVideoReady;
 const id = $('banner-form-id').value || Date.now();
 const data = {id,title: $('banner-form-title').value.trim(),desc: $('banner-form-desc').value.trim(),videoUrl: window.bannerVideoDataUrl || $('banner-form-video').value.trim() || '',icon: $('banner-form-icon').value.trim() || 'fa-plane',color1: $('banner-form-color1').value,color2: $('banner-form-color2').value,btn: $('banner-form-btn').value.trim() || 'اكتشف',action: $('banner-form-action').value.trim(),order: parseInt($('banner-form-order').value) || 1};
 if(!data.title || !data.desc) return showToast('املأ الحقول','error');
-try{await set(ref(db, `banners/${id}`), data);showToast('تم الحفظ ✓','success');closeBannerForm();loadAdminData()}
-catch(err){showToast('فشل','error')}
+try{await set(ref(db, `banners/${String(id)}`), data);state.banners[String(id)]=data;showToast('تم حفظ البانر ✓','success');closeBannerForm();loadAdminBanners();renderBanners()}
+catch(err){console.error('[SANAD] save banner:',err);showToast('فشل حفظ البانر: '+(err?.message||'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 window.deleteBanner = async function(id){
 if(!requireAdmin())return;
@@ -2072,10 +2075,11 @@ const tokens = snap.val();
 const entries = Object.entries(tokens);
 if(countEl) countEl.textContent = entries.length + ' جهاز';
 c.innerHTML = '';
-entries.forEach(([token, data]) => {
+entries.forEach(([tokenKey, data]) => {
 const el = document.createElement('div');
 el.className = 'admin-item';
-el.innerHTML = `<div style="width:45px;height:45px;border-radius:10px;background:#EFF6FF;color:#2563EB;display:flex;align-items:center;justify-content:center"><i class="fas fa-mobile-alt"></i></div><div class="admin-item-info"><h4>${data.phone || data.email || 'زائر'}</h4><p>${token.substring(0, 30)}...</p></div><button class="admin-icon-btn delete" onclick="deleteToken('${token}')"><i class="fas fa-trash"></i></button>`;
+el.innerHTML = `<div style="width:45px;height:45px;border-radius:10px;background:#EFF6FF;color:#2563EB;display:flex;align-items:center;justify-content:center"><i class="fas fa-mobile-alt"></i></div><div class="admin-item-info"><h4>${data.phone || data.email || 'زائر'}</h4><p>${String(data.platform || 'web')} • ${String(data.token || tokenKey).substring(0, 30)}...</p></div><button type="button" class="admin-icon-btn delete"><i class="fas fa-trash"></i></button>`;
+el.querySelector('.delete')?.addEventListener('click',()=>deleteToken(tokenKey));
 c.appendChild(el);
 });
 }catch(err){console.error(err)}
