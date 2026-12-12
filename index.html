@@ -1768,20 +1768,25 @@ if(orders.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa
 c.innerHTML = '';
 orders.forEach(o => {
 const status = o.status || 'processing';
+const statusLabels = {pending_admin:'بانتظار تأكيد الإدارة',processing:'قيد المعالجة',shipped:'تم الشحن',delivered:'تم بنجاح',cancelled:'ملغي'};
+const statusClasses = {pending_admin:'status-processing',processing:'status-processing',shipped:'status-shipped',delivered:'status-delivered',cancelled:'status-cancelled'};
+const isFinal = status === 'delivered' || status === 'cancelled';
+const actionButton = isFinal ? '' : `<button type="button" class="admin-action-btn" onclick="markOrderSuccessful('${o.fbKey}',this)"><i class="fas fa-check"></i> تم بنجاح</button>`;
 const el = document.createElement('div');
 el.className = 'admin-item';
 el.style.flexDirection = 'column';
 el.style.alignItems = 'stretch';
-el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><select class="status-select" onchange="updateOrderStatus('${o.fbKey}',this.value)"><option value="pending_admin" ${status === 'pending_admin' ? 'selected' : ''}>بانتظار تأكيد الإدارة</option><option value="processing" ${status === 'processing' ? 'selected' : ''}>قيد المعالجة</option><option value="shipped" ${status === 'shipped' ? 'selected' : ''}>تم الشحن</option><option value="delivered" ${status === 'delivered' ? 'selected' : ''}>تم التوصيل</option><option value="cancelled" ${status === 'cancelled' ? 'selected' : ''}>ملغي</option></select></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${o.customer?.name || '—'} • <i class="fas fa-phone"></i> ${o.customer?.phone || '—'} • ${o.items?.length || 0} منتج</div><div style="display:flex;justify-content:space-between;align-items:center"><strong style="color:var(--lyd-color);font-size:1rem">${o.total?.lyd || '0'}</strong><button class="admin-icon-btn delete" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i></button></div>`;
+el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><span class="order-status ${statusClasses[status] || 'status-processing'}">${statusLabels[status] || 'قيد المعالجة'}</span></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${o.customer?.name || '—'} • <i class="fas fa-phone"></i> ${o.customer?.phone || '—'} • ${o.items?.length || 0} منتج</div><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong style="color:var(--lyd-color);font-size:1rem">${o.total?.lyd || '0'}</strong>${actionButton}</div>`;
 c.appendChild(el);
 });
 }
 
-window.updateOrderStatus = async function(fbKey, status){
+window.markOrderSuccessful = async function(fbKey, button){
 if(!requireAdmin())return;
 if(!fbKey)return showToast('تعذر تحديد الطلب','error');
-try{await update(ref(db, `orders/${fbKey}`), {status});showToast('تم التحديث ✓','success');loadAdminData()}
-catch(err){showToast('فشل تحديث الطلب: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
+if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري الحفظ'}
+try{await update(ref(db, `orders/${fbKey}`), {status:'delivered'});showToast('تم بنجاح ✓','success');await loadAdminData()}
+catch(err){if(button){button.disabled=false;button.innerHTML='<i class="fas fa-check"></i> تم بنجاح'}showToast('فشل تحديث الطلب: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 window.deleteOrder = async function(fbKey){
 if(!requireAdmin())return;
