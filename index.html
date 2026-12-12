@@ -341,6 +341,16 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .payment-details strong{color:var(--accent)}
 .payment-details code{direction:ltr;unicode-bidi:plaintext;font-family:inherit;font-weight:900;color:#171717!important;background:#FFECEF!important;border:1px solid #F2C6CA;border-radius:6px;padding:2px 6px;white-space:nowrap}
 .payment-details span{color:#575757!important}
+.payment-account-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid #F2C6CA}
+.payment-account-row>span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.copy-account-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 10px;border:1px solid #D99AA1;border-radius:9px;background:#fff;color:#8B1520;font:inherit;font-size:.76rem;font-weight:800;cursor:pointer;white-space:nowrap}
+.copy-account-btn:focus-visible{outline:3px solid #C8102E55;outline-offset:2px}
+.exchange-rate-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:15px;margin:12px 0;box-shadow:var(--shadow)}
+.exchange-rate-card h4{font-size:.9rem;font-weight:900;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.exchange-rate-card h4 i{color:var(--accent)}
+.exchange-rate-values{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.exchange-rate-value{padding:10px;border-radius:10px;background:var(--bg-alt);text-align:center;font-size:.78rem;color:var(--text-muted)}
+.exchange-rate-value strong{display:block;margin-top:4px;color:var(--text-main);font-size:.92rem;font-weight:900;direction:ltr;unicode-bidi:plaintext}
 .social-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .social-links a{flex:1;min-width:135px;display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;padding:10px;border-radius:11px;font-size:.8rem;font-weight:800}
 .social-links .facebook-link{background:#1877F2;color:#fff}
@@ -603,7 +613,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="summary-row" style="font-size:.8rem;color:var(--text-muted);margin-top:-5px"><span>ما يعادل</span><span id="summary-total-sub">0.00 CNY</span></div>
 <div class="summary-row" style="font-size:.75rem;color:var(--accent);font-weight:700"><i class="fas fa-info-circle"></i> 1$ = <span id="current-rate-display">12</span> د.ل</div>
 </div>
-<div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<br>OnePay: <code>027010645985021</code><br>LYPay: <code>LY40007027027010645985021</code><br><span style="color:var(--text-muted)">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
+<div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
 <button class="btn-primary mt-20" onclick="openShippingForm()"><i class="fas fa-check-circle"></i> إتمام الطلب وإرفاق الوصل</button>
 </div>
 </section>
@@ -622,6 +632,11 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="points-badge"><i class="fas fa-star"></i> 0 نقطة</div>
 <div class="admin-badge hidden" id="admin-badge"><i class="fas fa-shield-alt"></i> مدير</div>
 </div>
+</div>
+<div class="exchange-rate-card" aria-live="polite">
+<h4><i class="fas fa-exchange-alt"></i> أسعار التحويل الحالية</h4>
+<p style="font-size:.75rem;color:var(--text-muted);line-height:1.6">للعرض فقط؛ تعديل الأسعار متاح للمسؤول من لوحة الإدارة.</p>
+<div class="exchange-rate-values"><div class="exchange-rate-value">الدولار مقابل الدينار الليبي<strong>1 USD = <span id="account-rate-lyd">12</span> د.ل</strong></div><div class="exchange-rate-value">الدولار مقابل اليوان الصيني<strong>1 USD = <span id="account-rate-cny">6</span> CNY</strong></div></div>
 </div>
 <div class="menu-list hidden" id="legacy-account-link-list">
 <div class="menu-item" onclick="openAccountLink('phone')"><div class="menu-icon"><i class="fas fa-mobile-alt"></i></div><div class="menu-text">ربط حسابي برقم الهاتف</div><i class="fas fa-chevron-left menu-arrow"></i></div>
@@ -653,7 +668,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="shipping-price-list"><div><b>عادية</b><span>220$ / CBM</span></div><div><b>كوبي</b><span>225$ / CBM</span></div><div><b>مستحضرات تجميل</b><span>225$ / CBM</span></div><div><b>بضائع ثقيلة</b><span>230$ / CBM</span></div></div>
 <p style="font-size:.75rem;color:var(--accent);font-weight:800;margin-top:8px">عرض خاص للشحنات التي تتجاوز 10 CBM</p>
 </div>
-<div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> بيانات الدفع بالحوالة</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<br>OnePay: <code>027010645985021</code><br>LYPay: <code>LY40007027027010645985021</code><br><span style="color:var(--text-muted)">بعد التحويل، اختر صورة الوصل عند إتمام الطلب وأرسلها في WhatsApp للتأكيد.</span></div>
+<div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> بيانات الدفع بالحوالة</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اختر صورة الوصل عند إتمام الطلب وأرسلها في WhatsApp للتأكيد.</span></div>
 <div style="background:var(--bg-alt);padding:15px;border-radius:var(--radius-sm);margin-bottom:12px;text-align:right;border:1px solid var(--border)">
 <p style="font-size:.85rem;margin-bottom:8px"><i class="fas fa-phone" style="color:var(--accent);width:20px"></i> <strong>المشتريات:</strong> 0914114181</p>
 <p style="font-size:.85rem;margin-bottom:8px"><i class="fas fa-phone" style="color:var(--accent);width:20px"></i> <strong>الإدارة:</strong> 0928573343</p>
@@ -767,7 +782,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="form-group"><label>المدينة *</label><input type="text" id="ship-city" class="form-control"></div>
 <div class="form-group"><label>العنوان *</label><input type="text" id="ship-address" class="form-control"></div>
 <div class="form-group"><label>ملاحظات</label><input type="text" id="ship-notes" class="form-control"></div>
-<div class="payment-details"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<br>OnePay: <code>027010645985021</code><br>LYPay: <code>LY40007027027010645985021</code></div>
+<div class="payment-details"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div></div>
 <div class="form-group"><label for="receipt-image">صورة وصل الحوالة</label><input id="receipt-image" class="file-input" type="file" accept="image/*" onchange="handleReceiptChange(event)"><div id="receipt-preview" class="receipt-preview"><img id="receipt-preview-image" alt="معاينة الوصل"><span id="receipt-file-name"></span></div></div>
 <p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-top:12px">سنحفظ الطلب أولاً. بعدها بنفتح مشاركة مباشرة؛ اختَر WhatsApp وأرفق صورة الوصل مع ملخص السلة. إذا لم تظهر المشاركة، سيفتح WhatsApp برسالة جاهزة ويمكنك إرفاق الصورة يدويًا.</p>
 <button class="btn-primary mt-20" id="confirm-order-btn" onclick="confirmOrder()"><i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال الوصل</button>
@@ -945,6 +960,17 @@ function starsHTML(r){let h='';for(let i=1;i<=5;i++){if(i<=Math.floor(r))h+='<i 
 
 const toastQueue=[];let toastProcessing=false;
 function showToast(msg,type='default'){toastQueue.push({msg,type});if(!toastProcessing)processToastQueue()}
+window.copyPaymentValue = async function(button){
+const value=button?.dataset.copyValue;
+if(!value)return;
+try{
+if(navigator.clipboard?.writeText&&window.isSecureContext)await navigator.clipboard.writeText(value);
+else{
+const field=document.createElement('textarea');field.value=value;field.setAttribute('readonly','');field.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(field);field.focus();field.select();field.setSelectionRange(0,value.length);const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('تعذر النسخ');
+}
+showToast(`تم نسخ رقم ${button.dataset.copyLabel||'الحساب'} ✓`,'success');
+}catch(err){showToast('تعذر نسخ الرقم تلقائياً؛ اضغط مطولاً على الرقم لنسخه','error')}
+};
 function processToastQueue(){
 if(toastQueue.length===0){toastProcessing=false;return}
 toastProcessing=true;
@@ -1090,6 +1116,7 @@ if(state.user.photoURL){avatar.innerHTML = `<img src="${state.user.photoURL}" al
 else{avatar.innerHTML = `<span style="font-weight:900;font-size:1.3rem">${name.charAt(0).toUpperCase()}</span>`}
 }
 function updateAdminUI(){const badge = $('admin-badge');if(state.isAdmin) badge.classList.remove('hidden');else badge.classList.add('hidden')}
+function updateExchangeRateDisplay(){const lyd=$('account-rate-lyd'),cny=$('account-rate-cny');if(lyd)lyd.textContent=state.rateLYD;if(cny)cny.textContent=state.rateCNY}
 
 async function saveUserField(key, value){if(!state.user) return;try{await update(ref(db, `users/${state.user.uid}`), {[key]: value})}catch(e){console.warn(e)}}
 
@@ -1099,6 +1126,7 @@ const [prodSnap, rateSnap, bannerSnap] = await Promise.all([get(ref(db,'products
 if(prodSnap.exists()) state.products = Object.entries(prodSnap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));
 else await seedData(true);
 if(rateSnap.exists()){const r = rateSnap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY}
+updateExchangeRateDisplay();
 if(bannerSnap.exists()) state.banners = bannerSnap.val(); else state.banners = DEMO_BANNERS;
 setSyncStatus('connected');
 renderAll();
@@ -1115,7 +1143,7 @@ if(!silent&&!confirm('إدخال بيانات افتراضية؟'))return;
 try{
 const prodObj = {};DEMO_PRODUCTS.forEach(p=>{prodObj[p.id]=p});
 await set(ref(db,'products'), prodObj);
-await set(ref(db,'settings/rates'), {rateLYD:12, rateCNY:6});
+if(state.isAdmin) await set(ref(db,'settings/rates'), {rateLYD:12, rateCNY:6});
 await set(ref(db,'banners'), DEMO_BANNERS);
 state.products = DEMO_PRODUCTS;state.banners = DEMO_BANNERS;
 if(!silent) showToast('تم الإدخال ✓','success');
@@ -1126,7 +1154,7 @@ window.seedData = () => seedData(false);
 
 function attachRealtimeListeners(){
 state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){state.products = Object.entries(snap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));filterStoreProducts();filterHomeProducts();renderFlash();renderBanners();if($('admin-screen')?.classList.contains('show')) loadAdminProducts()}}));
-state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;renderCart();if(currentProduct) updateDetailPrice()}}));
+state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;updateExchangeRateDisplay();renderCart();if(currentProduct) updateDetailPrice()}}));
 state.listeners.push(onValue(ref(db,'banners'), snap => {if(snap.exists()){state.banners = snap.val();renderBanners()}}));
 const ownOrdersQuery = query(ref(db,'orders'), orderByChild('uid'), equalTo(state.user.uid));
 state.listeners.push(onValue(ownOrdersQuery, snap => {
@@ -1868,7 +1896,7 @@ if(!requireAdmin())return;
 const l = parseFloat($('admin-input-rate-lyd').value);
 const c = parseFloat($('admin-input-rate-cny').value);
 if(l > 0 && c > 0){
-try{await set(ref(db, 'settings/rates'), {rateLYD: l, rateCNY: c});state.rateLYD=l;state.rateCNY=c;renderCart();if(currentProduct) updateDetailPrice();showToast(`تم حفظ سعر الصرف: 1 دولار = ${l} د.ل ✓`,'success');loadAdminData()}
+try{await set(ref(db, 'settings/rates'), {rateLYD: l, rateCNY: c});state.rateLYD=l;state.rateCNY=c;updateExchangeRateDisplay();renderCart();if(currentProduct) updateDetailPrice();showToast(`تم حفظ سعر الصرف: 1 دولار = ${l} د.ل ✓`,'success');loadAdminData()}
 catch(err){showToast('فشل حفظ سعر الصرف: ' + (err?.message || 'تحقق من الصلاحيات والاتصال'),'error')}
 } else showToast('أرقام غير صحيحة','error');
 };
