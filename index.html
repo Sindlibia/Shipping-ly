@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111111">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="description" content="سند للتسوق من الصين والشحن الجوي والبحري إلى ليبيا بكل سهولة.">
 <meta name="application-name" content="سند">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -852,7 +855,8 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
   };
   refreshInstallStatus();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js')
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=5', {updateViaCache:'none'})
+      .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
   const banner = document.getElementById('network-banner');
@@ -1589,7 +1593,7 @@ try{
 showToast('جاري الطلب...','info');
 const permission = await Notification.requestPermission();
 if(permission !== 'granted') return showToast('تم رفض الإذن','error');
-const registration = await navigator.serviceWorker.register('./service-worker.js');
+const registration = await navigator.serviceWorker.register('./service-worker.js?v=5', {updateViaCache:'none'});
 const token = await getToken(messaging, {vapidKey: VAPID_KEY, serviceWorkerRegistration: registration});
 if(!token) return showToast('فشل الحصول على Token','error');
 await set(ref(db, `fcm-tokens/${token}`), {token,uid: state.user.uid,phone: state.userData?.phone || null,email: state.user.email || null,createdAt: Date.now(),platform: 'web'});
