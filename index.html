@@ -550,7 +550,7 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 
 <div class="shipping-box home-shipping-box">
 <h4 style="font-size:.95rem;margin-bottom:10px;font-weight:800"><i class="fas fa-shipping-fast" style="color:var(--accent)"></i> حاسبة الشحن</h4>
-<p style="font-size:.75rem;color:var(--text-muted);margin-bottom:10px">احسب تكلفة الشحن من الرئيسية قبل إتمام الطلب.</p>
+<p style="font-size:.75rem;color:var(--text-muted);margin-bottom:10px">حاسبة شراء مستقلة للتقدير فقط؛ لا تغيّر سعر المنتجات أو إجمالي السلة.</p>
 <div class="shipping-row"><select id="home-shipping-method" onchange="toggleShippingInputs()"><option value="air">جوي</option><option value="sea">بحري</option></select><select id="home-shipping-category" onchange="calculateShippingEstimate()"></select></div>
 <div class="shipping-row"><input type="number" id="home-shipping-amount" placeholder="الكمية التقديرية" value="1" min="0.1" step="0.1" oninput="calculateShippingEstimate()"></div>
 <div id="home-shipping-estimate" style="font-size:.8rem;color:var(--accent);font-weight:800;text-align:center;padding-top:4px"></div>
@@ -598,8 +598,8 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <span class="live-viewers" style="font-size:.75rem" id="detail-viewers"></span>
 </div>
 <div class="details-price-box">
-<div class="details-price-main"><span id="detail-price-lyd">0.00</span> <small>د.ل</small></div>
-<div class="details-price-sub" id="detail-price-sub">0.00 CNY</div>
+<div class="details-price-main"><span id="detail-price-lyd">0.00</span> <small>د.ل (السعر الأساسي)</small></div>
+<div class="details-price-sub" id="detail-price-sub">يوان: 0.00 CNY | دولار: $0.00</div>
 </div>
 <div id="detail-stock-warning"></div>
 <div class="variant-section"><div class="variant-title">اللون</div><div class="variant-options" id="detail-colors"><div class="variant-btn active">أسود</div><div class="variant-btn">أبيض</div><div class="variant-btn">أزرق</div></div></div>
@@ -647,7 +647,7 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <div class="summary-row"><span>المجموع الفرعي</span><span id="summary-subtotal">0.00 د.ل</span></div>
 <div class="summary-row discount" id="discount-row" style="display:none"><span>الخصم</span><span id="summary-discount">0.00 د.ل</span></div>
 <div class="summary-row total"><span>الإجمالي</span><span id="summary-total">0.00 د.ل</span></div>
-<div class="summary-row" style="font-size:.8rem;color:var(--text-muted);margin-top:-5px"><span>ما يعادل</span><span id="summary-total-sub">0.00 CNY</span></div>
+<div class="summary-row" style="font-size:.8rem;color:var(--text-muted);margin-top:-5px"><span>تحويلات اليوان والدولار</span><span id="summary-total-sub">يوان: 0.00 CNY | دولار: $0.00</span></div>
 <div class="summary-row" style="font-size:.75rem;color:var(--accent);font-weight:700"><i class="fas fa-info-circle"></i> 1$ = <span id="current-rate-display">12</span> د.ل</div>
 </div>
 <div class="form-group" style="margin-top:15px"><label for="payment-method">طريقة الدفع</label><select id="payment-method" class="form-control" onchange="togglePaymentMethod()"><option value="bank_transfer">حوالة بنكية</option><option value="office_payment">الدفع في مقر الشركة</option></select></div>
@@ -1248,7 +1248,7 @@ const lowStock = p.stock && p.stock<=5;
 const card = document.createElement('div');
 card.className = 'product-card';
 card.onclick = () => openProduct(p);
-card.innerHTML = `<div class="product-image-wrap">${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}<button class="wishlist-btn ${isFav?'active':''}" onclick="event.stopPropagation();toggleWishlist(${p.id},this)"><i class="${isFav?'fas':'far'} fa-heart"></i></button><img src="${p.image}" class="product-image" loading="lazy"></div><div class="product-info"><h4 class="product-title">${p.name}</h4><div class="price-container"><div class="price-main">${price.lyd} <small>د.ل</small></div><div class="price-sub">${price.cny} • ${price.usd}</div></div>${lowStock?`<div class="stock-low"><i class="fas fa-fire"></i> بقي ${p.stock} فقط</div>`:''}<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="add-btn" onclick="event.stopPropagation();quickAdd(${p.id})"><i class="fas fa-plus"></i></button></div></div>`;
+card.innerHTML = `<div class="product-image-wrap">${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}<button class="wishlist-btn ${isFav?'active':''}" onclick="event.stopPropagation();toggleWishlist(${p.id},this)"><i class="${isFav?'fas':'far'} fa-heart"></i></button><img src="${p.image}" class="product-image" loading="lazy"></div><div class="product-info"><h4 class="product-title">${p.name}</h4><div class="price-container"><div class="price-main">${price.lyd} <small>(السعر الأساسي)</small></div><div class="price-sub">يوان: ${price.cny} • دولار: ${price.usd}</div></div>${lowStock?`<div class="stock-low"><i class="fas fa-fire"></i> بقي ${p.stock} فقط</div>`:''}<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="add-btn" onclick="event.stopPropagation();quickAdd(${p.id})"><i class="fas fa-plus"></i></button></div></div>`;
 c.appendChild(card);
 });
 }
@@ -1290,7 +1290,7 @@ showScreen('screen-product-details');
 
 window.openOriginalUrl = function(){if(currentProduct && currentProduct.url) window.open(currentProduct.url, '_blank')};
 
-function updateDetailPrice(){if(!currentProduct) return;const price = formatCurrency(currentProduct.priceCNY);$('detail-price-lyd').textContent = price.lyd.replace(' د.ل','');$('detail-price-sub').textContent = `${price.cny} | ${price.usd}`}
+function updateDetailPrice(){if(!currentProduct) return;const price = formatCurrency(currentProduct.priceCNY);$('detail-price-lyd').textContent = price.lyd.replace(' د.ل','');$('detail-price-sub').textContent = `يوان: ${price.cny} | دولار: ${price.usd}`}
 
 window.updateGalleryDots = function(){const g = $('detail-gallery');if(!g || !g.children[0]) return;const i = Math.round(Math.abs(g.scrollLeft)/g.children[0].offsetWidth);document.querySelectorAll('.gallery-dot').forEach((d,j)=>d.classList.toggle('active', j===i))};
 
@@ -1402,7 +1402,7 @@ cart.forEach(item => {
 const price = formatCurrency(item.priceCNY * item.qty);
 const el = document.createElement('div');
 el.className = 'cart-item';
-el.innerHTML = `<img src="${item.image}" class="cart-item-img"><div class="cart-item-details"><div class="cart-item-title">${item.name}</div><div class="cart-item-variant">${item.color} | ${item.size}</div><div class="cart-item-bottom"><div class="cart-item-price">${price.lyd}<small>${price.cny} • ${price.usd}</small></div><div class="quantity-selector" style="padding:2px"><button onclick="updateQty(${item.cartId},-1)">-</button><span style="min-width:20px;font-size:.85rem">${item.qty}</span><button onclick="updateQty(${item.cartId},1)">+</button></div></div></div><i class="fas fa-trash remove-item" onclick="removeItem(${item.cartId})"></i>`;
+el.innerHTML = `<img src="${item.image}" class="cart-item-img"><div class="cart-item-details"><div class="cart-item-title">${item.name}</div><div class="cart-item-variant">${item.color} | ${item.size}</div><div class="cart-item-bottom"><div class="cart-item-price">${price.lyd}<small>السعر الأساسي • يوان: ${price.cny} • دولار: ${price.usd}</small></div><div class="quantity-selector" style="padding:2px"><button onclick="updateQty(${item.cartId},-1)">-</button><span style="min-width:20px;font-size:.85rem">${item.qty}</span><button onclick="updateQty(${item.cartId},1)">+</button></div></div></div><i class="fas fa-trash remove-item" onclick="removeItem(${item.cartId})"></i>`;
 c.appendChild(el);
 });
 if($('payment-method')) {$('payment-method').value = localStorage.getItem('sanad_payment_method') || 'bank_transfer';togglePaymentMethod()}
@@ -1419,7 +1419,7 @@ if(subCNY === 0) return;
 $('summary-subtotal').textContent = formatCurrency(subCNY).lyd;
 if(discountCNY > 0){$('discount-row').style.display = 'flex';$('summary-discount').textContent = '-' + formatCurrency(discountCNY).lyd}else $('discount-row').style.display = 'none';
 $('summary-total').textContent = formatCurrency(totalWithComm - discountCNY).lyd;
-$('summary-total-sub').textContent = formatCurrency(totalWithComm - discountCNY).cny + ' | ' + formatCurrency(totalWithComm - discountCNY).usd;
+$('summary-total-sub').textContent = 'يوان: ' + formatCurrency(totalWithComm - discountCNY).cny + ' | دولار: ' + formatCurrency(totalWithComm - discountCNY).usd;
 $('current-rate-display').textContent = state.rateLYD;
 };
 
@@ -1507,8 +1507,9 @@ const m = $('home-shipping-method');
 const cat = $('home-shipping-category');
 const w = $('home-shipping-amount');
 const rate = shippingRates[m.value]?.[cat.value] || 0;
-const shipCNY = rate * (parseFloat(w.value) || 0) * state.rateCNY;
-const finalCNY = totalWithComm - discountCNY + shipCNY;
+// حاسبة الشحن مستقلة عن السلة؛ لا نضيف تقديرها إلى إجمالي المنتج عند إنشاء الطلب.
+const shipCNY = 0;
+const finalCNY = totalWithComm - discountCNY;
 const receiptFile = paymentReceiptFile;
 const orderData = {
 orderId: 'SN-' + Date.now().toString(36).toUpperCase(),
