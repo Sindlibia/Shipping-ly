@@ -726,7 +726,8 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="form-group"><label>المدينة *</label><input type="text" id="ship-city" class="form-control"></div>
 <div class="form-group"><label>العنوان *</label><input type="text" id="ship-address" class="form-control"></div>
 <div class="form-group"><label>ملاحظات</label><input type="text" id="ship-notes" class="form-control"></div>
-<button class="btn-primary mt-20" onclick="confirmOrder()"><i class="fas fa-check-circle"></i> تأكيد الطلب</button>
+<p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-top:12px">سنحفظ الطلب أولاً، ثم نفتح واتساب برسالة جاهزة. لن تُرسل الرسالة إلا بعد ضغطك «إرسال» داخل واتساب.</p>
+<button class="btn-primary mt-20" onclick="confirmOrder()"><i class="fab fa-whatsapp"></i> حفظ الطلب وفتح واتساب</button>
 </div>
 </div>
 
@@ -835,7 +836,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getDatabase, ref, get, set, push, onValue, remove, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+import { getDatabase, ref, get, set, push, onValue, remove, update, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, EmailAuthProvider, PhoneAuthProvider, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-messaging.js";
 
@@ -857,6 +858,7 @@ listeners: [], reviewRating: 0, lastOrderStatuses: {}
 };
 
 let cart = [];
+let orderSaving = false;
 let currentProduct = null;
 let detailQty = 1;
 let currentStore = '1688';
@@ -1088,15 +1090,16 @@ state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){stat
 state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;renderCart();if(currentProduct) updateDetailPrice()}}));
 state.listeners.push(onValue(ref(db,'coupons'), snap => {if(snap.exists()) state.coupons = snap.val()}));
 state.listeners.push(onValue(ref(db,'banners'), snap => {if(snap.exists()){state.banners = snap.val();renderBanners()}}));
-state.listeners.push(onValue(ref(db,'orders'), snap => {
-if(!snap.exists()) return;
+const ownOrdersQuery = query(ref(db,'orders'), orderByChild('uid'), equalTo(state.user.uid));
+state.listeners.push(onValue(ownOrdersQuery, snap => {
+if(!snap.exists()){state.orders=[];renderOrders();return}
 const all = Object.entries(snap.val()).map(([k,v])=>({fbKey:k,...v}));
-const userOrders = all.filter(o=>o.uid===state.user?.uid);
+const userOrders = all;
 userOrders.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 userOrders.forEach(o => {
 const prevStatus = state.lastOrderStatuses[o.fbKey];
 if(prevStatus && prevStatus !== o.status){
-const statusText = {processing:'قيد المعالجة',shipped:'تم الشحن',delivered:'تم التوصيل',cancelled:'ملغي'}[o.status];
+const statusText = {pending_admin:'بانتظار تأكيد الإدارة',processing:'قيد المعالجة',shipped:'تم الشحن',delivered:'تم التوصيل',cancelled:'ملغي'}[o.status] || 'تم تحديث الطلب';
 showInAppNotification({notification:{title:'تحديث طلبك',body:`طلبك #${(o.orderId||'').substring(0,10)} أصبح: ${statusText}`}});
 }
 state.lastOrderStatuses[o.fbKey] = o.status;
@@ -1353,6 +1356,8 @@ $('shipping-modal').classList.add('active');
 window.closeShippingForm = function(){$('shipping-modal').classList.remove('active')};
 
 window.confirmOrder = async function(){
+if(!state.user) return showToast('سجّل الدخول أولاً لإتمام الطلب','error');
+if(orderSaving) return;
 const name = $('ship-name').value.trim();
 const phone = $('ship-phone').value.trim();
 const city = $('ship-city').value.trim();
@@ -1360,6 +1365,7 @@ const address = $('ship-address').value.trim();
 const notes = $('ship-notes').value.trim();
 if(!name || !phone || !city || !address) return showToast('املأ الحقول المطلوبة','error');
 if(phone.length < 9) return showToast('رقم هاتف غير صحيح','error');
+if(cart.length === 0) return showToast('السلة فارغة','error');
 localStorage.setItem('shipping_info', JSON.stringify({name, phone, city, address}));
 const subCNY = cart.reduce((s, i) => s + i.priceCNY * i.qty, 0);
 const commRate = getCommissionRate(subCNY);
@@ -1381,9 +1387,9 @@ const finalCNY = totalWithComm - discountCNY + shipCNY;
 const orderData = {
 orderId: 'SN-' + Date.now().toString(36).toUpperCase(),
 createdAt: Date.now(),
-status: 'processing',
+status: 'pending_admin',
 uid: state.user.uid,
-items: cart.map(i => ({id: i.id, name: i.name, image: i.image, priceCNY: i.priceCNY, qty: i.qty, color: i.color, size: i.size, store: i.store})),
+items: cart.map(i => ({id: i.id, name: i.name, image: i.image || i.images?.[0] || '', url: i.url || '', priceCNY: i.priceCNY, qty: i.qty, color: i.color || 'افتراضي', size: i.size || 'افتراضي', store: i.store || '—'})),
 subtotal: formatCurrency(subCNY),
 commission: {rate: commRate, amount: formatCurrency(commCNY)},
 discount: formatCurrency(discountCNY),
@@ -1397,18 +1403,36 @@ customer: {name, phone, city, address, notes},
 customerPhone: phone,
 exchangeRates: {rateLYD: state.rateLYD, rateCNY: state.rateCNY}
 };
-try{
+orderSaving = true;
+let whatsappWindow = null;
+try{whatsappWindow = window.open('about:blank','_blank')}catch(_){}
 showToast('جاري الحفظ...','info');
+try{
 const newRef = push(ref(db, 'orders'));
 await set(newRef, orderData);
-showToast('تم حفظ الطلب ✓','success');
+}catch(err){
+console.error(err);
+try{whatsappWindow?.close()}catch(_){}
+orderSaving = false;
+showToast('تعذر حفظ الطلب في Firebase؛ بقيت السلة كما هي. ' + err.message,'error');
+return;
+}
 cart = [];
 state.coupon = null;
 updateBadge();
 renderCart();
 closeShippingForm();
+let whatsappOpened = false;
+try{
+if(whatsappWindow && !whatsappWindow.closed){
+whatsappWindow.opener = null;
+whatsappWindow.location.replace(buildWhatsAppUrl(orderData));
+whatsappOpened = true;
+}
+}catch(err){console.warn('WhatsApp window could not be navigated:',err)}
+showToast(whatsappOpened?'تم حفظ الطلب. راجع التفاصيل واضغط إرسال داخل واتساب ✓':'تم حفظ الطلب؛ أرسل الملخص من سجل الطلبات إذا لم يفتح واتساب.','success');
 setTimeout(() => {showScreen('screen-orders');loadOrders(true)}, 800);
-}catch(err){console.error(err);showToast('فشل: ' + err.message,'error')}
+orderSaving = false;
 };
 
 // ============ ORDERS ============
@@ -1417,10 +1441,9 @@ const c = $('orders-container');
 if(!c) return;
 c.innerHTML = '<div class="empty-state"><i class="fas fa-circle-notch fa-spin"></i><h3>جاري التحميل...</h3></div>';
 try{
-const snap = await get(ref(db, 'orders'));
+const snap = await get(query(ref(db, 'orders'), orderByChild('uid'), equalTo(state.user.uid)));
 if(snap.exists()){
-const all = Object.entries(snap.val()).map(([k, v]) => ({fbKey: k, ...v}));
-const userOrders = all.filter(o => o.uid === state.user?.uid);
+const userOrders = Object.entries(snap.val()).map(([k, v]) => ({fbKey: k, ...v}));
 userOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 state.orders = userOrders;
 renderOrders();
@@ -1429,13 +1452,44 @@ if(showMsg) showToast(`تم تحميل ${userOrders.length} طلب`,'success');
 }catch(err){c.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle" style="color:var(--warning)"></i><h3>تعذر التحميل</h3></div>'}
 };
 
-window.shareOrderWhatsApp = function(order){
-if(!order)return;
+function buildWhatsAppMessage(order){
 const customer=order.customer||{};
-const items=(order.items||[]).map(item=>`• ${item.name} × ${item.qty}`).join('\n');
-const message=[`طلب جديد من سند: ${order.orderId||'—'}`,`الاسم: ${customer.name||'—'}`,`الهاتف: ${customer.phone||order.customerPhone||'—'}`,`المدينة: ${customer.city||'—'}`,`الإجمالي: ${order.total?.lyd||'—'}`,items].filter(Boolean).join('\n');
-window.open(`https://wa.me/218914114181?text=${encodeURIComponent(message)}`,'_blank','noopener,noreferrer');
-};
+const items=(order.items||[]).map((item,index)=>{
+const qty=Number(item.qty)||1;
+const unit=Number(item.priceCNY)||0;
+const store=item.store==='taobao'?'Taobao':item.store==='1688'?'1688':(item.store||'—');
+const details=[`*${index+1}. ${item.name||'منتج'}*`,`المتجر: ${store}`,`اللون: ${item.color||'—'} | المقاس: ${item.size||'—'}`,`الكمية: ${qty}`,`السعر: ${unit.toFixed(2)} CNY للوحدة | الإجمالي: ${(unit*qty).toFixed(2)} CNY`];
+const productUrl=item.url||'';
+const imageUrl=item.image||item.images?.[0]||'';
+if(productUrl) details.push(`رابط المنتج الأصلي: ${productUrl}`);
+if(imageUrl) details.push(`الصورة: ${imageUrl}`);
+return details.join('\n');
+}).join('\n\n');
+const shippingMethod=order.shippingMethod==='air'?'جوي':'بحري';
+const shippingUnit=order.shippingMethod==='air'?'كجم':'CBM';
+const total=order.total||{};
+return [
+'*طلب جديد من سند — بانتظار تأكيد الإدارة*',
+`رقم الطلب: ${order.orderId||'—'}`,
+`الاسم: ${customer.name||'—'}`,
+`الهاتف: ${customer.phone||order.customerPhone||'—'}`,
+`المدينة: ${customer.city||'—'}`,
+`العنوان: ${customer.address||'—'}`,
+customer.notes?`ملاحظات العميل: ${customer.notes}`:'',
+'',
+'*تفاصيل المنتجات*',items||'لا توجد منتجات',
+'',
+`طريقة الشحن: ${shippingMethod} — ${order.shippingCategory||'—'} — ${Number(order.shippingWeight)||0} ${shippingUnit}`,
+`المجموع: ${order.subtotal?.cny||'—'} (${order.subtotal?.lyd||'—'})`,
+`العمولة: ${order.commission?.amount?.cny||'—'} (${order.commission?.amount?.lyd||'—'})`,
+`الخصم: ${order.discount?.cny||'—'} (${order.discount?.lyd||'—'})${order.coupon?` — كوبون ${order.coupon}`:''}`,
+`الشحن: ${order.shipping?.cny||'—'} (${order.shipping?.lyd||'—'})`,
+`*الإجمالي النهائي: ${total.lyd||'—'} | ${total.cny||'—'} | ${total.usd||'—'}*`,
+'يرجى مراجعة الطلب وتأكيده من الإدارة.'
+].filter(Boolean).join('\n');
+}
+function buildWhatsAppUrl(order){return `https://wa.me/218914114181?text=${encodeURIComponent(buildWhatsAppMessage(order))}`}
+window.shareOrderWhatsApp = function(order){if(order)window.open(buildWhatsAppUrl(order),'_blank','noopener,noreferrer')};
 
 function renderOrders(){
 const c = $('orders-container');
@@ -1444,8 +1498,8 @@ if(!state.orders || state.orders.length === 0){c.innerHTML = '<div class="empty-
 c.innerHTML = '';
 state.orders.forEach(o => {
 const status = o.status || 'processing';
-const statusText = {processing: 'قيد المعالجة', shipped: 'تم الشحن', delivered: 'تم التوصيل', cancelled: 'ملغي'}[status];
-const statusClass = {processing: 'status-processing', shipped: 'status-shipped', delivered: 'status-delivered', cancelled: 'status-cancelled'}[status];
+const statusText = {pending_admin: 'بانتظار تأكيد الإدارة', processing: 'قيد المعالجة', shipped: 'تم الشحن', delivered: 'تم التوصيل', cancelled: 'ملغي'}[status] || 'قيد المعالجة';
+const statusClass = {pending_admin: 'status-processing', processing: 'status-processing', shipped: 'status-shipped', delivered: 'status-delivered', cancelled: 'status-cancelled'}[status] || 'status-processing';
 const firstItem = o.items && o.items[0];
 const card = document.createElement('div');
 card.className = 'order-card';
@@ -1595,7 +1649,7 @@ try{
 const ordersSnap = await get(ref(db, 'orders'));
 const orders = ordersSnap.exists() ? Object.values(ordersSnap.val()) : [];
 const totalRev = orders.reduce((s, o) => s + (o.total?.rawLyd || 0), 0);
-const pending = orders.filter(o => o.status === 'processing').length;
+const pending = orders.filter(o => o.status === 'pending_admin' || o.status === 'processing').length;
 $('stat-orders').textContent = orders.length;
 $('stat-revenue').textContent = Math.round(totalRev).toLocaleString('ar');
 $('stat-products').textContent = state.products.length;
@@ -1636,7 +1690,7 @@ const el = document.createElement('div');
 el.className = 'admin-item';
 el.style.flexDirection = 'column';
 el.style.alignItems = 'stretch';
-el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><select class="status-select" onchange="updateOrderStatus('${o.fbKey}',this.value)"><option value="processing" ${status === 'processing' ? 'selected' : ''}>قيد المعالجة</option><option value="shipped" ${status === 'shipped' ? 'selected' : ''}>تم الشحن</option><option value="delivered" ${status === 'delivered' ? 'selected' : ''}>تم التوصيل</option><option value="cancelled" ${status === 'cancelled' ? 'selected' : ''}>ملغي</option></select></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${o.customer?.name || '—'} • <i class="fas fa-phone"></i> ${o.customer?.phone || '—'} • ${o.items?.length || 0} منتج</div><div style="display:flex;justify-content:space-between;align-items:center"><strong style="color:var(--lyd-color);font-size:1rem">${o.total?.lyd || '0'}</strong><button class="admin-icon-btn delete" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i></button></div>`;
+el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><select class="status-select" onchange="updateOrderStatus('${o.fbKey}',this.value)"><option value="pending_admin" ${status === 'pending_admin' ? 'selected' : ''}>بانتظار تأكيد الإدارة</option><option value="processing" ${status === 'processing' ? 'selected' : ''}>قيد المعالجة</option><option value="shipped" ${status === 'shipped' ? 'selected' : ''}>تم الشحن</option><option value="delivered" ${status === 'delivered' ? 'selected' : ''}>تم التوصيل</option><option value="cancelled" ${status === 'cancelled' ? 'selected' : ''}>ملغي</option></select></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${o.customer?.name || '—'} • <i class="fas fa-phone"></i> ${o.customer?.phone || '—'} • ${o.items?.length || 0} منتج</div><div style="display:flex;justify-content:space-between;align-items:center"><strong style="color:var(--lyd-color);font-size:1rem">${o.total?.lyd || '0'}</strong><button class="admin-icon-btn delete" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i></button></div>`;
 c.appendChild(el);
 });
 }
