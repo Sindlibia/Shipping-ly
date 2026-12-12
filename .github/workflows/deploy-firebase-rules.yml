@@ -1,0 +1,129 @@
+name: Deploy Firebase Realtime Database rules
+
+
+
+on:
+
+  push:
+  
+    branches:
+    
+      - main
+      
+    paths:
+    
+      - database.rules.json
+      
+      - firebase.json
+      
+      - .firebaserc
+      
+      - .github/workflows/deploy-firebase-rules.yml
+      
+  workflow_dispatch:
+  
+
+
+permissions:
+
+  contents: read
+  
+  id-token: write
+  
+
+
+concurrency:
+
+  group: firebase-rtdb-rules
+  
+  cancel-in-progress: false
+  
+
+
+jobs:
+
+  deploy-rtdb-rules:
+  
+    name: Deploy RTDB rules
+    
+    runs-on: ubuntu-latest
+    
+    timeout-minutes: 10
+    
+    steps:
+    
+      - name: Check out repository
+      
+        uses: actions/checkout@v7
+        
+
+
+      - name: Set up Node.js
+      
+        uses: actions/setup-node@v7
+        
+        with:
+        
+          node-version: 24
+          
+          package-manager-cache: false
+          
+
+
+      - name: Authenticate to Google Cloud with Workload Identity Federation
+      
+        uses: google-github-actions/auth@v3
+        
+        with:
+        
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          
+          project_id: air-and-sea-freight-bill
+          
+          create_credentials_file: true
+          
+          export_environment_variables: true
+          
+
+
+      - name: Deploy only Realtime Database rules
+      
+        run: npx --yes firebase-tools@15.39.0 deploy --only database --project air-and-sea-freight-bill --non-interactive
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
