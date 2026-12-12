@@ -131,6 +131,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .product-rating{display:flex;align-items:center;gap:4px;font-size:.7rem;color:var(--text-muted);margin-bottom:4px}
 .product-rating i{color:#F59E0B;font-size:.65rem}
 .live-viewers{font-size:.65rem;color:var(--red);font-weight:700;margin-bottom:4px}
+.product-rating,.live-viewers,.details-rating-row,.reviews-section{display:none!important}
 .price-container{margin-top:6px}
 .price-main{font-weight:900;color:var(--lyd-color);font-size:1.1rem}
 .price-main small{font-size:.7rem;font-weight:500}
@@ -550,9 +551,10 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <div class="shipping-box home-shipping-box">
 <h4 style="font-size:.95rem;margin-bottom:10px;font-weight:800"><i class="fas fa-shipping-fast" style="color:var(--accent)"></i> حاسبة الشحن</h4>
 <p style="font-size:.75rem;color:var(--text-muted);margin-bottom:10px">احسب تكلفة الشحن من الرئيسية قبل إتمام الطلب.</p>
-<div class="shipping-row"><select id="shipping-method" onchange="toggleShippingInputs()"><option value="air">جوي</option><option value="sea">بحري</option></select><select id="shipping-category" onchange="calculateFinalTotal()"></select></div>
-<div class="shipping-row"><input type="number" id="shipping-weight" placeholder="الكمية التقديرية" value="1" min="0.1" step="0.1" oninput="calculateFinalTotal()"></div>
+<div class="shipping-row"><select id="home-shipping-method" onchange="toggleShippingInputs()"><option value="air">جوي</option><option value="sea">بحري</option></select><select id="home-shipping-category" onchange="calculateShippingEstimate()"></select></div>
+<div class="shipping-row"><input type="number" id="home-shipping-amount" placeholder="الكمية التقديرية" value="1" min="0.1" step="0.1" oninput="calculateShippingEstimate()"></div>
 <div id="home-shipping-estimate" style="font-size:.8rem;color:var(--accent);font-weight:800;text-align:center;padding-top:4px"></div>
+<div style="font-size:.76rem;color:var(--text-muted);text-align:center;margin-top:8px;border-top:1px solid var(--border);padding-top:8px">الدولار مقابل اليوان: <strong>1 USD = <span id="home-rate-cny">6</span> CNY</strong></div>
 </div>
 
 <div class="section-title"><h3>التصنيفات</h3></div>
@@ -842,6 +844,7 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <div class="form-group"><label>العنوان *</label><input type="text" id="banner-form-title" class="form-control"></div>
 <div class="form-group"><label>الوصف *</label><input type="text" id="banner-form-desc" class="form-control"></div>
 <div class="form-group"><label>رابط فيديو الخلفية (اختياري)</label><input type="url" id="banner-form-video" class="form-control" placeholder="https://example.com/banner.mp4"><small style="display:block;color:var(--text-muted);font-size:.72rem;margin-top:5px">استخدم رابط MP4 أو WebM مباشر؛ اتركه فارغاً لاستخدام الخلفية العادية.</small></div>
+<div class="form-group"><label>أو ارفع فيديو صغير</label><input type="file" id="banner-form-video-file" class="file-input" accept="video/mp4,video/webm" onchange="handleBannerVideoChange(event)"><small style="display:block;color:var(--text-muted);font-size:.72rem;margin-top:5px">الحد الأقصى 1.5MB حتى يعمل بسرعة على الهاتف.</small><div id="banner-video-file-name" style="font-size:.72rem;color:var(--accent);margin-top:5px"></div></div>
 <div class="form-group"><label>الأيقونة</label><input type="text" id="banner-form-icon" class="form-control" value="fa-plane"></div>
 <div class="form-group"><label>اللون 1</label><input type="color" id="banner-form-color1" class="form-control" value="#971326" style="padding:5px;height:45px"></div>
 <div class="form-group"><label>اللون 2</label><input type="color" id="banner-form-color2" class="form-control" value="#C8102E" style="padding:5px;height:45px"></div>
@@ -955,6 +958,8 @@ function loadCart(uid){try{const saved=JSON.parse(localStorage.getItem(cartStora
 let orderSaving = false;
 let paymentReceiptFile = null;
 let currentProduct = null;
+window.bannerVideoDataUrl = '';
+window.bannerVideoReady = Promise.resolve();
 let detailQty = 1;
 let currentStore = '1688';
 let currentCat = 'الكل';
@@ -1240,7 +1245,7 @@ const lowStock = p.stock && p.stock<=5;
 const card = document.createElement('div');
 card.className = 'product-card';
 card.onclick = () => openProduct(p);
-card.innerHTML = `<div class="product-image-wrap">${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}<button class="wishlist-btn ${isFav?'active':''}" onclick="event.stopPropagation();toggleWishlist(${p.id},this)"><i class="${isFav?'fas':'far'} fa-heart"></i></button><img src="${p.image}" class="product-image" loading="lazy"></div><div class="product-info"><h4 class="product-title">${p.name}</h4><div class="product-rating"><i class="fas fa-star"></i> ${p.rating||4.5} (${p.reviews||0})</div>${p.viewers?`<div class="live-viewers">👀 ${p.viewers} يشاهدون</div>`:''}<div class="price-container"><div class="price-main">${price.lyd} <small>د.ل</small></div><div class="price-sub">${price.cny}</div></div>${lowStock?`<div class="stock-low"><i class="fas fa-fire"></i> بقي ${p.stock} فقط</div>`:''}<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="add-btn" onclick="event.stopPropagation();quickAdd(${p.id})"><i class="fas fa-plus"></i></button></div></div>`;
+card.innerHTML = `<div class="product-image-wrap">${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}<button class="wishlist-btn ${isFav?'active':''}" onclick="event.stopPropagation();toggleWishlist(${p.id},this)"><i class="${isFav?'fas':'far'} fa-heart"></i></button><img src="${p.image}" class="product-image" loading="lazy"></div><div class="product-info"><h4 class="product-title">${p.name}</h4><div class="price-container"><div class="price-main">${price.lyd} <small>د.ل</small></div><div class="price-sub">${price.cny} • ${price.usd}</div></div>${lowStock?`<div class="stock-low"><i class="fas fa-fire"></i> بقي ${p.stock} فقط</div>`:''}<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="add-btn" onclick="event.stopPropagation();quickAdd(${p.id})"><i class="fas fa-plus"></i></button></div></div>`;
 c.appendChild(card);
 });
 }
@@ -1277,7 +1282,6 @@ if(p.url){origBtn.classList.remove('hidden')} else {origBtn.classList.add('hidde
 document.querySelectorAll('#detail-colors .variant-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
 document.querySelectorAll('#detail-sizes .variant-btn').forEach((b,i)=>b.classList.toggle('active',i===1));
 updateDetailWishlistBtn();
-renderReviews(p);
 showScreen('screen-product-details');
 };
 
@@ -1395,7 +1399,7 @@ cart.forEach(item => {
 const price = formatCurrency(item.priceCNY * item.qty);
 const el = document.createElement('div');
 el.className = 'cart-item';
-el.innerHTML = `<img src="${item.image}" class="cart-item-img"><div class="cart-item-details"><div class="cart-item-title">${item.name}</div><div class="cart-item-variant">${item.color} | ${item.size}</div><div class="cart-item-bottom"><div class="cart-item-price">${price.lyd}<small>${price.cny}</small></div><div class="quantity-selector" style="padding:2px"><button onclick="updateQty(${item.cartId},-1)">-</button><span style="min-width:20px;font-size:.85rem">${item.qty}</span><button onclick="updateQty(${item.cartId},1)">+</button></div></div></div><i class="fas fa-trash remove-item" onclick="removeItem(${item.cartId})"></i>`;
+el.innerHTML = `<img src="${item.image}" class="cart-item-img"><div class="cart-item-details"><div class="cart-item-title">${item.name}</div><div class="cart-item-variant">${item.color} | ${item.size}</div><div class="cart-item-bottom"><div class="cart-item-price">${price.lyd}<small>${price.cny} • ${price.usd}</small></div><div class="quantity-selector" style="padding:2px"><button onclick="updateQty(${item.cartId},-1)">-</button><span style="min-width:20px;font-size:.85rem">${item.qty}</span><button onclick="updateQty(${item.cartId},1)">+</button></div></div></div><i class="fas fa-trash remove-item" onclick="removeItem(${item.cartId})"></i>`;
 c.appendChild(el);
 });
 calculateFinalTotal();
@@ -1407,30 +1411,34 @@ const commRate = getCommissionRate(subCNY);
 const commCNY = subCNY * commRate;
 let totalWithComm = subCNY + commCNY;
 const discountCNY = 0;
-const m = $('shipping-method');
-const cat = $('shipping-category');
-const w = $('shipping-weight');
-let shipCNY = 0;
-if(m && cat && w){const rate = shippingRates[m.value]?.[cat.value] || 0;shipCNY = rate * (parseFloat(w.value) || 0) * state.rateCNY}
-const finalCNY = totalWithComm - discountCNY + shipCNY;
-const estimate = $('home-shipping-estimate');
-if(estimate) estimate.textContent = `التقدير: ${formatCurrency(shipCNY).lyd} للشحن`;
 if(subCNY === 0) return;
 $('summary-subtotal').textContent = formatCurrency(subCNY).lyd;
 if(discountCNY > 0){$('discount-row').style.display = 'flex';$('summary-discount').textContent = '-' + formatCurrency(discountCNY).lyd}else $('discount-row').style.display = 'none';
-$('summary-total').textContent = formatCurrency(finalCNY).lyd;
-$('summary-total-sub').textContent = formatCurrency(finalCNY).cny + ' | ' + formatCurrency(finalCNY).usd;
+$('summary-total').textContent = formatCurrency(totalWithComm - discountCNY).lyd;
+$('summary-total-sub').textContent = formatCurrency(totalWithComm - discountCNY).cny + ' | ' + formatCurrency(totalWithComm - discountCNY).usd;
 $('current-rate-display').textContent = state.rateLYD;
 };
 
 window.updateQty = function(id, c){const i = cart.find(x => x.cartId === id);if(i){i.qty += c;if(i.qty <= 0) removeItem(id);else {persistCart();renderCart();updateBadge()}}};
 window.removeItem = function(id){cart = cart.filter(i => i.cartId !== id);persistCart();renderCart();updateBadge();showToast('حُذف','info')};
 window.toggleShippingInputs = function(){
-const m = $('shipping-method');
-const c = $('shipping-category');
+const m = $('home-shipping-method');
+const c = $('home-shipping-category');
 if(!m || !c) return;
 c.innerHTML = m.value === 'air' ? `<option value="general">عادية (10.5$)</option><option value="copy">كوبي (11.5$)</option><option value="electronics">إلكترونيات (12.5$)</option><option value="phones">هواتف (12$)</option><option value="cosmetics">تجميل (11.5$)</option><option value="medical">طبية (13.5$)</option>` : `<option value="general">عادية (220$)</option><option value="copy">كوبي (225$)</option><option value="cosmetics">تجميل (225$)</option><option value="heavy">ثقيلة (230$)</option>`;
-calculateFinalTotal();
+calculateShippingEstimate();
+};
+window.calculateShippingEstimate = function(){
+const m = $('home-shipping-method');
+const c = $('home-shipping-category');
+const a = $('home-shipping-amount');
+const estimate = $('home-shipping-estimate');
+if(!m || !c || !a || !estimate) return;
+const rate = shippingRates[m.value]?.[c.value] || 0;
+const shippingCNY = rate * (parseFloat(a.value) || 0) * state.rateCNY;
+estimate.textContent = `التقدير: ${formatCurrency(shippingCNY).lyd} للشحن`;
+const rateCny = $('home-rate-cny');
+if(rateCny) rateCny.textContent = state.rateCNY;
 };
 
 // ============ SHIPPING FORM + ORDER ============
@@ -1474,9 +1482,9 @@ const commRate = getCommissionRate(subCNY);
 const commCNY = subCNY * commRate;
 let totalWithComm = subCNY + commCNY;
 const discountCNY = 0;
-const m = $('shipping-method');
-const cat = $('shipping-category');
-const w = $('shipping-weight');
+const m = $('home-shipping-method');
+const cat = $('home-shipping-category');
+const w = $('home-shipping-amount');
 const rate = shippingRates[m.value]?.[cat.value] || 0;
 const shipCNY = rate * (parseFloat(w.value) || 0) * state.rateCNY;
 const finalCNY = totalWithComm - discountCNY + shipCNY;
@@ -1685,7 +1693,8 @@ banners.forEach((b, i) => {
 const slide = document.createElement('div');
 slide.className = 'featured-slide';
 slide.style.background = `linear-gradient(135deg, ${b.color1}, ${b.color2})`;
-const video = b.videoUrl ? `<video class="featured-slide-video" autoplay muted loop playsinline preload="metadata"><source src="${b.videoUrl}" type="video/mp4"></video><div class="featured-slide-overlay"></div>` : '';
+const videoType = String(b.videoUrl || '').includes('video/webm') || /\.webm(?:\?|$)/i.test(String(b.videoUrl || '')) ? 'video/webm' : 'video/mp4';
+const video = b.videoUrl ? `<video class="featured-slide-video" autoplay muted loop playsinline preload="metadata"><source src="${b.videoUrl}" type="${videoType}"></video><div class="featured-slide-overlay"></div>` : '';
 slide.innerHTML = `${video}<div class="featured-slide-content"><h2>${b.title}</h2><p>${b.desc}</p><div class="slide-btn" onclick="event.stopPropagation(); ${b.action || ''}">${b.btn || 'اكتشف'}</div></div><i class="fas ${b.icon || 'fa-plane'} fs-icon"></i>`;
 carousel.appendChild(slide);
 const dot = document.createElement('div');
@@ -1891,13 +1900,17 @@ if(banners.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas f
 banners.forEach(([id, b]) => {
 const el = document.createElement('div');
 el.className = 'admin-item';
- el.innerHTML = `<div style="width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,${b.color1},${b.color2});color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem"><i class="fas ${b.videoUrl ? 'fa-video' : (b.icon || 'fa-image')}"></i></div><div class="admin-item-info"><h4>${b.title}</h4><p>${b.desc}${b.videoUrl ? ' • فيديو خلفية' : ''}</p></div><div class="admin-item-actions"><button class="admin-icon-btn edit" onclick="openBannerForm(${id})"><i class="fas fa-edit"></i></button><button class="admin-icon-btn delete" onclick="deleteBanner(${id})"><i class="fas fa-trash"></i></button></div>`;
+ el.innerHTML = `<div style="width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,${b.color1},${b.color2});color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem"><i class="fas ${b.videoUrl ? 'fa-video' : (b.icon || 'fa-image')}"></i></div><div class="admin-item-info"><h4>${b.title}</h4><p>${b.desc}${b.videoUrl ? ' • فيديو خلفية' : ''}</p></div><div class="admin-item-actions"><button class="admin-icon-btn edit" onclick="openBannerForm(${JSON.stringify(id)})"><i class="fas fa-edit"></i></button><button class="admin-icon-btn delete" onclick="deleteBanner(${JSON.stringify(id)})"><i class="fas fa-trash"></i></button></div>`;
 c.appendChild(el);
 });
 }
 
 window.openBannerForm = function(id = null){
 if(!requireAdmin())return;
+$('banner-form-video-file').value = '';
+$('banner-video-file-name').textContent = '';
+window.bannerVideoDataUrl = '';
+window.bannerVideoReady = Promise.resolve();
 $('banner-form-id').value = id || '';
 $('banner-form-modal').classList.add('active');
 if(id){
@@ -1925,12 +1938,24 @@ $('banner-form-action').value = "showScreen('screen-stores')";
 $('banner-form-order').value = 1;
 }
 };
+window.handleBannerVideoChange = function(event){
+const file = event.target.files?.[0];
+window.bannerVideoDataUrl = '';
+window.bannerVideoReady = Promise.resolve();
+if(!file) return;
+if(!['video/mp4','video/webm'].includes(file.type)) return showToast('اختر فيديو MP4 أو WebM','error');
+if(file.size > 1.5 * 1024 * 1024){event.target.value='';$('banner-video-file-name').textContent='';return showToast('حجم الفيديو يجب ألا يتجاوز 1.5MB','error')}
+const reader = new FileReader();
+window.bannerVideoReady = new Promise(resolve => {reader.onload = () => {window.bannerVideoDataUrl = reader.result;const label=$('banner-video-file-name');if(label)label.textContent=`تم اختيار: ${file.name}`;resolve()};reader.onerror = () => {showToast('تعذر قراءة الفيديو','error');resolve()}});
+reader.readAsDataURL(file);
+};
 window.closeBannerForm = function(){$('banner-form-modal').classList.remove('active')};
 
 window.saveBanner = async function(){
 if(!requireAdmin())return;
+await window.bannerVideoReady;
 const id = $('banner-form-id').value || Date.now();
-const data = {id,title: $('banner-form-title').value.trim(),desc: $('banner-form-desc').value.trim(),videoUrl: $('banner-form-video').value.trim() || '',icon: $('banner-form-icon').value.trim() || 'fa-plane',color1: $('banner-form-color1').value,color2: $('banner-form-color2').value,btn: $('banner-form-btn').value.trim() || 'اكتشف',action: $('banner-form-action').value.trim(),order: parseInt($('banner-form-order').value) || 1};
+const data = {id,title: $('banner-form-title').value.trim(),desc: $('banner-form-desc').value.trim(),videoUrl: window.bannerVideoDataUrl || $('banner-form-video').value.trim() || '',icon: $('banner-form-icon').value.trim() || 'fa-plane',color1: $('banner-form-color1').value,color2: $('banner-form-color2').value,btn: $('banner-form-btn').value.trim() || 'اكتشف',action: $('banner-form-action').value.trim(),order: parseInt($('banner-form-order').value) || 1};
 if(!data.title || !data.desc) return showToast('املأ الحقول','error');
 try{await set(ref(db, `banners/${id}`), data);showToast('تم الحفظ ✓','success');closeBannerForm();loadAdminData()}
 catch(err){showToast('فشل','error')}
@@ -1947,7 +1972,7 @@ if(!requireAdmin())return;
 const l = parseFloat($('admin-input-rate-lyd').value);
 const c = parseFloat($('admin-input-rate-cny').value);
 if(l > 0 && c > 0){
-try{await set(ref(db, 'settings/rates'), {rateLYD: l, rateCNY: c});state.rateLYD=l;state.rateCNY=c;updateExchangeRateDisplay();renderCart();if(currentProduct) updateDetailPrice();showToast(`تم حفظ سعر الصرف: 1 دولار = ${l} د.ل ✓`,'success');loadAdminData()}
+try{await set(ref(db, 'settings/rates'), {rateLYD: l, rateCNY: c});state.rateLYD=l;state.rateCNY=c;updateExchangeRateDisplay();calculateShippingEstimate();renderCart();if(currentProduct) updateDetailPrice();showToast(`تم حفظ سعر الصرف: 1 دولار = ${l} د.ل ✓`,'success');loadAdminData()}
 catch(err){showToast('فشل حفظ سعر الصرف: ' + (err?.message || 'تحقق من الصلاحيات والاتصال'),'error')}
 } else showToast('أرقام غير صحيحة','error');
 };
