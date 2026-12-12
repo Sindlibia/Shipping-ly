@@ -569,6 +569,8 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 .legal-account-links{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0;font-size:.78rem;font-weight:800}
 .legal-account-links a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:380px){.legal-consent-card{padding:17px;border-radius:18px}}
+
+.calc-grid select{pointer-events:auto;touch-action:manipulation;appearance:auto;min-height:44px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -671,22 +673,6 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <img class="brand-mark" src="./assets/sanad-emblem.webp" alt="شعار سند">
 <div style="flex:1"><h3>سند للشحن الجوي والبحري</h3><p>تسوّق من الصين، ونرتّب لك الشحن إلى ليبيا بخيارات جوية وبحرية واضحة.</p></div>
 <a onclick="showScreen('screen-account')">التفاصيل</a>
-</div>
-
-<div class="home-calculator-grid" id="home-calculators">
-<div class="shipping-box home-shipping-box">
-<h4><i class="fas fa-shipping-fast" style="color:var(--accent)"></i> حاسبة الشحن</h4>
-<p class="home-calculator-note">تقدير الشحن حسب الوزن/الكمية وأسعار الشحن الحالية.</p>
-<div class="shipping-row"><select id="home-shipping-method" onchange="toggleShippingInputs()"><option value="air">جوي</option><option value="sea">بحري</option></select><select id="home-shipping-category" onchange="calculateShippingEstimate()"></select></div>
-<div class="shipping-row"><input type="number" id="home-shipping-amount" aria-label="الوزن أو الكمية التقديرية" placeholder="الوزن/الكمية" value="1" min="0.1" step="0.1" oninput="calculateShippingEstimate()"></div>
-<div id="home-shipping-estimate" class="home-calculator-result"></div>
-</div>
-<div class="shipping-box home-remittance-box">
-<h4><i class="fas fa-money-bill-transfer" style="color:var(--accent)"></i> حاسبة الحوالة</h4>
-<p class="home-calculator-note">حوّل مبلغك من الدينار إلى الدولار واليوان حسب أسعار الإدارة، قبل رسوم التحويل.</p>
-<div class="shipping-row"><input type="number" id="home-remittance-amount" aria-label="مبلغ الحوالة بالدينار الليبي" placeholder="المبلغ بالدينار" value="100" min="0" step="0.01" oninput="calculateRemittanceEstimate()"></div>
-<div id="home-remittance-estimate" class="home-calculator-result"></div>
-</div>
 </div>
 
 <div class="section-title"><h3>التصنيفات</h3></div>
@@ -1445,14 +1431,14 @@ renderOrders();
 
 function calculatorMoney(value){return Number(value).toLocaleString('ar-LY',{minimumFractionDigits:2,maximumFractionDigits:2})+' د.ل'}
 function calculatorNumber(id){return Number.parseFloat($(id)?.value)}
-function activeCalculatorCategories(method){const categories=state.calculators?.shipping?.categories;return (categories&&typeof categories==='object'?Object.values(categories):[]).filter(c=>c&&c.active!==false&&c[method+'Enabled']!==false&&Number(c[method==='air'?'airPricePerKg':'seaPricePerCbm'])>0).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0))}
-function refreshCalculatorUI(){const ship=state.calculators?.shipping,transfer=state.calculators?.transfer,shipReady=!!(ship?.enabled&&!ship.maintenance),transferReady=!!(transfer?.enabled&&!transfer.maintenance),su=$('shipping-calculator-unavailable'),tu=$('transfer-calculator-unavailable');if(su){su.style.display=shipReady?'none':'block';su.textContent=ship?.maintenance?'حاسبة الشحن تحت الصيانة حالياً.':'التسعير غير متاح حالياً؛ لم تعتمد الإدارة إعدادات شحن صالحة.'}if($('shipping-calculator-form'))$('shipping-calculator-form').style.display=shipReady?'block':'none';if(tu){tu.style.display=transferReady?'none':'block';tu.textContent=transfer?.maintenance?'حاسبة الحوالة تحت الصيانة حالياً.':'التسعير غير متاح حالياً؛ لم تعتمد الإدارة أسعار الحوالات.'}if($('transfer-calculator-form'))$('transfer-calculator-form').style.display=transferReady?'block':'none';refreshShippingCalculatorCategories();const select=$('calc-transfer-method');if(select){const methods=transfer?.paymentMethods||{};select.innerHTML=[['alipay','Alipay'],['wechat','WeChat Pay'],['chineseBank','حساب بنكي صيني']].filter(([k])=>methods[k]?.enabled).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');if(!select.innerHTML)select.innerHTML='<option value="">لا توجد طرق دفع متاحة</option>'}}
+function activeCalculatorCategories(method){const categories=state.calculators?.shipping?.categories;return (categories&&typeof categories==='object'?Object.values(categories):[]).map(c=>({...c,airPricePerKg:c.airPricePerKg??c.air_price_per_kg??c.airPrice??c.priceAir,seaPricePerCbm:c.seaPricePerCbm??c.sea_price_per_cbm??c.seaPrice??c.priceSea})).filter(c=>c&&c.active!==false&&c[method+'Enabled']!==false&&Number(c[method==='air'?'airPricePerKg':'seaPricePerCbm'])>0).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0))}
+function refreshCalculatorUI(){const ship=state.calculators?.shipping,transfer=state.calculators?.transfer,shipReady=!!(ship?.enabled&&!ship.maintenance),transferReady=!!(transfer?.enabled&&!transfer.maintenance),su=$('shipping-calculator-unavailable'),tu=$('transfer-calculator-unavailable');if(su){su.style.display=shipReady?'none':'block';su.textContent=ship?.maintenance?'حاسبة الشحن تحت الصيانة حالياً.':'التسعير غير متاح حالياً؛ لم تعتمد الإدارة إعدادات شحن صالحة.'}if($('shipping-calculator-form'))$('shipping-calculator-form').style.display=shipReady?'block':'none';if(tu){tu.style.display=transferReady?'none':'block';tu.textContent=transfer?.maintenance?'حاسبة الحوالة تحت الصيانة حالياً.':'التسعير غير متاح حالياً؛ لم تعتمد الإدارة أسعار الحوالات.'}if($('transfer-calculator-form'))$('transfer-calculator-form').style.display=transferReady?'block':'none';refreshShippingCalculatorCategories();const select=$('calc-transfer-method');if(select){const methods=transfer?.paymentMethods||{};const options=[['alipay','Alipay'],['wechat','WeChat Pay'],['chineseBank','حساب بنكي صيني']].filter(([k])=>methods[k]?.enabled||methods[k==='chineseBank'?'chinese_bank':k]?.enabled||methods[k==='chineseBank'?'bank':k]?.enabled);select.innerHTML=options.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');select.disabled=!options.length;if(!select.innerHTML)select.innerHTML='<option value="">لا توجد طرق دفع متاحة</option>'}}
 window.switchCalculator=function(type){$('calc-service-shipping')?.classList.toggle('active',type==='shipping');$('calc-service-transfer')?.classList.toggle('active',type==='transfer');$('calculator-shipping-panel')?.classList.toggle('active',type==='shipping');$('calculator-transfer-panel')?.classList.toggle('active',type==='transfer')};
 window.refreshShippingCalculatorCategories=function(){const method=$('calc-shipping-method')?.value||'air',select=$('calc-shipping-category');if(!select)return;const categories=activeCalculatorCategories(method);select.innerHTML=categories.map(c=>`<option value="${String(c.id||'').replace(/"/g,'&quot;')}">${String(c.name||'فئة').replace(/</g,'&lt;')}</option>`).join('');if(!categories.length)select.innerHTML='<option value="">لا توجد فئات مسعّرة لهذه الطريقة</option>'};
 function calculatorCategory(method,id){return activeCalculatorCategories(method).find(c=>String(c.id)===String(id))}
 function saveCalculationHistory(type,input,result,snapshot){if(!state.user)return;set(push(ref(db,`calculators/history/${state.user.uid}`)),{uid:state.user.uid,calculationType:type,inputData:input,resultData:result,pricingSnapshot:snapshot,createdAt:Date.now()}).catch(e=>console.warn('[SANAD] calculator history:',e))}
 window.calculateSanadShipping=function(){const cfg=state.calculators?.shipping,method=$('calc-shipping-method')?.value,category=calculatorCategory(method,$('calc-shipping-category')?.value),qty=calculatorNumber('calc-quantity'),actual=calculatorNumber('calc-actual-weight'),l=calculatorNumber('calc-length'),w=calculatorNumber('calc-width'),h=calculatorNumber('calc-height'),result=$('shipping-calculator-result');if(!cfg?.enabled||cfg.maintenance)return showToast('التسعير غير متاح حالياً','error');if(!category)return showToast('لا توجد فئة مسعّرة لهذه الطريقة','error');if(!Number.isInteger(qty)||qty<1||![l,w,h].every(n=>Number.isFinite(n)&&n>0))return showToast('أدخل الكمية والأبعاد بشكل صحيح','error');const s=cfg.settings||{},divisor=Number(s.volumetricDivisor);if(!Number.isFinite(divisor)||divisor<=0)return showToast('إعداد القاسم الحجمي غير متاح','error');let total,details;if(method==='air'){if(!Number.isFinite(actual)||actual<=0)return showToast('الوزن الفعلي مطلوب للشحن الجوي','error');const volumetric=l*w*h/divisor,per=Math.max(actual,volumetric,Number(s.minChargeableWeight)||0),inc=Number(s.weightRounding)||0,rounded=inc>0?Math.ceil(per/inc)*inc:per,totalWeight=rounded*qty;total=Math.max(totalWeight*Number(category.airPricePerKg),Number(s.airMinimumCharge)||0);details=`الوزن الحجمي للطرد: ${volumetric.toFixed(3)} كجم<br>الوزن القابل للفوترة للطرد: ${rounded.toFixed(2)} كجم<br>إجمالي الوزن القابل للفوترة: ${totalWeight.toFixed(2)} كجم<br>السعر: ${Number(category.airPricePerKg).toFixed(2)} د.ل/كجم`}else{const cbm=l*w*h/1000000,minCbm=Number(s.minCbm)||0,totalCbm=Math.max(cbm*qty,minCbm),precision=Number(s.cbmRounding)||0,rounded=precision>0?Math.ceil(totalCbm/precision)*precision:totalCbm;total=Math.max(rounded*Number(category.seaPricePerCbm),Number(s.seaMinimumCharge)||0);details=`CBM للطرد: ${cbm.toFixed(4)}<br>إجمالي CBM: ${rounded.toFixed(4)}<br>السعر: ${Number(category.seaPricePerCbm).toFixed(2)} د.ل/CBM`}result.classList.remove('empty');result.innerHTML=`<h4>نتيجة الشحن ${method==='air'?'الجوي':'البحري'}</h4><p>الفئة: ${category.name} — الكمية: ${qty}</p><div class="calc-breakdown">${details}</div><strong class="calc-total">إجمالي التكلفة: ${calculatorMoney(total)}</strong>`;saveCalculationHistory('shipping',{method,category:category.name,qty,actual,l,w,h},{totalLYD:total},cfg)};
-window.calculateSanadTransfer=function(){const cfg=state.calculators?.transfer,method=$('calc-transfer-method')?.value,currency=$('calc-transfer-currency')?.value,amount=calculatorNumber('calc-transfer-amount'),result=$('transfer-calculator-result'),s=cfg?.settings||{};if(!cfg?.enabled||cfg.maintenance)return showToast('التسعير غير متاح حالياً','error');const lyd=Number(s.lydUsdRate),usdCny=Number(s.usdCnyRate),min=Number(s.minimumAmount)||0,max=Number(s.maximumAmount)||0;if(!Number.isFinite(amount)||amount<=0||lyd<=0||usdCny<=0)return showToast('أدخل مبلغاً صحيحاً وتأكد من إعدادات الصرف','error');if(amount<min||(max>0&&amount>max))return showToast(`المبلغ يجب أن يكون بين ${min} و${max||'دون حد'}`,'error');const baseUsd=currency==='CNY'?amount/usdCny:amount,baseLyd=baseUsd*lyd,fee=Number(cfg.paymentMethods?.[method]?.fee)||0,tiers=Array.isArray(cfg.pricingTiers)?cfg.pricingTiers:[],tier=tiers.filter(t=>t.active!==false&&baseUsd>=Number(t.minUsd||0)&&(Number(t.maxUsd||0)===0||baseUsd<=Number(t.maxUsd))).sort((a,b)=>(Number(a.priority)||0)-(Number(b.priority)||0))[0],comm=Number(tier?(tier.percentage||0):s.defaultCommission)||0,fixed=Number(tier?(tier.fixed||0):0),commLyd=s.commissionType==='fixed'?comm+fixed:baseLyd*comm/100+fixed,total=baseLyd+commLyd+fee,rounding=Number(s.rounding)||0,finalAmount=rounding>0?Math.ceil(total/rounding)*rounding:total,names={alipay:'Alipay',wechat:'WeChat Pay',chineseBank:'حساب بنكي صيني'};result.classList.remove('empty');result.innerHTML=`<h4>نتيجة الحوالة</h4><p>طريقة الدفع: ${names[method]||method}<br>المبلغ المستلم: ${amount.toFixed(2)} ${currency}<br>المعادل بالدولار: ${baseUsd.toFixed(2)} USD<br>الأساس بالدينار: ${calculatorMoney(baseLyd)}<br>العمولة${tier?` (${tier.name||'الشريحة المطابقة'})`:''}: ${calculatorMoney(commLyd)}<br>رسوم الطريقة: ${calculatorMoney(fee)}</p><strong class="calc-total">إجمالي المطلوب دفعه: ${calculatorMoney(finalAmount)}</strong>`;saveCalculationHistory('transfer',{method,currency,amount},{finalLYD:finalAmount,baseLYD:baseLyd},cfg)};
+window.calculateSanadTransfer=function(){const cfg=state.calculators?.transfer,method=$('calc-transfer-method')?.value,currency=$('calc-transfer-currency')?.value,amount=calculatorNumber('calc-transfer-amount'),result=$('transfer-calculator-result'),s=cfg?.settings||{};if(!cfg?.enabled||cfg.maintenance)return showToast('التسعير غير متاح حالياً','error');const lyd=Number(s.lydUsdRate),usdCny=Number(s.usdCnyRate),min=Number(s.minimumAmount)||0,max=Number(s.maximumAmount)||0;if(!Number.isFinite(amount)||amount<=0||lyd<=0||usdCny<=0)return showToast('أدخل مبلغاً صحيحاً وتأكد من إعدادات الصرف','error');if(amount<min||(max>0&&amount>max))return showToast(`المبلغ يجب أن يكون بين ${min} و${max||'دون حد'}`,'error');const baseUsd=currency==='CNY'?amount/usdCny:amount,baseLyd=baseUsd*lyd,methodConfig=cfg.paymentMethods?.[method]||cfg.paymentMethods?.[method==='chineseBank'?'chinese_bank':method]||cfg.paymentMethods?.[method==='chineseBank'?'bank':method]||{},fee=Number(methodConfig.fee)||0,tiers=Array.isArray(cfg.pricingTiers)?cfg.pricingTiers:[],tier=tiers.filter(t=>t.active!==false&&baseUsd>=Number(t.minUsd||0)&&(Number(t.maxUsd||0)===0||baseUsd<=Number(t.maxUsd))).sort((a,b)=>(Number(a.priority)||0)-(Number(b.priority)||0))[0],comm=Number(tier?(tier.percentage||0):s.defaultCommission)||0,fixed=Number(tier?(tier.fixed||0):0),commLyd=s.commissionType==='fixed'?comm+fixed:baseLyd*comm/100+fixed,total=baseLyd+commLyd+fee,rounding=Number(s.rounding)||0,finalAmount=rounding>0?Math.ceil(total/rounding)*rounding:total,names={alipay:'Alipay',wechat:'WeChat Pay',chineseBank:'حساب بنكي صيني'};result.classList.remove('empty');result.innerHTML=`<h4>نتيجة الحوالة</h4><p>طريقة الدفع: ${names[method]||method}<br>المبلغ المستلم: ${amount.toFixed(2)} ${currency}<br>المعادل بالدولار: ${baseUsd.toFixed(2)} USD<br>الأساس بالدينار: ${calculatorMoney(baseLyd)}<br>العمولة${tier?` (${tier.name||'الشريحة المطابقة'})`:''}: ${calculatorMoney(commLyd)}<br>رسوم الطريقة: ${calculatorMoney(fee)}</p><strong class="calc-total">إجمالي المطلوب دفعه: ${calculatorMoney(finalAmount)}</strong>`;saveCalculationHistory('transfer',{method,currency,amount},{finalLYD:finalAmount,baseLYD:baseLyd},cfg)};
 function setSyncStatus(s){const dot = $('sync-dot');if(!dot) return;dot.classList.remove('connected','error');if(s==='connected') dot.classList.add('connected');else if(s==='error') dot.classList.add('error')}
 
 // ============ SEARCH ============
@@ -1798,10 +1784,9 @@ const subCNY = cart.reduce((s, i) => s + i.priceCNY * i.qty, 0);
 const commRate = getCommissionRate(subCNY);
 const commCNY = subCNY * commRate;
 const discountCNY = 0;
-const m = $('home-shipping-method');
-const cat = $('home-shipping-category');
-const w = $('home-shipping-amount');
-const rate = shippingRates[m.value]?.[cat.value] || 0;
+	const m = $('home-shipping-method');
+	const cat = $('home-shipping-category');
+	const w = $('home-shipping-amount');
 // حاسبة الشحن مستقلة عن السلة؛ لا نضيف تقديرها إلى إجمالي المنتج عند إنشاء الطلب.
 const shipCNY = 0;
 // العمولة تُحفظ للإدارة فقط ولا تُضاف إلى إجمالي العميل أو رسالة واتساب.
@@ -1818,9 +1803,9 @@ commission: {rate: commRate, amount: formatCurrency(commCNY)},
 discount: formatCurrency(discountCNY),
 shipping: formatCurrency(shipCNY),
 total: formatCurrency(finalCNY),
-shippingMethod: m.value,
-shippingCategory: cat.value,
-shippingWeight: parseFloat(w.value) || 0,
+	shippingMethod: m?.value || 'not_calculated',
+	shippingCategory: cat?.value || 'not_calculated',
+	shippingWeight: parseFloat(w?.value) || 0,
 customer: {name, phone, city, address, notes},
 customerPhone: phone,
 paymentMethod,
@@ -1973,8 +1958,9 @@ $(id)?.classList.add('active');
 document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
 	const map = {'screen-home':'nav-home','screen-stores':'nav-stores','screen-calculators':'nav-calculators','screen-cart':'nav-cart','screen-orders':'nav-orders','screen-account':'nav-account'};
 if(map[id]) $(map[id])?.classList.add('active');
-if(id === 'screen-stores' && sf) switchStore(sf);
-if(id === 'screen-cart') renderCart();
+	if(id === 'screen-stores' && sf) switchStore(sf);
+	if(id === 'screen-calculators') refreshCalculatorUI();
+	if(id === 'screen-cart') renderCart();
 if(id === 'screen-wishlist') renderWishlist();
 if(id === 'screen-orders') loadOrders();
 document.querySelector('main').scrollTop = 0;
