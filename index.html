@@ -315,6 +315,39 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .admin-tabs::-webkit-scrollbar{display:none}
 .admin-tab{padding:10px 18px;background:var(--card-bg);border:1px solid var(--border);border-radius:20px;font-size:.85rem;font-weight:700;white-space:nowrap;cursor:pointer;color:var(--text-muted);font-family:inherit;display:flex;align-items:center;gap:6px}
 .admin-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.admin-header{flex-shrink:0;position:relative;padding:calc(16px + env(safe-area-inset-top)) 20px 17px;box-shadow:0 10px 26px rgba(125,12,30,.2)}
+.admin-header h2{font-size:1.18rem;letter-spacing:.1px}
+.admin-header p{margin-top:4px;color:rgba(255,255,255,.78);font-size:.76rem;font-weight:600}
+.admin-close{width:42px;height:42px;border-radius:14px;transition:background .2s,transform .2s}
+.admin-close:active{transform:scale(.94);background:rgba(255,255,255,.24)}
+.admin-body{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--border) transparent;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+.admin-overview{position:relative;overflow:hidden;background:linear-gradient(125deg,var(--card-bg),var(--accent-light));border:1px solid var(--border);border-right:4px solid var(--accent);border-radius:18px;padding:18px 18px 17px;margin-bottom:18px;box-shadow:var(--shadow)}
+.admin-overview::after{content:'\f201';font-family:'Font Awesome 6 Free';font-weight:900;position:absolute;left:18px;bottom:-22px;font-size:5rem;color:var(--accent);opacity:.07;pointer-events:none}
+.admin-overview h3{font-size:1rem;font-weight:900;margin-bottom:5px}
+.admin-overview h3 i{color:var(--accent);margin-left:7px}
+.admin-overview p{max-width:760px;color:var(--text-muted);font-size:.79rem;line-height:1.65}
+.admin-stats{gap:12px}
+.stat-card{position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;border-radius:17px}
+.stat-card:active{transform:translateY(1px)}
+.stat-card .stat-icon{width:42px;height:42px;border-radius:13px;font-size:1rem}
+.stat-card .stat-value{font-variant-numeric:tabular-nums;line-height:1.15}
+.stat-blue{border-top:3px solid #C8102E}.stat-green{border-top:3px solid #16A34A}.stat-orange{border-top:3px solid #EA580C}.stat-purple{border-top:3px solid #9333EA}
+.admin-tabs{position:sticky;top:0;z-index:40;background:var(--bg);padding:10px 0 12px;margin:0 -2px 18px;border-bottom:1px solid var(--border);scroll-padding-inline:12px;overscroll-behavior-inline:contain}
+.admin-tab{min-height:44px;padding:10px 15px;transition:background .18s,color .18s,border-color .18s,transform .18s}
+.admin-tab:active{transform:scale(.97)}
+.admin-panel.active{animation:adminPanelIn .22s ease-out}
+@keyframes adminPanelIn{from{opacity:.6;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.admin-toolbar{padding:2px 0}
+.admin-toolbar h3{letter-spacing:.05px}
+.admin-action-btn{min-height:42px;transition:filter .18s,transform .18s,opacity .18s}
+.admin-action-btn:hover{filter:brightness(.96)}
+.admin-action-btn:active{transform:scale(.98)}
+.admin-action-btn:disabled{opacity:.65;cursor:wait}
+.admin-item{box-shadow:0 3px 12px rgba(40,10,18,.035);transition:border-color .18s,box-shadow .18s}
+.admin-item:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.admin-tab:focus-visible,.admin-action-btn:focus-visible,.admin-close:focus-visible,.admin-icon-btn:focus-visible{outline:3px solid var(--accent-glow);outline-offset:2px}
+@media(max-width:480px){.admin-body{padding:16px 14px calc(24px + env(safe-area-inset-bottom))}.admin-stats{gap:10px}.stat-card{padding:14px}.stat-card .stat-icon{width:38px;height:38px;margin-bottom:8px}.stat-card .stat-value{font-size:1.42rem}.admin-tabs{gap:7px;margin-inline:-1px}.admin-tab{padding:9px 13px;font-size:.8rem}.admin-overview{padding:15px 15px 14px}.admin-toolbar{align-items:center}}
+@media(prefers-reduced-motion:reduce){.admin-panel.active{animation:none}.admin-tab,.admin-action-btn,.admin-item,.admin-close,.stat-card{transition:none}}
 .admin-panel{display:none}
 .admin-panel.active{display:block}
 .admin-action-btn{background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
@@ -762,7 +795,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 
 <div id="admin-screen">
 <div class="admin-header">
-<h2><i class="fas fa-shield-alt"></i> لوحة الإدارة</h2>
+<div><h2><i class="fas fa-shield-alt"></i> لوحة الإدارة</h2><p>مركز متابعة وتشغيل سند</p></div>
 <button class="admin-close" onclick="closeAdmin()"><i class="fas fa-times"></i></button>
 </div>
 <div class="admin-body">
