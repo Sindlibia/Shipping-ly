@@ -7,37 +7,48 @@
   <meta name="description" content="سياسة الخصوصية وشروط استخدام تطبيق سند للشحن الجوي والبحري والتسوق من الصين.">
   <meta name="robots" content="index,follow">
   <title>سياسة الخصوصية وشروط الاستخدام | سند</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:light;--red:#C8102E;--red-deep:#941225;--red-soft:#FFF0F2;--ink:#4A101A;--muted:#795A60;--line:#F0C8CE;--paper:#fff;--page:#FFF8F9}
+    :root{color-scheme:light;--red:#C8102E;--red-deep:#941225;--red-soft:#FFF0F2;--ink:#42131B;--muted:#795A60;--line:#F0C8CE;--paper:#fff;--page:#FFF8F9;--gold:#D99A32}
     *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;background:var(--page);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.85}
+    html{scroll-behavior:smooth;scroll-padding-top:18px}
+    body{margin:0;background:radial-gradient(circle at 8% 0%,#fff 0 18%,transparent 42%),var(--page);color:var(--ink);font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.9;-webkit-font-smoothing:antialiased}
     a{color:var(--red-deep);text-underline-offset:3px}
-    .hero{background:linear-gradient(135deg,var(--red-deep),var(--red) 58%,#E74759);color:#fff;padding:24px 18px 72px}
-    .hero-inner{width:min(100%,880px);margin:auto;display:flex;align-items:center;gap:16px}
-    .hero img{width:86px;height:86px;object-fit:contain;background:#fff;border-radius:18px;padding:5px;flex:none}
-    .eyebrow{font-size:.82rem;font-weight:800;opacity:.9;margin:0 0 4px}
-    h1{font-size:clamp(1.45rem,5vw,2.15rem);line-height:1.35;margin:0;font-weight:900}
-    .updated{font-size:.83rem;margin:8px 0 0;color:#FFE5E8}
-    main{width:min(calc(100% - 28px),880px);margin:-48px auto 50px;position:relative}
-    .card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,34px);box-shadow:0 16px 38px rgba(148,18,37,.09);margin-bottom:16px}
-    .intro{border-right:5px solid var(--red);background:var(--red-soft);border-radius:12px;padding:14px 16px;margin-bottom:22px}
-    .intro p{margin:0}
-    .toc{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px}
-    .toc a{display:inline-flex;align-items:center;min-height:40px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:#fff;text-decoration:none;font-weight:750;font-size:.88rem}
-    h2{font-size:1.24rem;line-height:1.5;margin:28px 0 8px;color:var(--red-deep)}
-    h2:first-child{margin-top:0}
-    h3{font-size:1rem;margin:20px 0 6px;color:var(--ink)}
-    p{margin:8px 0 12px}
-    ul,ol{padding-right:22px;margin:8px 0 14px}
-    li{margin:5px 0}
-    .notice{border:1px solid var(--line);border-radius:14px;padding:13px 15px;background:#FFFAFB;margin:14px 0}
-    .contact{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
-    .button{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:44px;padding:9px 15px;border-radius:12px;background:var(--red);color:#fff;text-decoration:none;font-weight:850}
-    .button.secondary{background:#fff;color:var(--red-deep);border:1px solid var(--line)}
+    .hero{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--red-deep),var(--red) 58%,#E74759);color:#fff;padding:28px 18px 78px}
+    .hero::after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,255,255,.14);border-radius:50%;left:-90px;bottom:-150px;box-shadow:0 0 0 28px rgba(255,255,255,.04),0 0 0 58px rgba(255,255,255,.035)}
+    .hero-inner{position:relative;z-index:1;width:min(100%,900px);margin:auto;display:flex;align-items:center;gap:17px}
+    .hero img{width:88px;height:88px;object-fit:contain;background:#fff;border-radius:22px;padding:5px;flex:none;box-shadow:0 10px 24px rgba(65,0,10,.2)}
+    .eyebrow{font-size:.84rem;font-weight:800;letter-spacing:.1px;opacity:.92;margin:0 0 5px}
+    h1{font-size:clamp(1.55rem,5vw,2.25rem);line-height:1.3;margin:0;font-weight:900;letter-spacing:-.3px}
+    .updated{font-size:.82rem;margin:9px 0 0;color:#FFE5E8;font-weight:500}
+    main{width:min(calc(100% - 28px),900px);margin:-52px auto 50px;position:relative}
+    .card{background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4.5vw,38px);box-shadow:0 18px 42px rgba(148,18,37,.11);margin-bottom:16px}
+    .intro{border:1px solid #F4B8C1;border-right:5px solid var(--red);background:linear-gradient(135deg,#FFF0F2,#FFF9FA);border-radius:15px;padding:15px 17px;margin-bottom:23px;box-shadow:0 5px 16px rgba(148,18,37,.05)}
+    .intro p{margin:0;font-size:.96rem}
+    .toc{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0 4px;padding-bottom:19px;border-bottom:1px dashed var(--line)}
+    .toc a{display:inline-flex;align-items:center;min-height:40px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;text-decoration:none;font-weight:800;font-size:.86rem;transition:transform .2s,background .2s,color .2s,box-shadow .2s}
+    .toc a:hover,.toc a:focus-visible{background:var(--red);color:#fff;box-shadow:0 6px 14px rgba(200,16,46,.2);transform:translateY(-1px);outline:none}
+    section{padding-top:17px;margin-top:17px;border-top:1px solid #F7DDE1}
+    section:first-of-type{border-top:0;padding-top:0;margin-top:22px}
+    h2{display:flex;align-items:center;gap:9px;font-size:1.3rem;line-height:1.45;margin:0 0 9px;color:var(--red-deep);font-weight:900;letter-spacing:-.15px}
+    h2::before{content:"";width:9px;height:24px;border-radius:8px;background:linear-gradient(var(--red),#E74759);flex:none;box-shadow:0 3px 7px rgba(200,16,46,.18)}
+    h3{font-size:1.02rem;margin:20px 0 6px;color:var(--ink);font-weight:900}
+    p{margin:8px 0 13px;font-size:.96rem}
+    ul,ol{padding-right:23px;margin:9px 0 15px}
+    li{margin:7px 0;font-size:.95rem}
+    li::marker{color:var(--red);font-weight:900}
+    .notice{border:1px solid #F1D19A;border-right:4px solid var(--gold);border-radius:15px;padding:14px 16px;background:#FFFBF2;margin:16px 0;color:#5E431C}
+    .contact{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}
+    .button{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:46px;padding:9px 17px;border-radius:13px;background:linear-gradient(135deg,var(--red),var(--red-deep));color:#fff;text-decoration:none;font-weight:900;box-shadow:0 7px 16px rgba(148,18,37,.14);transition:transform .2s,box-shadow .2s,filter .2s}
+    .button:hover,.button:focus-visible{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 10px 20px rgba(148,18,37,.22);outline:none}
+    .button.secondary{background:#fff;color:var(--red-deep);border:1px solid var(--line);box-shadow:none}
     .tag{display:inline-block;border-radius:999px;background:var(--red-soft);color:var(--red-deep);font-size:.76rem;font-weight:800;padding:3px 9px;margin-inline-start:6px}
-    footer{text-align:center;color:var(--muted);font-size:.82rem;padding:8px 10px 28px}
-    @media(max-width:520px){.hero-inner{align-items:flex-start}.hero img{width:66px;height:66px}.card{border-radius:17px}.toc a{font-size:.82rem}.contact .button{width:100%}}
+    footer{text-align:center;color:var(--muted);font-size:.82rem;padding:8px 10px 28px;font-weight:500}
+    @media(max-width:520px){.hero{padding-top:22px;padding-bottom:70px}.hero-inner{align-items:flex-start;gap:12px}.hero img{width:66px;height:66px;border-radius:17px}.eyebrow{font-size:.74rem}.updated{font-size:.75rem}.card{border-radius:18px;padding:18px 16px}.toc{gap:7px}.toc a{font-size:.8rem;padding-inline:11px}.contact .button{width:100%}p,li{font-size:.92rem}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.toc a,.button{transition:none}}
+    @media print{.hero{padding:20px;color:#000;background:#fff;border-bottom:2px solid var(--red)}.hero img,.toc,.contact{display:none}.hero .updated{color:#555}.card{box-shadow:none;border:0;margin:0;padding:0}body{background:#fff;color:#000}section{break-inside:avoid}}
   </style>
 </head>
 <body>
