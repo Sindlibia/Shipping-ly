@@ -741,7 +741,7 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <div class="admin-body">
 <div class="admin-stats">
 <div class="stat-card stat-blue"><div class="stat-icon"><i class="fas fa-box"></i></div><div class="stat-value" id="stat-orders">0</div><div class="stat-label">الطلبات</div></div>
-<div class="stat-card stat-green"><div class="stat-icon"><i class="fas fa-dollar-sign"></i></div><div class="stat-value" id="stat-revenue">0</div><div class="stat-label">الإيرادات</div></div>
+<div class="stat-card stat-green"><div class="stat-icon"><i class="fas fa-dollar-sign"></i></div><div class="stat-value" id="stat-revenue">0</div><div class="stat-label">الإيرادات</div><button type="button" class="admin-action-btn danger" style="margin-top:8px;font-size:.68rem;padding:6px 9px" onclick="resetRevenue()"><i class="fas fa-eraser"></i> تصفير</button></div>
 <div class="stat-card stat-orange"><div class="stat-icon"><i class="fas fa-cube"></i></div><div class="stat-value" id="stat-products">0</div><div class="stat-label">المنتجات</div></div>
 <div class="stat-card stat-purple"><div class="stat-icon"><i class="fas fa-clock"></i></div><div class="stat-value" id="stat-pending">0</div><div class="stat-label">قيد الانتظار</div></div>
 </div>
@@ -951,7 +951,7 @@ user: null, userData: null, isAdmin: false,
 rateLYD: 12, rateCNY: 6,
 darkMode: localStorage.getItem('dark_mode') === 'true',
 wishlist: [], products: [], banners: {},
-orders: [], sortBy: 'default',
+orders: [], revenueResetAt: 0, sortBy: 'default',
 listeners: [], reviewRating: 0, lastOrderStatuses: {}
 };
 
@@ -1647,9 +1647,28 @@ shareButton.title='يفتح رسالة جاهزة؛ اضغط إرسال داخل
 shareButton.innerHTML='<i class="fab fa-whatsapp"></i> إرسال ملخص الطلب إلى واتساب';
 shareButton.addEventListener('click',event=>{event.stopPropagation();shareOrderWhatsApp(o)});
 card.appendChild(shareButton);
+if(['shipped','delivered','cancelled'].includes(status)){
+const deleteButton=document.createElement('button');
+deleteButton.type='button';
+deleteButton.className='contact-btn';
+deleteButton.style.cssText='margin-top:8px;background:#FEF2F2;color:#B91C1C;border-color:#FECACA';
+deleteButton.innerHTML='<i class="fas fa-trash"></i> حذف الطلب من قائمتي';
+deleteButton.addEventListener('click',event=>{event.stopPropagation();deleteMyOrder(o.fbKey,deleteButton)});
+card.appendChild(deleteButton);
+}
 c.appendChild(card);
 });
 }
+
+window.deleteMyOrder = async function(fbKey, button){
+if(!state.user || !fbKey)return showToast('تعذر تحديد الطلب','error');
+const order=state.orders.find(o=>o.fbKey===fbKey);
+if(!order || !['shipped','delivered','cancelled'].includes(order.status))return showToast('يمكن حذف الطلب بعد الشحن أو الإكمال فقط','error');
+if(!confirm('حذف هذا الطلب من قائمة طلباتك؟'))return;
+if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري الحذف'}
+try{await remove(ref(db,`orders/${fbKey}`));state.orders=state.orders.filter(o=>o.fbKey!==fbKey);renderOrders();showToast('تم حذف الطلب من قائمتك ✓','success')}
+catch(err){if(button){button.disabled=false;button.innerHTML='<i class="fas fa-trash"></i> حذف الطلب من قائمتي'}showToast('فشل حذف الطلب: '+(err?.message||'تحقق من الاتصال'),'error')}
+};
 
 // ============ NAV ============
 window.showScreen = function(id, sf = null){
@@ -1754,6 +1773,15 @@ if(t) t.innerHTML = `<div class="flash-timer-box">${h}</div>:<div class="flash-t
 
 // ============ ADMIN ============
 function requireAdmin(){if(state.user&&state.isAdmin)return true;showToast('غير مصرح: هذه العملية للمشرف فقط.','error');return false}
+window.resetRevenue = async function(){
+if(!requireAdmin())return;
+if(!confirm('تصفير الإيرادات؟ ستبقى الطلبات محفوظة، لكن لن تُحسب الطلبات السابقة في الإجمالي.'))return;
+const button=document.querySelector('#stat-revenue + .stat-label + .admin-action-btn');
+if(button)button.disabled=true;
+try{state.revenueResetAt=Date.now();await set(ref(db,'settings/revenueResetAt'),state.revenueResetAt);$('stat-revenue').textContent='0';showToast('تم تصفير الإيرادات ✓','success');await loadAdminData()}
+catch(err){showToast('فشل تصفير الإيرادات: '+(err?.message||'تحقق من صلاحيات المدير والاتصال'),'error')}
+finally{if(button)button.disabled=false}
+};
 window.requestAdminAccess = function(){
 if(state.isAdmin) return openAdmin();
 showToast('هذا الحساب ليس مديراً. يجب تعيين صلاحية المدير من Firebase Console؛ رمز داخل الموقع لا يمنح صلاحية آمنة.','error');
@@ -1769,8 +1797,9 @@ window.closeAdmin = function(){$('admin-screen').classList.remove('show')};
 async function loadAdminData(){
 try{
 const ordersSnap = await get(ref(db, 'orders'));
+try{const revenueResetSnap = await get(ref(db, 'settings/revenueResetAt'));state.revenueResetAt = revenueResetSnap.exists() ? Number(revenueResetSnap.val()) || 0 : 0}catch(_){state.revenueResetAt = 0}
 const orders = ordersSnap.exists() ? Object.entries(ordersSnap.val()).map(([fbKey, order]) => ({fbKey, ...order})) : [];
-const totalRev = orders.reduce((s, o) => s + (o.total?.rawLyd || 0), 0);
+const totalRev = orders.filter(o => (o.createdAt || 0) > state.revenueResetAt).reduce((s, o) => s + (o.total?.rawLyd || 0), 0);
 const pending = orders.filter(o => o.status === 'pending_admin' || o.status === 'processing').length;
 $('stat-orders').textContent = orders.length;
 $('stat-revenue').textContent = Math.round(totalRev).toLocaleString('ar');
@@ -1812,7 +1841,7 @@ const status = o.status || 'processing';
 const statusLabels = {pending_admin:'بانتظار تأكيد الإدارة',processing:'قيد المعالجة',shipped:'تم الشحن',delivered:'تم بنجاح',cancelled:'ملغي'};
 const statusClasses = {pending_admin:'status-processing',processing:'status-processing',shipped:'status-shipped',delivered:'status-delivered',cancelled:'status-cancelled'};
 const isFinal = status === 'delivered' || status === 'cancelled';
-const actionButton = isFinal ? '' : `<button type="button" class="admin-action-btn" onclick="markOrderSuccessful('${o.fbKey}',this)"><i class="fas fa-check"></i> تم بنجاح</button>`;
+const actionButton = `${isFinal ? '' : `<button type="button" class="admin-action-btn" onclick="markOrderSuccessful('${o.fbKey}',this)"><i class="fas fa-check"></i> تم بنجاح</button>`}<button type="button" class="admin-action-btn danger" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i> حذف</button>`;
 const el = document.createElement('div');
 el.className = 'admin-item';
 el.style.flexDirection = 'column';
@@ -1833,8 +1862,8 @@ window.deleteOrder = async function(fbKey){
 if(!requireAdmin())return;
 if(!confirm('حذف الطلب؟')) return;
 if(!fbKey)return showToast('تعذر تحديد الطلب','error');
-try{await remove(ref(db, `orders/${fbKey}`));showToast('تم الحذف','success');loadAdminData()}
-catch(err){showToast('فشل حذف الطلب: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
+try{await remove(ref(db, `orders/${String(fbKey)}`));showToast('تم حذف الطلب ✓','success');await loadAdminData()}
+catch(err){console.error('[SANAD] delete order:',err);showToast('فشل حذف الطلب: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 
 function loadAdminProducts(){
@@ -1911,8 +1940,8 @@ window.deleteProduct = async function(id){
 if(!requireAdmin())return;
 if(!confirm('حذف المنتج؟')) return;
 if(!id)return showToast('تعذر تحديد المنتج','error');
-try{await remove(ref(db, `products/${id}`));showToast('تم الحذف','success');loadAdminData()}
-catch(err){showToast('فشل حذف المنتج: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
+try{await remove(ref(db, `products/${String(id)}`));state.products=state.products.filter(p=>String(p.firebaseKey||p.id)!==String(id));loadAdminProducts();filterHomeProducts();filterStoreProducts();renderFlash();showToast('تم حذف المنتج ✓','success')}
+catch(err){console.error('[SANAD] delete product:',err);showToast('فشل حذف المنتج: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 
 function loadAdminBanners(){
