@@ -1566,15 +1566,12 @@ calculateFinalTotal();
 
 window.calculateFinalTotal = function(){
 const subCNY = cart.reduce((s, i) => s + i.priceCNY * i.qty, 0);
-const commRate = getCommissionRate(subCNY);
-const commCNY = subCNY * commRate;
-let totalWithComm = subCNY + commCNY;
 const discountCNY = 0;
 if(subCNY === 0) return;
 $('summary-subtotal').textContent = formatCurrency(subCNY).lyd;
 if(discountCNY > 0){$('discount-row').style.display = 'flex';$('summary-discount').textContent = '-' + formatCurrency(discountCNY).lyd}else $('discount-row').style.display = 'none';
-$('summary-total').textContent = formatCurrency(totalWithComm - discountCNY).lyd;
-$('summary-total-sub').textContent = 'يوان: ' + formatCurrency(totalWithComm - discountCNY).cny + ' | دولار: ' + formatCurrency(totalWithComm - discountCNY).usd;
+$('summary-total').textContent = formatCurrency(subCNY - discountCNY).lyd;
+$('summary-total-sub').textContent = 'يوان: ' + formatCurrency(subCNY - discountCNY).cny + ' | دولار: ' + formatCurrency(subCNY - discountCNY).usd;
 $('current-rate-display').textContent = state.rateLYD;
 };
 
@@ -1687,7 +1684,6 @@ localStorage.setItem('shipping_info', JSON.stringify({name, phone, city, address
 const subCNY = cart.reduce((s, i) => s + i.priceCNY * i.qty, 0);
 const commRate = getCommissionRate(subCNY);
 const commCNY = subCNY * commRate;
-let totalWithComm = subCNY + commCNY;
 const discountCNY = 0;
 const m = $('home-shipping-method');
 const cat = $('home-shipping-category');
@@ -1695,7 +1691,8 @@ const w = $('home-shipping-amount');
 const rate = shippingRates[m.value]?.[cat.value] || 0;
 // حاسبة الشحن مستقلة عن السلة؛ لا نضيف تقديرها إلى إجمالي المنتج عند إنشاء الطلب.
 const shipCNY = 0;
-const finalCNY = totalWithComm - discountCNY;
+// العمولة تُحفظ للإدارة فقط ولا تُضاف إلى إجمالي العميل أو رسالة واتساب.
+const finalCNY = subCNY - discountCNY;
 const receiptFile = paymentReceiptFile;
 const orderData = {
 orderId: 'SN-' + Date.now().toString(36).toUpperCase(),
