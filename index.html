@@ -323,6 +323,33 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .mt-20{margin-top:20px}
 #network-banner{position:fixed;top:env(safe-area-inset-top);right:50%;transform:translateX(50%);z-index:11000;width:min(calc(100% - 24px),456px);padding:10px 14px;border-radius:0 0 14px 14px;background:#B45309;color:#fff;text-align:center;font-size:.82rem;font-weight:800;box-shadow:0 8px 20px #0002}
 .install-menu-item[hidden]{display:none!important}
+.splash-brand{width:min(82vw,360px);height:auto;display:block;background:#fff;border-radius:18px;padding:12px;box-shadow:0 20px 70px rgba(0,0,0,.35);animation:logoIn 1s forwards}
+.splash-tagline{color:#E8E8E8;margin-top:18px;font-size:.86rem;letter-spacing:1px;font-weight:700}
+.brand-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#171717,#3A080D);color:#fff;border-radius:var(--radius);padding:15px 16px;margin:0 0 20px;box-shadow:0 12px 25px rgba(200,16,30,.13);border:1px solid rgba(255,255,255,.08)}
+.brand-strip h3{font-size:1rem;font-weight:900;margin-bottom:4px}
+.brand-strip p{font-size:.76rem;color:#E5E5E5;line-height:1.55}
+.brand-strip .brand-mark{width:62px;height:62px;object-fit:contain;background:#fff;border-radius:14px;padding:4px;flex-shrink:0}
+.brand-strip a{color:#fff;text-decoration:none;font-size:.75rem;font-weight:800;white-space:nowrap;border:1px solid rgba(255,255,255,.28);padding:7px 10px;border-radius:10px;cursor:pointer}
+.company-info-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:18px;box-shadow:var(--shadow)}
+.company-info-card h4{font-size:.96rem;font-weight:900;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.company-info-card h4 i{color:var(--accent)}
+.shipping-price-list{display:grid;gap:7px;margin-top:8px}
+.shipping-price-list div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:.8rem}
+.shipping-price-list div:last-child{border-bottom:0}
+.shipping-price-list b{font-weight:800}
+.shipping-price-list span{color:var(--accent);font-weight:900;white-space:nowrap}
+.payment-details{background:linear-gradient(135deg,#FFF8F8,#FFF);border:1px solid #F2C6CA;border-radius:14px;padding:14px;margin:12px 0;font-size:.8rem;line-height:1.75}
+.payment-details strong{color:var(--accent)}
+.payment-details code{direction:ltr;unicode-bidi:plaintext;font-family:inherit;font-weight:900;color:var(--text-main)}
+.social-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.social-links a{flex:1;min-width:135px;display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;padding:10px;border-radius:11px;font-size:.8rem;font-weight:800}
+.social-links .facebook-link{background:#1877F2;color:#fff}
+.social-links .channel-link{background:#25D366;color:#fff}
+.receipt-preview{display:none;align-items:center;gap:10px;background:var(--bg-alt);border:1px solid var(--border);padding:8px;border-radius:10px;margin-top:8px;font-size:.75rem;color:var(--text-muted)}
+.receipt-preview.show{display:flex}
+.receipt-preview img{width:46px;height:46px;border-radius:8px;object-fit:cover}
+.file-input{width:100%;padding:10px;border:1px dashed var(--accent);border-radius:10px;background:var(--accent-light);color:var(--text-main);font-family:inherit;font-size:.78rem}
+.admin-action-btn:disabled,.admin-icon-btn:disabled,.btn-primary:disabled{opacity:.55;cursor:wait;transform:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* SANAD brand refresh: restrained black, red and white system */
@@ -393,12 +420,12 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 </head>
 <body>
 
-<div id="splash"><div class="splash-logo">سـنـد<span>.</span></div><div class="splash-tagline">تسوق • شحن • توصيل</div><div class="splash-status" id="splash-status"><i class="fas fa-circle-notch fa-spin"></i><span>جاري التحميل...</span></div></div>
+<div id="splash"><img class="splash-brand" src="./assets/sanad-brand.webp" alt="سند للشحن الجوي والبحري"><div class="splash-tagline">تسوّق من الصين • شحن جوي وبحري إلى ليبيا</div><div class="splash-status" id="splash-status"><i class="fas fa-circle-notch fa-spin"></i><span>جاري التحميل...</span></div></div>
 
 <div id="login-screen" class="hidden">
 <div class="login-card">
 <div class="login-logo"><img src="./assets/sanad-brand.webp" alt="سند للشحن والتسوق" width="190" height="181" fetchpriority="high"></div>
-<div class="login-subtitle">تسوق من الصين بكل سهولة</div>
+<div class="login-subtitle">تسوق من الصين والشحن الجوي والبحري إلى ليبيا</div>
 <div class="login-error" id="login-error"></div>
 
 <div class="login-step active" id="login-step-main">
@@ -442,7 +469,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 
 <div id="app-container" class="hidden">
 <header class="top-header">
-<div class="header-logo" id="logo-hold"><img class="header-emblem" src="./assets/sanad-emblem.webp" alt="" width="52" height="42"><div><h1>سـنـد<span>.</span></h1><small>تسوّق • شحن • توصيل</small></div></div>
+<div class="header-logo" id="logo-hold"><img class="header-emblem" src="./assets/sanad-emblem.webp" alt="شعار سند" width="52" height="42"><div><h1>سـنـد<span>.</span></h1><small>تسوّق • شحن جوي وبحري</small></div></div>
 <div class="header-actions">
 <div class="sync-dot" id="sync-dot"></div>
 <div class="header-icon" onclick="openNotifications()"><i class="fas fa-bell"></i><span class="header-badge"></span></div>
@@ -469,6 +496,12 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="quick-access">
 <div class="qa-card qa-1688" onclick="showScreen('screen-stores','1688')"><div class="qa-icon">1688</div><div class="qa-info"><h4>1688</h4><p>أسعار الجملة</p></div></div>
 <div class="qa-card qa-taobao" onclick="showScreen('screen-stores','taobao')"><div class="qa-icon">淘</div><div class="qa-info"><h4>تاوباو</h4><p>تسوق متنوع</p></div></div>
+</div>
+
+<div class="brand-strip">
+<img class="brand-mark" src="./assets/sanad-emblem.webp" alt="شعار سند">
+<div style="flex:1"><h3>سند للشحن الجوي والبحري</h3><p>تسوّق من الصين، ونرتّب لك الشحن إلى ليبيا بخيارات جوية وبحرية واضحة.</p></div>
+<a onclick="showScreen('screen-account')">التفاصيل</a>
 </div>
 
 <div class="section-title"><h3>التصنيفات</h3></div>
@@ -606,13 +639,28 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 </div>
 <div class="menu-list">
 <div style="padding:20px;text-align:center">
-<h4 style="margin-bottom:10px;font-weight:800">شركة سند للشحن</h4>
-<div style="background:var(--bg-alt);padding:15px;border-radius:var(--radius-sm);margin-bottom:15px;text-align:right;border:1px solid var(--border)">
+<img src="./assets/sanad-brand.webp" alt="شركة سند للشحن الجوي والبحري" style="width:min(100%,260px);height:120px;object-fit:contain;background:#fff;border-radius:14px;padding:8px;margin-bottom:10px">
+<h4 style="margin-bottom:10px;font-weight:900">شركة سند للشحن الجوي والبحري</h4>
+<div class="company-info-card" style="text-align:right;box-shadow:none;margin:0 0 12px">
+<h4><i class="fas fa-plane"></i> الشحن الجوي</h4>
+<p style="font-size:.78rem;color:var(--text-muted);line-height:1.7">المدة: 7–15 يومًا من تاريخ الإقلاع • رحلات جوية أسبوعية منتظمة</p>
+<div class="shipping-price-list"><div><b>عادية</b><span>10.5$ / كجم</span></div><div><b>كوبي</b><span>11.5$ / كجم</span></div><div><b>إلكترونيات</b><span>12.5$ / كجم</span></div><div><b>هواتف محمولة</b><span>12$ / كجم</span></div><div><b>مستحضرات تجميل</b><span>11.5$ / كجم</span></div><div><b>بضائع طبية</b><span>13.5$ / كجم</span></div></div>
+<p style="font-size:.75rem;color:var(--accent);font-weight:800;margin-top:8px">أسعار خاصة للأوزان التي تتجاوز 500 كجم</p>
+</div>
+<div class="company-info-card" style="text-align:right;box-shadow:none;margin:0 0 12px">
+<h4><i class="fas fa-ship"></i> الشحن البحري — COSCO</h4>
+<p style="font-size:.78rem;color:var(--text-muted);line-height:1.7">المدة: 45–55 يومًا من تاريخ الإبحار</p>
+<div class="shipping-price-list"><div><b>عادية</b><span>220$ / CBM</span></div><div><b>كوبي</b><span>225$ / CBM</span></div><div><b>مستحضرات تجميل</b><span>225$ / CBM</span></div><div><b>بضائع ثقيلة</b><span>230$ / CBM</span></div></div>
+<p style="font-size:.75rem;color:var(--accent);font-weight:800;margin-top:8px">عرض خاص للشحنات التي تتجاوز 10 CBM</p>
+</div>
+<div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> بيانات الدفع بالحوالة</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<br>OnePay: <code>027010645985021</code><br>LYPay: <code>LY40007027027010645985021</code><br><span style="color:var(--text-muted)">بعد التحويل، اختر صورة الوصل عند إتمام الطلب وأرسلها في WhatsApp للتأكيد.</span></div>
+<div style="background:var(--bg-alt);padding:15px;border-radius:var(--radius-sm);margin-bottom:12px;text-align:right;border:1px solid var(--border)">
 <p style="font-size:.85rem;margin-bottom:8px"><i class="fas fa-phone" style="color:var(--accent);width:20px"></i> <strong>المشتريات:</strong> 0914114181</p>
 <p style="font-size:.85rem;margin-bottom:8px"><i class="fas fa-phone" style="color:var(--accent);width:20px"></i> <strong>الإدارة:</strong> 0928573343</p>
-<p style="font-size:.85rem"><i class="fas fa-map-marker-alt" style="color:var(--accent);width:20px"></i> طرابلس - السياحية</p>
+<p style="font-size:.85rem;margin-bottom:8px"><i class="fas fa-phone" style="color:var(--accent);width:20px"></i> <strong>واتساب:</strong> 0917705994</p>
+<p style="font-size:.85rem"><i class="fas fa-map-marker-alt" style="color:var(--accent);width:20px"></i> طرابلس - السياحية بجانب زرقاء اليمامة</p>
 </div>
-<a href="https://wa.me/218914114181" target="_blank" class="contact-btn"><i class="fab fa-whatsapp"></i> واتساب</a>
+<div class="social-links"><a href="https://wa.me/218914114181" target="_blank" rel="noopener" class="channel-link"><i class="fab fa-whatsapp"></i> تواصل عبر واتساب</a><a href="https://www.facebook.com/profile.php?id=61591250896634" target="_blank" rel="noopener" class="facebook-link"><i class="fab fa-facebook-f"></i> صفحة فيسبوك سند</a><a href="https://whatsapp.com/channel/0029VbDJYT7BvvsXabxq1h1J" target="_blank" rel="noopener" class="channel-link"><i class="fas fa-bullhorn"></i> قناة واتساب</a></div>
 <button class="btn-outline" style="margin-top:10px" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</button>
 </div>
 </div>
@@ -704,8 +752,8 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <thead><tr><th>الشريحة (يوان صيني)</th><th>نسبة العمولة</th></tr></thead>
 <tbody>
 <tr><td>1 - 1,000</td><td style="color:#059669;font-weight:900">15%</td></tr>
-<tr class="highlight"><td>1,000 - 1,100</td><td>15% (ملء الفجوة)</td></tr>
-<tr><td>1,100 - 10,000</td><td style="color:#059669;font-weight:900">10%</td></tr>
+<tr class="highlight"><td>1,000 - 1,100</td><td>15% (تلقائياً)</td></tr>
+<tr><td>1,100 - أقل من 10,000</td><td style="color:#059669;font-weight:900">10%</td></tr>
 <tr><td>10,000 - 100,000</td><td style="color:#059669;font-weight:900">3%</td></tr>
 <tr><td>أكثر من 100,000</td><td style="color:#059669;font-weight:900">3%</td></tr>
 </tbody>
@@ -726,8 +774,10 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="form-group"><label>المدينة *</label><input type="text" id="ship-city" class="form-control"></div>
 <div class="form-group"><label>العنوان *</label><input type="text" id="ship-address" class="form-control"></div>
 <div class="form-group"><label>ملاحظات</label><input type="text" id="ship-notes" class="form-control"></div>
-<p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-top:12px">سنحفظ الطلب أولاً، ثم نفتح واتساب برسالة جاهزة. لن تُرسل الرسالة إلا بعد ضغطك «إرسال» داخل واتساب.</p>
-<button class="btn-primary mt-20" onclick="confirmOrder()"><i class="fab fa-whatsapp"></i> حفظ الطلب وفتح واتساب</button>
+<div class="payment-details"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<br>OnePay: <code>027010645985021</code><br>LYPay: <code>LY40007027027010645985021</code></div>
+<div class="form-group"><label for="receipt-image">صورة وصل الحوالة</label><input id="receipt-image" class="file-input" type="file" accept="image/*" onchange="handleReceiptChange(event)"><div id="receipt-preview" class="receipt-preview"><img id="receipt-preview-image" alt="معاينة الوصل"><span id="receipt-file-name"></span></div></div>
+<p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-top:12px">سنحفظ الطلب أولاً. بعدها بنفتح مشاركة مباشرة؛ اختَر WhatsApp وأرفق صورة الوصل مع ملخص السلة. إذا لم تظهر المشاركة، سيفتح WhatsApp برسالة جاهزة ويمكنك إرفاق الصورة يدويًا.</p>
+<button class="btn-primary mt-20" id="confirm-order-btn" onclick="confirmOrder()"><i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال الوصل</button>
 </div>
 </div>
 
@@ -859,6 +909,7 @@ listeners: [], reviewRating: 0, lastOrderStatuses: {}
 
 let cart = [];
 let orderSaving = false;
+let paymentReceiptFile = null;
 let currentProduct = null;
 let detailQty = 1;
 let currentStore = '1688';
@@ -890,7 +941,7 @@ const shippingRates = {air:{general:10.5,copy:11.5,electronics:12.5,phones:12,co
 function getCommissionRate(subtotalCNY) {
 if (subtotalCNY <= 1000) return 0.15;
 if (subtotalCNY < 1100) return 0.15;
-if (subtotalCNY <= 10000) return 0.10;
+if (subtotalCNY < 10000) return 0.10;
 return 0.03;
 }
 
@@ -1055,7 +1106,7 @@ async function saveUserField(key, value){if(!state.user) return;try{await update
 async function loadFromFirebase(){
 try{
 const [prodSnap, rateSnap, coupSnap, bannerSnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'coupons')), get(ref(db,'banners'))]);
-if(prodSnap.exists()) state.products = Object.values(prodSnap.val());
+if(prodSnap.exists()) state.products = Object.entries(prodSnap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));
 else await seedData(true);
 if(rateSnap.exists()){const r = rateSnap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY}
 if(coupSnap.exists()) state.coupons = coupSnap.val(); else state.coupons = DEMO_COUPONS;
@@ -1086,7 +1137,7 @@ renderAll();
 window.seedData = () => seedData(false);
 
 function attachRealtimeListeners(){
-state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){state.products = Object.values(snap.val());filterStoreProducts();filterHomeProducts();renderFlash();renderBanners()}}));
+state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){state.products = Object.entries(snap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));filterStoreProducts();filterHomeProducts();renderFlash();renderBanners();if($('admin-screen')?.classList.contains('show')) loadAdminProducts()}}));
 state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;renderCart();if(currentProduct) updateDetailPrice()}}));
 state.listeners.push(onValue(ref(db,'coupons'), snap => {if(snap.exists()) state.coupons = snap.val()}));
 state.listeners.push(onValue(ref(db,'banners'), snap => {if(snap.exists()){state.banners = snap.val();renderBanners()}}));
@@ -1347,10 +1398,25 @@ calculateFinalTotal();
 window.removeCoupon = function(){state.coupon = null;$('coupon-result').innerHTML = '';$('coupon-input').value = '';calculateFinalTotal();showToast('أُلغي الكوبون','info')};
 
 // ============ SHIPPING FORM + ORDER ============
+window.handleReceiptChange = function(event){
+const file = event.target.files?.[0] || null;
+paymentReceiptFile = file && file.type.startsWith('image/') ? file : null;
+const preview = $('receipt-preview');
+const image = $('receipt-preview-image');
+const name = $('receipt-file-name');
+if(!paymentReceiptFile){preview?.classList.remove('show');if(event.target) event.target.value='';return}
+if(name) name.textContent = paymentReceiptFile.name;
+if(image){image.src = URL.createObjectURL(paymentReceiptFile);image.onload = () => URL.revokeObjectURL(image.src)}
+preview?.classList.add('show');
+};
+
 window.openShippingForm = function(){
 if(cart.length === 0) return showToast('السلة فارغة','error');
 const saved = JSON.parse(localStorage.getItem('shipping_info') || 'null');
 if(saved){$('ship-name').value = saved.name || '';$('ship-phone').value = saved.phone || '';$('ship-city').value = saved.city || '';$('ship-address').value = saved.address || ''}
+paymentReceiptFile = null;
+if($('receipt-image')) $('receipt-image').value = '';
+$('receipt-preview')?.classList.remove('show');
 $('shipping-modal').classList.add('active');
 };
 window.closeShippingForm = function(){$('shipping-modal').classList.remove('active')};
@@ -1384,6 +1450,7 @@ const w = $('shipping-weight');
 const rate = shippingRates[m.value]?.[cat.value] || 0;
 const shipCNY = rate * (parseFloat(w.value) || 0) * state.rateCNY;
 const finalCNY = totalWithComm - discountCNY + shipCNY;
+const receiptFile = paymentReceiptFile;
 const orderData = {
 orderId: 'SN-' + Date.now().toString(36).toUpperCase(),
 createdAt: Date.now(),
@@ -1401,20 +1468,22 @@ shippingCategory: cat.value,
 shippingWeight: parseFloat(w.value) || 0,
 customer: {name, phone, city, address, notes},
 customerPhone: phone,
+paymentMethod: 'bank_transfer',
+paymentReceiptName: receiptFile?.name || null,
 exchangeRates: {rateLYD: state.rateLYD, rateCNY: state.rateCNY}
 };
 orderSaving = true;
-let whatsappWindow = null;
-try{whatsappWindow = window.open('about:blank','_blank')}catch(_){}
+const confirmButton = $('confirm-order-btn');
+if(confirmButton){confirmButton.disabled = true;confirmButton.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري حفظ الطلب...'}
 showToast('جاري الحفظ...','info');
 try{
 const newRef = push(ref(db, 'orders'));
 await set(newRef, orderData);
 }catch(err){
 console.error(err);
-try{whatsappWindow?.close()}catch(_){}
 orderSaving = false;
-showToast('تعذر حفظ الطلب في Firebase؛ بقيت السلة كما هي. ' + err.message,'error');
+if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال الوصل'}
+showToast('تعذر حفظ الطلب؛ بقيت السلة كما هي. ' + (err?.message || 'تحقق من الاتصال والصلاحيات'),'error');
 return;
 }
 cart = [];
@@ -1422,15 +1491,10 @@ state.coupon = null;
 updateBadge();
 renderCart();
 closeShippingForm();
-let whatsappOpened = false;
-try{
-if(whatsappWindow && !whatsappWindow.closed){
-whatsappWindow.opener = null;
-whatsappWindow.location.replace(buildWhatsAppUrl(orderData));
-whatsappOpened = true;
-}
-}catch(err){console.warn('WhatsApp window could not be navigated:',err)}
-showToast(whatsappOpened?'تم حفظ الطلب. راجع التفاصيل واضغط إرسال داخل واتساب ✓':'تم حفظ الطلب؛ أرسل الملخص من سجل الطلبات إذا لم يفتح واتساب.','success');
+paymentReceiptFile = null;
+if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال الوصل'}
+const whatsappOpened = await shareOrderToWhatsApp(orderData, receiptFile);
+showToast(whatsappOpened?'تم حفظ الطلب. راجع المشاركة واضغط إرسال داخل واتساب ✓':'تم حفظ الطلب؛ أرسل الملخص من سجل الطلبات إذا لم يفتح واتساب.','success');
 setTimeout(() => {showScreen('screen-orders');loadOrders(true)}, 800);
 orderSaving = false;
 };
@@ -1481,14 +1545,27 @@ customer.notes?`ملاحظات العميل: ${customer.notes}`:'',
 '',
 `طريقة الشحن: ${shippingMethod} — ${order.shippingCategory||'—'} — ${Number(order.shippingWeight)||0} ${shippingUnit}`,
 `المجموع: ${order.subtotal?.cny||'—'} (${order.subtotal?.lyd||'—'})`,
-`العمولة: ${order.commission?.amount?.cny||'—'} (${order.commission?.amount?.lyd||'—'})`,
 `الخصم: ${order.discount?.cny||'—'} (${order.discount?.lyd||'—'})${order.coupon?` — كوبون ${order.coupon}`:''}`,
 `الشحن: ${order.shipping?.cny||'—'} (${order.shipping?.lyd||'—'})`,
 `*الإجمالي النهائي: ${total.lyd||'—'} | ${total.cny||'—'} | ${total.usd||'—'}*`,
+'الدفع: حوالة مصرفية إلى مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات',
+'OnePay: 027010645985021 | LYPay: LY40007027027010645985021',
+'يرجى إرفاق صورة وصل الحوالة مع هذه الرسالة لتأكيد الطلب.',
 'يرجى مراجعة الطلب وتأكيده من الإدارة.'
 ].filter(Boolean).join('\n');
 }
 function buildWhatsAppUrl(order){return `https://wa.me/218914114181?text=${encodeURIComponent(buildWhatsAppMessage(order))}`}
+async function shareOrderToWhatsApp(order, receiptFile = null){
+const text = buildWhatsAppMessage(order);
+if(receiptFile && navigator.share){
+try{
+const shareData = {title:'طلب سند '+(order.orderId||''), text, files:[receiptFile]};
+if(!navigator.canShare || navigator.canShare({files:[receiptFile]})){await navigator.share(shareData);return true}
+}catch(err){if(err?.name === 'AbortError') return false;console.warn('File sharing unavailable:',err)}
+}
+window.open(buildWhatsAppUrl(order),'_blank','noopener,noreferrer');
+return true;
+}
 window.shareOrderWhatsApp = function(order){if(order)window.open(buildWhatsAppUrl(order),'_blank','noopener,noreferrer')};
 
 function renderOrders(){
@@ -1647,7 +1724,7 @@ window.closeAdmin = function(){$('admin-screen').classList.remove('show')};
 async function loadAdminData(){
 try{
 const ordersSnap = await get(ref(db, 'orders'));
-const orders = ordersSnap.exists() ? Object.values(ordersSnap.val()) : [];
+const orders = ordersSnap.exists() ? Object.entries(ordersSnap.val()).map(([fbKey, order]) => ({fbKey, ...order})) : [];
 const totalRev = orders.reduce((s, o) => s + (o.total?.rawLyd || 0), 0);
 const pending = orders.filter(o => o.status === 'pending_admin' || o.status === 'processing').length;
 $('stat-orders').textContent = orders.length;
@@ -1697,14 +1774,16 @@ c.appendChild(el);
 
 window.updateOrderStatus = async function(fbKey, status){
 if(!requireAdmin())return;
+if(!fbKey)return showToast('تعذر تحديد الطلب','error');
 try{await update(ref(db, `orders/${fbKey}`), {status});showToast('تم التحديث ✓','success');loadAdminData()}
-catch(err){showToast('فشل','error')}
+catch(err){showToast('فشل تحديث الطلب: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 window.deleteOrder = async function(fbKey){
 if(!requireAdmin())return;
 if(!confirm('حذف الطلب؟')) return;
+if(!fbKey)return showToast('تعذر تحديد الطلب','error');
 try{await remove(ref(db, `orders/${fbKey}`));showToast('تم الحذف','success');loadAdminData()}
-catch(err){showToast('فشل','error')}
+catch(err){showToast('فشل حذف الطلب: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 
 function loadAdminProducts(){
@@ -1715,7 +1794,8 @@ if(state.products.length === 0){c.innerHTML = '<div class="empty-state"><i class
 state.products.forEach(p => {
 const el = document.createElement('div');
 el.className = 'admin-item';
-el.innerHTML = `<img src="${p.image}"><div class="admin-item-info"><h4>${p.name}</h4><p>${p.priceCNY} CNY • ${p.store} • مخزون: ${p.stock || 0}</p></div><div class="admin-item-actions"><button class="admin-icon-btn edit" onclick="openProductForm(${p.id})"><i class="fas fa-edit"></i></button><button class="admin-icon-btn delete" onclick="deleteProduct(${p.id})"><i class="fas fa-trash"></i></button></div>`;
+const key = String(p.firebaseKey || p.id);
+el.innerHTML = `<img src="${p.image}"><div class="admin-item-info"><h4>${p.name}</h4><p>${p.priceCNY} CNY • ${p.store} • مخزون: ${p.stock || 0}</p></div><div class="admin-item-actions"><button class="admin-icon-btn edit" onclick="openProductForm('${key.replace(/'/g,"\\'")}')"><i class="fas fa-edit"></i></button><button class="admin-icon-btn delete" onclick="deleteProduct('${key.replace(/'/g,"\\'")}')"><i class="fas fa-trash"></i></button></div>`;
 c.appendChild(el);
 });
 }
@@ -1725,7 +1805,7 @@ if(!requireAdmin())return;
 $('product-form-id').value = id || '';
 $('product-form-title').textContent = id ? 'تعديل منتج' : 'إضافة منتج';
 if(id){
-const p = state.products.find(x => x.id === id);
+const p = state.products.find(x => String(x.firebaseKey || x.id) === String(id));
 if(p){
 $('product-form-name').value = p.name || '';
 $('product-form-price').value = p.priceCNY || '';
@@ -1757,25 +1837,31 @@ const store = $('product-form-store').value;
 const category = $('product-form-category').value;
 const stock = parseInt($('product-form-stock').value) || 0;
 if(!name || !price || !image) return showToast('املأ الحقول المطلوبة','error');
+const existing = id ? state.products.find(x => String(x.firebaseKey || x.id) === String(id)) : null;
+const firebaseKey = id || String(Date.now());
 const productData = {
-id: id ? parseInt(id) : Date.now(),
+id: existing?.id || (Number.isFinite(Number(id)) ? Number(id) : Date.now()),
 name, priceCNY: price, image, url: url || null, store, category, stock,
-rating: 4.5, reviews: 0, viewers: 0, images: [image]
+rating: existing?.rating || 4.5, reviews: existing?.reviews || 0, viewers: existing?.viewers || 0, images: [image]
 };
+const saveButton = document.querySelector('#product-form-modal .btn-primary');
 try{
 showToast('جاري الحفظ...','info');
-await set(ref(db, `products/${productData.id}`), productData);
+if(saveButton){saveButton.disabled = true;saveButton.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري الحفظ...'}
+await set(ref(db, `products/${firebaseKey}`), productData);
 showToast('تم الحفظ ✓','success');
 closeProductForm();
 loadAdminData();
-}catch(err){console.error(err);showToast('فشل: ' + err.message,'error')}
+}catch(err){console.error(err);showToast('فشل حفظ المنتج: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
+finally{if(saveButton){saveButton.disabled = false;saveButton.innerHTML = '<i class="fas fa-save"></i> حفظ المنتج'}}
 };
 
 window.deleteProduct = async function(id){
 if(!requireAdmin())return;
 if(!confirm('حذف المنتج؟')) return;
+if(!id)return showToast('تعذر تحديد المنتج','error');
 try{await remove(ref(db, `products/${id}`));showToast('تم الحذف','success');loadAdminData()}
-catch(err){showToast('فشل','error')}
+catch(err){showToast('فشل حذف المنتج: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 
 function loadAdminCoupons(){
