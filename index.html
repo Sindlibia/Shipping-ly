@@ -31,8 +31,9 @@ body{background:var(--bg);color:var(--text-main);overflow:hidden;height:100vh;he
 @keyframes logoIn{from{opacity:0;transform:scale(.7) translateY(30px)}to{opacity:1;transform:scale(1)}}
 .splash-tagline{color:#FFE5E8;margin-top:15px;font-size:.85rem;letter-spacing:6px}
 .splash-status{color:#FFE5E8;margin-top:30px;font-size:.8rem;display:flex;align-items:center;gap:8px}
-#login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#971326,#C8102E 58%,#E74759);display:flex;align-items:center;justify-content:center;z-index:9500;padding:20px;overflow-y:auto}
-.login-card{background:#fff;border-radius:24px;padding:30px 25px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#login-screen{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100%;background:linear-gradient(135deg,#971326,#C8102E 58%,#E74759);display:flex;align-items:stretch;justify-content:center;z-index:9500;padding:0;overflow-y:auto}
+.login-card{background:#fff;border-radius:0;padding:clamp(24px,6vh,64px) 25px;width:100%;max-width:none;min-height:100dvh;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.login-card > .login-logo,.login-card > .login-subtitle,.login-card > .login-error,.login-card > .login-step{width:min(100%,400px)}
 .login-logo{text-align:center;font-size:2.5rem;font-weight:900;color:#941225;margin-bottom:5px}
 .login-logo span{color:#C8102E}
 .login-subtitle{text-align:center;color:#64748B;font-size:.85rem;margin-bottom:25px}
@@ -1986,8 +1987,16 @@ catch(err){showToast('فشل','error')}
 window.deleteBanner = async function(id){
 if(!requireAdmin())return;
 if(!confirm('حذف البانر؟')) return;
-try{await remove(ref(db, `banners/${id}`));showToast('تم الحذف','success');loadAdminData()}
-catch(err){showToast('فشل','error')}
+if(id === undefined || id === null || id === '') return showToast('تعذر تحديد البانر','error');
+try{
+await remove(ref(db, `banners/${String(id)}`));
+delete state.banners[id];
+delete state.banners[String(id)];
+loadAdminBanners();
+renderBanners();
+showToast('تم حذف البانر ✓','success');
+}
+catch(err){console.error('[SANAD] delete banner:',err);showToast('فشل حذف البانر: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 
 window.saveAdminRates = async function(){
