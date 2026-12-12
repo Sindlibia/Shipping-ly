@@ -337,9 +337,9 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .shipping-price-list div:last-child{border-bottom:0}
 .shipping-price-list b{font-weight:800}
 .shipping-price-list span{color:var(--accent);font-weight:900;white-space:nowrap}
-.payment-details{background:linear-gradient(135deg,#FFF8F8,#FFF);color:#292929;border:1px solid #F2C6CA;border-radius:14px;padding:14px;margin:12px 0;font-size:.8rem;line-height:1.75}
+.payment-details{background:linear-gradient(135deg,#FFF8F8,#FFF);color:#292929!important;border:1px solid #F2C6CA;border-radius:14px;padding:14px;margin:12px 0;font-size:.8rem;line-height:1.75}
 .payment-details strong{color:var(--accent)}
-.payment-details code{direction:ltr;unicode-bidi:plaintext;font-family:inherit;font-weight:900;color:#171717;background:#FFECEF;border:1px solid #F2C6CA;border-radius:6px;padding:2px 6px;white-space:nowrap}
+.payment-details code{direction:ltr;unicode-bidi:plaintext;font-family:inherit;font-weight:900;color:#171717!important;background:#FFECEF!important;border:1px solid #F2C6CA;border-radius:6px;padding:2px 6px;white-space:nowrap}
 .payment-details span{color:#575757!important}
 .social-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .social-links a{flex:1;min-width:135px;display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;padding:10px;border-radius:11px;font-size:.8rem;font-weight:800}
@@ -634,7 +634,6 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="menu-list">
 <div class="menu-item install-menu-item" id="install-menu-item" onclick="installPWA()"><div class="menu-icon" style="background:#E0F2FE;color:#0284C7"><i class="fas fa-download"></i></div><div class="menu-text">تثبيت تطبيق سند</div><span id="install-status" style="font-size:.75rem;color:var(--text-muted)">إضافة للهاتف</span></div>
 <div class="menu-item" onclick="initFCM()"><div class="menu-icon" style="background:#DBEAFE;color:#2563EB"><i class="fas fa-bell"></i></div><div class="menu-text">تفعيل الإشعارات</div><span id="fcm-status" style="font-size:.75rem;color:var(--text-muted)">غير مفعل</span></div>
-<div class="menu-item hidden" id="admin-exchange-menu-item" onclick="openSettingsModal()"><div class="menu-icon" style="background:var(--accent);color:#fff"><i class="fas fa-cog"></i></div><div class="menu-text">إعدادات سعر الصرف</div><i class="fas fa-chevron-left menu-arrow"></i></div>
 <div class="menu-item"><div class="menu-icon"><i class="fas fa-moon"></i></div><div class="menu-text">الوضع الليلي</div><div class="toggle-switch" id="dark-toggle" onclick="toggleDarkMode()"></div></div>
 <div class="menu-item" onclick="requestAdminAccess()"><div class="menu-icon" style="background:#FEF3C7;color:#D97706"><i class="fas fa-shield-alt"></i></div><div class="menu-text" style="color:#D97706;font-weight:800">لوحة الإدارة</div><i class="fas fa-chevron-left menu-arrow"></i></div>
 </div>
@@ -775,15 +774,6 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 </div>
 </div>
 
-<div class="modal-overlay" id="settings-modal">
-<div class="modal-content">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h3 style="font-weight:800">إعدادات سعر الصرف</h3><i class="fas fa-times" style="cursor:pointer;font-size:1.2rem;color:var(--text-muted)" onclick="closeSettingsModal()"></i></div>
-<div class="form-group"><label>الدولار / الدينار</label><input type="number" id="input-rate-lyd" class="form-control" step="0.1"></div>
-<div class="form-group"><label>الدولار / اليوان</label><input type="number" id="input-rate-cny" class="form-control" step="0.1"></div>
-<button class="btn-primary" onclick="saveSettings()">حفظ</button>
-</div>
-</div>
-
 <div class="modal-overlay" id="product-form-modal">
 <div class="modal-content">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h3 style="font-weight:800" id="product-form-title">إضافة منتج</h3><i class="fas fa-times" style="cursor:pointer;font-size:1.2rem;color:var(--text-muted)" onclick="closeProductForm()"></i></div>
@@ -863,7 +853,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
       refreshedForWorker = true;
       window.location.reload();
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=7', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=8', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1099,7 +1089,7 @@ const avatar = $('profile-avatar');
 if(state.user.photoURL){avatar.innerHTML = `<img src="${state.user.photoURL}" alt="">`}
 else{avatar.innerHTML = `<span style="font-weight:900;font-size:1.3rem">${name.charAt(0).toUpperCase()}</span>`}
 }
-function updateAdminUI(){const badge = $('admin-badge');if(state.isAdmin) badge.classList.remove('hidden');else badge.classList.add('hidden');$('admin-exchange-menu-item')?.classList.toggle('hidden',!state.isAdmin)}
+function updateAdminUI(){const badge = $('admin-badge');if(state.isAdmin) badge.classList.remove('hidden');else badge.classList.add('hidden')}
 
 async function saveUserField(key, value){if(!state.user) return;try{await update(ref(db, `users/${state.user.uid}`), {[key]: value})}catch(e){console.warn(e)}}
 
@@ -1575,22 +1565,6 @@ if(id === 'screen-orders') loadOrders();
 document.querySelector('main').scrollTop = 0;
 };
 
-// ============ SETTINGS ============
-window.openSettingsModal = function(){if(!requireAdmin())return;$('input-rate-lyd').value = state.rateLYD;$('input-rate-cny').value = state.rateCNY;$('settings-modal').classList.add('active')};
-window.closeSettingsModal = function(){$('settings-modal').classList.remove('active')};
-window.saveSettings = async function(){
-if(!requireAdmin())return;
-const l = parseFloat($('input-rate-lyd').value);
-const c = parseFloat($('input-rate-cny').value);
-if(l > 0 && c > 0){
-state.rateLYD = l;state.rateCNY = c;
-closeSettingsModal();
-try{await set(ref(db, 'settings/rates'), {rateLYD: l, rateCNY: c});showToast(`تم حفظ سعر الصرف: 1 دولار = ${l} د.ل ✓`,'success')}
-catch(err){showToast('فشل حفظ سعر الصرف: ' + (err?.message || 'تحقق من الصلاحيات والاتصال'),'error')}
-renderAll();renderCart();
-if(currentProduct) openProduct(currentProduct);
-} else showToast('أرقام غير صحيحة','error');
-};
 window.toggleDarkMode = function(){state.darkMode = !state.darkMode;document.body.classList.toggle('dark-mode', state.darkMode);$('dark-toggle')?.classList.toggle('on', state.darkMode);localStorage.setItem('dark_mode', state.darkMode);showToast(state.darkMode ? 'الوضع الليلي 🌙' : 'النهاري ☀️','info')};
 
 // ============ NOTIFICATIONS UI ============
@@ -1618,7 +1592,7 @@ try{
 showToast('جاري الطلب...','info');
 const permission = await Notification.requestPermission();
 if(permission !== 'granted') return showToast('تم رفض الإذن','error');
-const registration = await navigator.serviceWorker.register('./service-worker.js?v=7', {updateViaCache:'none'});
+const registration = await navigator.serviceWorker.register('./service-worker.js?v=8', {updateViaCache:'none'});
 const token = await getToken(messaging, {vapidKey: VAPID_KEY, serviceWorkerRegistration: registration});
 if(!token) return showToast('فشل الحصول على Token','error');
 await set(ref(db, `fcm-tokens/${token}`), {token,uid: state.user.uid,phone: state.userData?.phone || null,email: state.user.email || null,createdAt: Date.now(),platform: 'web'});
