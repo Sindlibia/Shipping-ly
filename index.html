@@ -538,7 +538,8 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="login-welcome"><span class="brand-kicker">SANAD • ليبيا</span><h2>أهلاً بيك في سند</h2><p>تسوّق من الصين، وخلي الشحن علينا.</p></div>
 <button class="auth-btn auth-email" onclick="showLoginStep('email')"><i class="fas fa-envelope"></i> البريد الإلكتروني وكلمة المرور</button>
 <button class="auth-btn auth-phone" onclick="showLoginStep('phone')"><i class="fas fa-mobile-alt"></i> الدخول برقم الهاتف</button>
-<div class="login-toggle"><span style="font-size:.75rem;color:#94A3B8;display:block;margin-top:15px"><i class="fas fa-shield-alt"></i> تسجيل آمن • لا نستخدم Google أو الدخول المجهول</span></div>
+<button class="auth-btn" id="guest-login-btn" style="background:#F1F5F9;color:#334155" onclick="loginAsGuest()"><i class="fas fa-user"></i> الدخول كزائر — بدون حساب</button>
+<div class="login-toggle"><span style="font-size:.75rem;color:#64748B;display:block;margin-top:15px"><i class="fas fa-shield-alt"></i> يمكنك ربط حسابك لاحقاً لحفظ طلباتك</span></div>
 </div>
 
 <div class="login-step" id="login-step-email">
@@ -743,7 +744,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </div>
 <div class="menu-list">
 <div class="menu-item install-menu-item" id="install-menu-item" onclick="installPWA()"><div class="menu-icon" style="background:#E0F2FE;color:#0284C7"><i class="fas fa-download"></i></div><div class="menu-text">تثبيت تطبيق سند</div><span id="install-status" style="font-size:.75rem;color:var(--text-muted)">إضافة للهاتف</span></div>
-<div class="menu-item" onclick="initFCM()"><div class="menu-icon" style="background:#DBEAFE;color:#2563EB"><i class="fas fa-bell"></i></div><div class="menu-text">تفعيل الإشعارات</div><span id="fcm-status" style="font-size:.75rem;color:var(--text-muted)">غير مفعل</span></div>
+<div class="menu-item" onclick="openNotifications()"><div class="menu-icon" style="background:#DBEAFE;color:#2563EB"><i class="fas fa-bell"></i></div><div class="menu-text">إشعارات التطبيق</div><span style="font-size:.75rem;color:var(--text-muted)">داخل التطبيق</span></div>
 <div class="menu-item"><div class="menu-icon"><i class="fas fa-moon"></i></div><div class="menu-text">الوضع الليلي</div><div class="toggle-switch" id="dark-toggle" onclick="toggleDarkMode()"></div></div>
 <div class="menu-item" onclick="requestAdminAccess()"><div class="menu-icon" style="background:#FEF3C7;color:#D97706"><i class="fas fa-shield-alt"></i></div><div class="menu-text" style="color:#D97706;font-weight:800">لوحة الإدارة</div><i class="fas fa-chevron-left menu-arrow"></i></div>
 </div>
@@ -831,18 +832,15 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </div>
 
 <div class="admin-panel" id="admin-panel-notifications">
-<div class="admin-toolbar"><h3>إرسال إشعار</h3><button class="admin-action-btn secondary" onclick="loadAdminNotifications()"><i class="fas fa-sync-alt"></i> تحديث</button></div>
+<div class="admin-toolbar"><h3>إشعار داخل التطبيق</h3><button class="admin-action-btn secondary" onclick="loadAdminNotifications()"><i class="fas fa-sync-alt"></i> تحديث</button></div>
 <div style="background:var(--card-bg);border-radius:12px;padding:16px;margin-bottom:15px;border:1px solid var(--border)">
+<p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-bottom:12px">يظهر الإشعار في مركز إشعارات التطبيق للمستخدمين عند اتصالهم أو عودتهم للتطبيق. لا يحتاج إذن إشعارات الجهاز أو خطة Functions.</p>
 <div class="form-group"><label>العنوان</label><input type="text" id="notif-title" class="form-control" maxlength="60"></div>
-<div class="form-group"><label>النص</label><textarea id="notif-body" class="form-control" rows="3" style="resize:none"></textarea></div>
-<div class="form-group"><label>رابط</label><input type="url" id="notif-url" class="form-control" value="https://air-and-sea-freight-bill.web.app/"></div>
-<div class="form-group"><label>الجمهور</label><select id="notif-audience" class="form-control"><option value="all">الجميع</option><option value="custom">تحديد أرقام</option></select></div>
-<div class="form-group" id="notif-custom-phones" style="display:none"><label>أرقام (مفصولة بفاصلة)</label><input type="text" id="notif-phones-input" class="form-control"></div>
-<button class="admin-action-btn success" style="width:100%;justify-content:center" onclick="sendAdminNotification()"><i class="fas fa-paper-plane"></i> إرسال</button>
+<div class="form-group"><label>النص</label><textarea id="notif-body" class="form-control" rows="3" maxlength="500" style="resize:none"></textarea></div>
+<div class="form-group"><label>رابط اختياري</label><input type="url" id="notif-url" class="form-control" placeholder="https://..."></div>
+<button class="admin-action-btn success" style="width:100%;justify-content:center" onclick="sendAdminNotification()"><i class="fas fa-paper-plane"></i> نشر داخل التطبيق</button>
 </div>
-<div class="admin-toolbar"><h3 style="font-size:.9rem">الأجهزة المسجلة</h3><span id="tokens-count" style="font-size:.75rem;color:var(--text-muted)">0</span></div>
-<div id="admin-tokens-list"></div>
-<div class="admin-toolbar" style="margin-top:20px"><h3 style="font-size:.9rem">سجل الإشعارات</h3></div>
+<div class="admin-toolbar" style="margin-top:20px"><h3 style="font-size:.9rem">سجل إشعارات التطبيق</h3></div>
 <div id="admin-notif-queue"></div>
 </div>
 
@@ -995,20 +993,16 @@ window.setTimeout(function(){
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getDatabase, ref, get, set, push, onValue, remove, update, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, EmailAuthProvider, PhoneAuthProvider, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-messaging.js";
+import { getDatabase, ref, get, set, push, onValue, remove, update, query, orderByChild, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, EmailAuthProvider, PhoneAuthProvider, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 
 const firebaseConfig = {apiKey:"AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98",authDomain:"air-and-sea-freight-bill.firebaseapp.com",databaseURL:"https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"air-and-sea-freight-bill",storageBucket:"air-and-sea-freight-bill.firebasestorage.app",messagingSenderId:"3581671525",appId:"1:3581671525:web:f173f79443c4020a0c6e8c",measurementId:"G-ES2E3BP3E8"};
 const PURCHASES_WHATSAPP = '218914114181'; // 0914114181 (قسم المشتريات)
-const VAPID_KEY = "BFmYKwG-ikRuQK2zuFzmAg3xx_HJ32zJq2d9AncRCBhpXtlQ3Z3DSt3DaEEbWX9118I3vNd6f90sh_nIBZtb-t8";
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
-let messaging = null;
-let notificationTokensCache = null;
-let notificationTokensLoadPromise = null;
+let appNotificationUnsubscribe = null;
 
 const PRODUCT_CACHE_KEY = 'sanad_public_products_v1';
 const RATE_CACHE_KEY = 'sanad_public_rates_v1';
@@ -1114,6 +1108,17 @@ return Promise.race([promise,new Promise((_, reject)=>setTimeout(()=>reject(new 
 function showLoginStep(step){document.querySelectorAll('.login-step').forEach(s=>s.classList.remove('active'));$('login-step-'+step).classList.add('active');$('login-error').classList.remove('show');if(step==='main'&&auth.currentUser?.isAnonymous){$('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden')}}
 function showLoginError(msg){const el=$('login-error');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),5000)}
 window.showLoginStep = showLoginStep;
+window.loginAsGuest = async function(){
+const button=$('guest-login-btn');
+try{
+if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري الدخول…'}
+await signInAnonymously(auth);
+showToast('تم الدخول كزائر. اربط حسابك لاحقاً لحفظه على جهاز آخر.','success');
+}catch(err){
+const msgs={'auth/operation-not-allowed':'الدخول كزائر غير مفعّل بعد في Firebase Authentication.','auth/network-request-failed':'تحقق من اتصال الإنترنت ثم أعد المحاولة.','auth/too-many-requests':'محاولات كثيرة؛ انتظر قليلاً ثم أعد المحاولة.'};
+showLoginError(msgs[err.code]||'تعذر الدخول كزائر: '+err.message);
+}finally{if(button){button.disabled=false;button.innerHTML='<i class="fas fa-user"></i> الدخول كزائر — بدون حساب'}}
+};
 window.openAccountLink = function(method){
 if(!auth.currentUser?.isAnonymous)return showToast('هذا الحساب مرتبط بالفعل.','info');
 $('app-container').classList.add('hidden');$('login-screen').classList.remove('hidden');
@@ -1206,6 +1211,7 @@ document.getElementById('phone-input')?.addEventListener('input', e => {e.target
 document.getElementById('sms-code-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)});
 
 onAuthStateChanged(auth, async (user) =>{window.__sanadAuthResolved = true;
+if(appNotificationUnsubscribe){appNotificationUnsubscribe();appNotificationUnsubscribe=null}
 if(!hasLegalConsent()){state.user=null;state.userData=null;state.isAdmin=false;$('login-screen')?.classList.add('hidden');$('app-container')?.classList.add('hidden');hideSplash();return}
 if(!user){
 state.user = null;state.userData = null;state.isAdmin = false;
@@ -1213,6 +1219,7 @@ cart = [];updateBadge();renderCart();
 $('login-screen').classList.remove('hidden');$('app-container').classList.add('hidden');hideSplash();return;
 }
 state.user = user;
+appNotificationUnsubscribe=attachAppNotificationListener();
 cart = loadCart(user.uid);updateBadge();renderCart();
 // افتح التطبيق فوراً؛ لا تجعل قراءة Firebase أو الإشعارات تحجب الواجهة.
 $('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden');
@@ -1221,7 +1228,7 @@ const productLoadPromise=withTimeout(loadFromFirebase(),7000,'تحميل الب�
 try{const uSnap = await withTimeout(get(ref(db, `users/${user.uid}`)),5000,'بيانات الحساب');if(!uSnap.exists()) await withTimeout(set(ref(db, `users/${user.uid}`), {displayName: user.displayName || null, email: user.email || null, createdAt: Date.now()}),5000,'حفظ الحساب');else{state.userData = uSnap.val();if(state.userData.wishlist) state.wishlist = state.userData.wishlist;updateProfileDisplay()}}catch(e){console.warn('[SANAD] user data:',e)}
 try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;updateAdminUI()}catch(e){state.isAdmin=false;updateAdminUI();console.warn('[SANAD] admin check:',e)}
 await productLoadPromise;attachRealtimeListeners();loadOrders();
-try{if(await withTimeout(isSupported(),3000,'فحص الإشعارات')){messaging=getMessaging(app);onMessage(messaging,(payload)=>{console.log('[FCM]',payload);showInAppNotification(payload)});if('Notification' in window&&Notification.permission==='granted')registerMessagingDevice().catch(e=>console.warn('[SANAD] FCM token refresh:',e))}}catch(e){console.warn('[SANAD] messaging unavailable:',e)}
+// إشعارات التطبيق تصل من Realtime Database؛ لا تعتمد على FCM أو خدمة خلفية مدفوعة.
 });
 
 function updateProfileDisplay(){
@@ -1778,42 +1785,46 @@ window.toggleDarkMode = function(){state.darkMode = !state.darkMode;document.bod
 window.openNotifications = function(){$('notif-panel').classList.add('show');$('notif-overlay').classList.add('show')};
 window.closeNotifications = function(){$('notif-panel').classList.remove('show');$('notif-overlay').classList.remove('show')};
 
-function showInAppNotification(payload){
-const title = payload.notification?.title || 'سند';
-const body = payload.notification?.body || '';
-const notif = document.createElement('div');
-notif.innerHTML = `<div style="display:flex;gap:12px;align-items:start"><div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#3B82F6,#60A5FA);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.1rem;flex-shrink:0"><i class="fas fa-bell"></i></div><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:.9rem;color:var(--text-main);margin-bottom:2px">${title}</div><div style="font-size:.8rem;color:var(--text-muted);line-height:1.4">${body}</div></div><i class="fas fa-times" style="color:var(--text-muted);cursor:pointer;padding:4px" onclick="this.closest('.fcm-notification').remove()"></i></div>`;
-notif.className = 'fcm-notification';
-notif.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-100px);width:calc(100% - 30px);max-width:440px;background:var(--card-bg);border-radius:16px;padding:14px;box-shadow:0 15px 40px rgba(0,0,0,.15);z-index:9999;transition:transform .4s cubic-bezier(.34,1.56,.64,1);border:1px solid var(--border)';
-document.body.appendChild(notif);
-requestAnimationFrame(() => {notif.style.transform = 'translateX(-50%) translateY(0)'});
-setTimeout(() => {notif.style.transform = 'translateX(-50%) translateY(-100px)';setTimeout(() => notif.remove(), 400)}, 5000);
-const list = $('notif-list');
-if(list){const item = document.createElement('div');item.className = 'notif-item';item.innerHTML = `<div class="notif-icon"><i class="fas fa-bell"></i></div><div class="notif-content"><h4>${title}</h4><p>${body}</p></div>`;list.prepend(item)}
+function safeNotificationUrl(raw){
+if(!raw)return '';
+try{const url=new URL(String(raw),location.href);return url.protocol==='https:'||url.protocol==='http:'?url.href:''}catch(_){return ''}
 }
-
-// ============ FCM ============
-async function registerMessagingDevice(){
-if(!state.user||!messaging||!('Notification' in window)||Notification.permission!=='granted')return false;
-const registration=await navigator.serviceWorker.register('./service-worker.js?v=10',{updateViaCache:'none'});
-const token=await getToken(messaging,{vapidKey:VAPID_KEY,serviceWorkerRegistration:registration});
-if(!token)throw new Error('تعذر الحصول على رمز الجهاز');
-const tokenKey=encodeURIComponent(token);
-await set(ref(db,`fcm-tokens/${tokenKey}`),{token,uid:state.user.uid,phone:state.userData?.phone||null,email:state.user.email||null,createdAt:Date.now(),platform:'web'});
-const status=$('fcm-status');if(status){status.textContent='مفعل ✓';status.style.color='var(--success)'}
-return true;
+function makeNotificationItem(title,body,createdAt,url=''){
+const item=document.createElement('div');item.className='notif-item';
+const icon=document.createElement('div');icon.className='notif-icon';icon.innerHTML='<i class="fas fa-bell"></i>';
+const content=document.createElement('div');content.className='notif-content';
+const heading=document.createElement('h4');heading.textContent=String(title||'سند');
+const text=document.createElement('p');text.textContent=String(body||'');
+content.append(heading,text);
+const safeUrl=safeNotificationUrl(url);
+if(safeUrl){const link=document.createElement('a');link.href=safeUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='فتح الرابط';link.style.cssText='display:inline-block;margin-top:7px;color:var(--accent);font-size:.75rem;font-weight:700';content.appendChild(link)}
+if(createdAt){const date=document.createElement('small');date.textContent=new Date(Number(createdAt)).toLocaleString('ar');date.style.cssText='display:block;margin-top:6px;color:var(--text-muted);font-size:.68rem';content.appendChild(date)}
+item.append(icon,content);return item;
 }
-window.initFCM = async function(){
-if(!messaging) return showToast('غير مدعوم','error');
-if(!state.user)return showToast('سجّل الدخول أولاً لتفعيل الإشعارات','error');
-try{
-showToast('جاري الطلب...','info');
-const permission = await Notification.requestPermission();
-if(permission !== 'granted') return showToast('تم رفض الإذن','error');
-await registerMessagingDevice();
-showToast('تم تفعيل الإشعارات ✓','success');
-}catch(err){console.error(err);showToast('فشل: ' + err.message, 'error')}
-};
+function showInAppNotification(payload,addToList=true){
+const title=payload.notification?.title||payload.title||'سند';
+const body=payload.notification?.body||payload.body||'';
+const notif=document.createElement('div');notif.className='fcm-notification';
+notif.style.cssText='position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-100px);width:calc(100% - 30px);max-width:440px;background:var(--card-bg);border-radius:16px;padding:14px;box-shadow:0 15px 40px rgba(0,0,0,.15);z-index:9999;transition:transform .4s cubic-bezier(.34,1.56,.64,1);border:1px solid var(--border)';
+const item=makeNotificationItem(title,body,payload.createdAt,payload.url);item.style.margin='0';
+const close=document.createElement('button');close.type='button';close.setAttribute('aria-label','إغلاق');close.textContent='×';close.style.cssText='position:absolute;top:7px;left:9px;border:0;background:transparent;color:var(--text-muted);font-size:1.2rem;cursor:pointer';close.onclick=()=>notif.remove();
+notif.append(item,close);document.body.appendChild(notif);
+requestAnimationFrame(()=>{notif.style.transform='translateX(-50%) translateY(0)'});
+setTimeout(()=>{if(!notif.isConnected)return;notif.style.transform='translateX(-50%) translateY(-100px)';setTimeout(()=>notif.remove(),400)},5000);
+const list=$('notif-list');if(addToList&&list){list.querySelector('.empty-state')?.remove();list.prepend(makeNotificationItem(title,body,payload.createdAt,payload.url))}
+}
+function attachAppNotificationListener(){
+const list=$('notif-list');
+const noticesQuery=query(ref(db,'app-notifications'),orderByChild('createdAt'),limitToLast(50));
+let initial=true;let knownIds=new Set();
+return onValue(noticesQuery,snap=>{
+const records=snap.exists()?Object.entries(snap.val()).sort((a,b)=>(b[1]?.createdAt||0)-(a[1]?.createdAt||0)):[];
+if(list){list.replaceChildren();if(!records.length){const empty=document.createElement('div');empty.className='empty-state';empty.textContent='لا توجد إشعارات حالياً';list.appendChild(empty)}else records.forEach(([,notice])=>list.appendChild(makeNotificationItem(notice.title,notice.body,notice.createdAt,notice.url)))}
+const uid=state.user?.uid;
+if(!initial&&uid){for(const [id,notice] of records){if(!knownIds.has(id)&&(!Array.isArray(notice.targetUids)||notice.targetUids.includes(uid)))showInAppNotification(notice,false)}}
+knownIds=new Set(records.map(([id])=>id));initial=false;
+},err=>console.warn('[SANAD] app notifications:',err));
+}
 
 // ============ CAROUSEL / FLASH / BANNERS ============
 window.updateCarouselDots = function(){const c = $('featured-carousel');if(!c || !c.children[0]) return;const i = Math.round(Math.abs(c.scrollLeft) / (c.children[0].offsetWidth + 12));document.querySelectorAll('.carousel-dot').forEach((d, j) => d.classList.toggle('active', j === i))};
@@ -2136,94 +2147,44 @@ catch(err){showToast('فشل حفظ سعر الصرف: ' + (err?.message || 'ت�
 
 // ============ ADMIN NOTIFICATIONS ============
 async function loadAdminNotifications(){
-loadAdminTokens();
-const container = $('admin-notif-queue');
-if(!container) return;
+const container=$('admin-notif-queue');if(!container)return;
 try{
-const snap = await get(ref(db, 'notification-queue'));
-if(!snap.exists()){container.innerHTML = '<div class="empty-state" style="padding:30px"><i class="fas fa-bell-slash"></i><h3 style="font-size:.9rem">لا توجد إشعارات</h3></div>';return}
-const entries = Object.entries(snap.val()).sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
-container.innerHTML = '';
-entries.slice(0, 20).forEach(([id, n]) => {
-const el = document.createElement('div');
-el.className = 'admin-item';
-el.style.flexDirection = 'column';
-el.style.alignItems = 'stretch';
-const statusColor = n.status === 'sent' ? '#16A34A' : n.status === 'failed' ? '#EF4444' : '#F59E0B';
-const statusText = n.status === 'sent' ? '✓ أُرسل' : n.status === 'failed' ? '✗ فشل' : '⏳ قيد الإرسال';
-el.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:6px"><strong style="font-size:.9rem">${n.title}</strong><span style="font-size:.7rem;font-weight:800;color:${statusColor}">${statusText}</span></div><p style="font-size:.8rem;color:var(--text-muted);margin-bottom:6px">${n.body}</p><div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-muted)"><span><i class="fas fa-users"></i> ${n.count || n.targetTokens?.length || 0}</span><span>${new Date(n.createdAt).toLocaleString('ar')}</span></div>`;
-container.appendChild(el);
+const snap=await get(query(ref(db,'app-notifications'),orderByChild('createdAt'),limitToLast(50)));
+if(!snap.exists()){container.innerHTML='<div class="empty-state" style="padding:30px"><i class="fas fa-bell-slash"></i><h3 style="font-size:.9rem">لا توجد إشعارات منشورة</h3></div>';return}
+const entries=Object.entries(snap.val()).sort((a,b)=>(b[1]?.createdAt||0)-(a[1]?.createdAt||0)).slice(0,20);
+container.replaceChildren();
+entries.forEach(([,n])=>{
+const el=document.createElement('div');el.className='admin-item';el.style.flexDirection='column';el.style.alignItems='stretch';
+const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;margin-bottom:6px';
+const title=document.createElement('strong');title.style.fontSize='.9rem';title.textContent=String(n.title||'إشعار');
+const status=document.createElement('span');status.style.cssText='font-size:.7rem;font-weight:800;color:#16A34A';status.textContent='✓ منشور داخل التطبيق';
+top.append(title,status);
+const body=document.createElement('p');body.style.cssText='font-size:.8rem;color:var(--text-muted);margin-bottom:6px';body.textContent=String(n.body||'');
+const meta=document.createElement('div');meta.style.cssText='display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-muted)';
+const audience=document.createElement('span');audience.innerHTML='<i class="fas fa-users"></i> كل مستخدمي التطبيق';
+const date=document.createElement('span');date.textContent=n.createdAt?new Date(n.createdAt).toLocaleString('ar'):'';
+meta.append(audience,date);el.append(top,body,meta);container.appendChild(el);
 });
-}catch(err){console.error(err)}
+}catch(err){console.error('[SANAD] load app notifications:',err);container.innerHTML='<div class="empty-state" style="padding:24px">تعذر قراءة سجل الإشعارات؛ تحقق من قواعد Firebase.</div>'}
 }
 
-async function loadAdminTokens(){
-const c = $('admin-tokens-list');
-const countEl = $('tokens-count');
-if(!c) return;
- c.innerHTML='<div class="empty-state" style="padding:24px"><i class="fas fa-circle-notch fa-spin"></i><h3 style="font-size:.9rem">جاري تحميل الأجهزة…</h3></div>';
-try{
-const entries=await getAdminTokenEntries(true);
-if(entries.length===0){c.innerHTML='<div class="empty-state" style="padding:30px"><i class="fas fa-mobile-alt"></i><h3 style="font-size:.9rem">لا توجد أجهزة مسجّلة للإشعارات</h3><p style="font-size:.78rem;line-height:1.6">وجود حسابات مستخدمين لا يعني تفعيل الإشعارات. يجب أن يفعّل كل مستخدم الإشعارات من «حسابي» ويوافق على الإذن.</p></div>';if(countEl)countEl.textContent='0';return}
-if(countEl) countEl.textContent = entries.length + ' جهاز';
-c.innerHTML = '';
-entries.forEach(({tokenKey,data}) => {
-const el = document.createElement('div');
-el.className = 'admin-item';
-el.innerHTML = `<div style="width:45px;height:45px;border-radius:10px;background:#EFF6FF;color:#2563EB;display:flex;align-items:center;justify-content:center"><i class="fas fa-mobile-alt"></i></div><div class="admin-item-info"><h4>${data.phone || data.email || 'زائر'}</h4><p>${String(data.platform || 'web')} • ${String(data.token || tokenKey).substring(0, 30)}...</p></div><button type="button" class="admin-icon-btn delete"><i class="fas fa-trash"></i></button>`;
-el.querySelector('.delete')?.addEventListener('click',()=>deleteToken(tokenKey));
-c.appendChild(el);
-});
-}catch(err){console.error(err);c.innerHTML='<div class="empty-state" style="padding:24px"><i class="fas fa-exclamation-triangle"></i><h3 style="font-size:.9rem">تعذّر قراءة الأجهزة</h3><p style="font-size:.78rem">تحقق من صلاحيات قواعد Firebase واتصال الشبكة.</p></div>'}
-}
-
-async function getAdminTokenEntries(forceRefresh=false){
-if(!forceRefresh&&notificationTokensCache!==null)return notificationTokensCache;
-if(notificationTokensLoadPromise)return notificationTokensLoadPromise;
-notificationTokensLoadPromise=(async()=>{const snap=await get(ref(db,'fcm-tokens'));notificationTokensCache=snap.exists()?Object.entries(snap.val()).map(([tokenKey,data])=>({tokenKey,data})):[];return notificationTokensCache})();
-try{return await notificationTokensLoadPromise}finally{notificationTokensLoadPromise=null}
-}
-
-window.deleteToken = async function(token){
+window.sendAdminNotification=async function(){
 if(!requireAdmin())return;
-if(!confirm('حذف الجهاز؟')) return;
-try{await remove(ref(db, `fcm-tokens/${token}`));notificationTokensCache=null;showToast('تم الحذف','success');loadAdminTokens()}
-catch(err){showToast('فشل','error')}
-};
-
-window.sendAdminNotification = async function(){
-if(!requireAdmin())return;
-const title = $('notif-title').value.trim();
-const body = $('notif-body').value.trim();
-const url = $('notif-url').value.trim();
-const audience = $('notif-audience').value;
-const customPhones = $('notif-phones-input').value.split(',').map(s => s.trim()).filter(Boolean);
-if(!title || !body) return showToast('املأ العنوان والنص','error');
-const button=document.querySelector('#admin-panel-notifications .admin-action-btn.success');
-const originalButtonHtml=button?.innerHTML;
-if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري تجهيز الإشعار…'}
-showToast('جاري تجهيز الإشعار وإضافته للطابور…','info');
+const title=$('notif-title').value.trim(),body=$('notif-body').value.trim(),url=$('notif-url').value.trim();
+if(!title||!body)return showToast('اكتب عنوان الإشعار ونصه','error');
+if(title.length>60||body.length>500)return showToast('العنوان حتى 60 حرفاً والنص حتى 500 حرف','error');
+if(url&&!safeNotificationUrl(url))return showToast('الرابط يجب أن يبدأ بـ https:// أو http://','error');
+const button=document.querySelector('#admin-panel-notifications .admin-action-btn.success'),original=button?.innerHTML;
+if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري النشر…'}
 try{
-const entries=(await getAdminTokenEntries(false)).filter(({data})=>data?.token&&data?.uid);
-if(entries.length===0){showToast('لا توجد أجهزة مسجّلة. على المستخدمين تفعيل الإشعارات من «حسابي» أولاً.','error');return}
-let matchingEntries=entries;
-if(audience === 'custom'){
-const normalizedPhones=new Set(customPhones.map(phone=>phone.replace(/[^\d+]/g,'')));
-matchingEntries=entries.filter(({data})=>data.phone&&normalizedPhones.has(String(data.phone).replace(/[^\d+]/g,'')));
-if(matchingEntries.length===0){showToast('لا توجد أجهزة مسجّلة تطابق أرقام الهواتف المحددة','error');return}
-}
-const targetTokens=matchingEntries.map(({tokenKey})=>tokenKey);
-const newRef = push(ref(db, 'notification-queue'));
-await set(newRef, {title, body, url: url || location.origin, targetTokens, audience, count: targetTokens.length, status: 'pending', createdAt: Date.now(), sentBy: state.user.uid});
-showToast(`أُضيف الإشعار إلى طابور الإرسال (${targetTokens.length} جهاز) ✓`, 'success');
-$('notif-title').value = '';
-$('notif-body').value = '';
+const newRef=push(ref(db,'app-notifications'));
+await set(newRef,{title,body,url:url||'',audience:'all',status:'published',createdAt:Date.now(),sentBy:state.user.uid});
+showToast('نُشر الإشعار داخل التطبيق. سيظهر للمستخدمين عند اتصالهم بالتطبيق.','success');
+$('notif-title').value='';$('notif-body').value='';$('notif-url').value='';
 loadAdminNotifications();
-}catch(err){console.error('[SANAD] queue notification:',err);showToast('تعذر إضافة الإشعار: ' + (err?.message||'تحقق من صلاحيات الإدارة والاتصال'),'error')}
-finally{if(button){button.disabled=false;button.innerHTML=originalButtonHtml}}
+}catch(err){console.error('[SANAD] publish app notification:',err);showToast('تعذر نشر الإشعار: '+(err?.message||'تحقق من قواعد Firebase والاتصال'),'error')}
+finally{if(button){button.disabled=false;button.innerHTML=original}}
 };
-
-document.getElementById('notif-audience')?.addEventListener('change', (e) => {$('notif-custom-phones').style.display = e.target.value === 'custom' ? 'block' : 'none'});
 
 // ============ INIT ============
 function renderAll(){
