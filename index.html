@@ -98,6 +98,9 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .featured-slide p{font-size:.8rem;opacity:.85}
 .featured-slide .slide-btn{align-self:flex-start;background:#fff;color:var(--primary);padding:7px 16px;border-radius:20px;font-size:.75rem;font-weight:700;margin-top:10px;cursor:pointer}
 .featured-slide .fs-icon{position:absolute;left:-10px;bottom:-10px;font-size:5rem;opacity:.15}
+.featured-slide-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}
+.featured-slide-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(20,5,10,.78),rgba(200,16,46,.46));z-index:1}
+.featured-slide-content{position:relative;z-index:2}
 .carousel-dots{display:flex;justify-content:center;gap:6px;margin-bottom:20px}
 .carousel-dot{width:6px;height:6px;border-radius:6px;background:var(--border)}
 .carousel-dot.active{width:20px;background:var(--accent)}
@@ -544,6 +547,14 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <a onclick="showScreen('screen-account')">التفاصيل</a>
 </div>
 
+<div class="shipping-box home-shipping-box">
+<h4 style="font-size:.95rem;margin-bottom:10px;font-weight:800"><i class="fas fa-shipping-fast" style="color:var(--accent)"></i> حاسبة الشحن</h4>
+<p style="font-size:.75rem;color:var(--text-muted);margin-bottom:10px">احسب تكلفة الشحن من الرئيسية قبل إتمام الطلب.</p>
+<div class="shipping-row"><select id="shipping-method" onchange="toggleShippingInputs()"><option value="air">جوي</option><option value="sea">بحري</option></select><select id="shipping-category" onchange="calculateFinalTotal()"></select></div>
+<div class="shipping-row"><input type="number" id="shipping-weight" placeholder="الكمية التقديرية" value="1" min="0.1" step="0.1" oninput="calculateFinalTotal()"></div>
+<div id="home-shipping-estimate" style="font-size:.8rem;color:var(--accent);font-weight:800;text-align:center;padding-top:4px"></div>
+</div>
+
 <div class="section-title"><h3>التصنيفات</h3></div>
 <div class="categories-scroll">
 <div class="category-item" onclick="filterByCategory('أزياء')"><div class="cat-icon"><i class="fas fa-tshirt"></i></div><span>أزياء</span></div>
@@ -630,11 +641,7 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 </div>
 <div id="cart-summary-section" style="display:none">
 <div class="cart-summary">
-<div class="shipping-box">
-<h4 style="font-size:.9rem;margin-bottom:10px;font-weight:800"><i class="fas fa-shipping-fast" style="color:var(--accent)"></i> حاسبة الشحن</h4>
-<div class="shipping-row"><select id="shipping-method" onchange="toggleShippingInputs()"><option value="air">جوي (كجم)</option><option value="sea">بحري (CBM)</option></select><select id="shipping-category" onchange="calculateFinalTotal()"></select></div>
-<div class="shipping-row"><input type="number" id="shipping-weight" placeholder="الوزن" value="1" min="0.1" step="0.1" oninput="calculateFinalTotal()"></div>
-</div>
+<div style="background:var(--bg-alt);border:1px solid var(--border);padding:10px;border-radius:var(--radius-sm);margin-bottom:15px;font-size:.78rem;color:var(--text-muted);text-align:center"><i class="fas fa-info-circle" style="color:var(--accent)"></i> حاسبة الشحن موجودة في الصفحة الرئيسية ويمكن تعديلها في أي وقت.</div>
 <div class="summary-row"><span>المجموع الفرعي</span><span id="summary-subtotal">0.00 د.ل</span></div>
 <div class="summary-row discount" id="discount-row" style="display:none"><span>الخصم</span><span id="summary-discount">0.00 د.ل</span></div>
 <div class="summary-row total"><span>الإجمالي</span><span id="summary-total">0.00 د.ل</span></div>
@@ -661,11 +668,6 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <div class="admin-badge hidden" id="admin-badge"><i class="fas fa-shield-alt"></i> مدير</div>
 </div>
 </div>
-<div class="exchange-rate-card" aria-live="polite">
-<h4><i class="fas fa-exchange-alt"></i> أسعار التحويل الحالية</h4>
-<p style="font-size:.75rem;color:var(--text-muted);line-height:1.6">للعرض فقط؛ تعديل الأسعار متاح للمسؤول من لوحة الإدارة.</p>
-<div class="exchange-rate-values"><div class="exchange-rate-value">الدولار مقابل الدينار الليبي<strong>1 USD = <span id="account-rate-lyd">12</span> د.ل</strong></div><div class="exchange-rate-value">الدولار مقابل اليوان الصيني<strong>1 USD = <span id="account-rate-cny">6</span> CNY</strong></div></div>
-</div>
 <div class="menu-list hidden" id="legacy-account-link-list">
 <div class="menu-item" onclick="openAccountLink('phone')"><div class="menu-icon"><i class="fas fa-mobile-alt"></i></div><div class="menu-text">ربط حسابي برقم الهاتف</div><i class="fas fa-chevron-left menu-arrow"></i></div>
 <div class="menu-item" onclick="openAccountLink('email')"><div class="menu-icon"><i class="fas fa-envelope"></i></div><div class="menu-text">ربط حسابي ببريد وكلمة مرور</div><i class="fas fa-chevron-left menu-arrow"></i></div>
@@ -687,14 +689,14 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <div class="company-info-card" style="text-align:right;box-shadow:none;margin:0 0 12px">
 <h4><i class="fas fa-plane"></i> الشحن الجوي</h4>
 <p style="font-size:.78rem;color:var(--text-muted);line-height:1.7">المدة: 7–15 يومًا من تاريخ الإقلاع • رحلات جوية أسبوعية منتظمة</p>
-<div class="shipping-price-list"><div><b>عادية</b><span>10.5$ / كجم</span></div><div><b>كوبي</b><span>11.5$ / كجم</span></div><div><b>إلكترونيات</b><span>12.5$ / كجم</span></div><div><b>هواتف محمولة</b><span>12$ / كجم</span></div><div><b>مستحضرات تجميل</b><span>11.5$ / كجم</span></div><div><b>بضائع طبية</b><span>13.5$ / كجم</span></div></div>
-<p style="font-size:.75rem;color:var(--accent);font-weight:800;margin-top:8px">أسعار خاصة للأوزان التي تتجاوز 500 كجم</p>
+<div class="shipping-price-list"><div><b>عادية</b><span>10.5$</span></div><div><b>كوبي</b><span>11.5$</span></div><div><b>إلكترونيات</b><span>12.5$</span></div><div><b>هواتف محمولة</b><span>12$</span></div><div><b>مستحضرات تجميل</b><span>11.5$</span></div><div><b>بضائع طبية</b><span>13.5$</span></div></div>
+<p style="font-size:.75rem;color:var(--accent);font-weight:800;margin-top:8px">تتوفر عروض خاصة للطلبات الكبيرة</p>
 </div>
 <div class="company-info-card" style="text-align:right;box-shadow:none;margin:0 0 12px">
 <h4><i class="fas fa-ship"></i> الشحن البحري — COSCO</h4>
 <p style="font-size:.78rem;color:var(--text-muted);line-height:1.7">المدة: 45–55 يومًا من تاريخ الإبحار</p>
-<div class="shipping-price-list"><div><b>عادية</b><span>220$ / CBM</span></div><div><b>كوبي</b><span>225$ / CBM</span></div><div><b>مستحضرات تجميل</b><span>225$ / CBM</span></div><div><b>بضائع ثقيلة</b><span>230$ / CBM</span></div></div>
-<p style="font-size:.75rem;color:var(--accent);font-weight:800;margin-top:8px">عرض خاص للشحنات التي تتجاوز 10 CBM</p>
+<div class="shipping-price-list"><div><b>عادية</b><span>220$</span></div><div><b>كوبي</b><span>225$</span></div><div><b>مستحضرات تجميل</b><span>225$</span></div><div><b>بضائع ثقيلة</b><span>230$</span></div></div>
+<p style="font-size:.75rem;color:var(--accent);font-weight:800;margin-top:8px">عرض خاص للطلبات الكبيرة</p>
 </div>
 <div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> بيانات الدفع بالحوالة</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اختر صورة الوصل عند إتمام الطلب وأرسلها في WhatsApp للتأكيد.</span></div>
 <div style="background:var(--bg-alt);padding:15px;border-radius:var(--radius-sm);margin-bottom:12px;text-align:right;border:1px solid var(--border)">
@@ -836,8 +838,10 @@ body.dark-mode{--primary:#711225;--secondary:#8C1A30;--accent:#FF7787;--accent-l
 <div class="modal-overlay" id="banner-form-modal">
 <div class="modal-content">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h3 style="font-weight:800">إضافة بانر</h3><i class="fas fa-times" style="cursor:pointer;font-size:1.2rem;color:var(--text-muted)" onclick="closeBannerForm()"></i></div>
+<input type="hidden" id="banner-form-id">
 <div class="form-group"><label>العنوان *</label><input type="text" id="banner-form-title" class="form-control"></div>
 <div class="form-group"><label>الوصف *</label><input type="text" id="banner-form-desc" class="form-control"></div>
+<div class="form-group"><label>رابط فيديو الخلفية (اختياري)</label><input type="url" id="banner-form-video" class="form-control" placeholder="https://example.com/banner.mp4"><small style="display:block;color:var(--text-muted);font-size:.72rem;margin-top:5px">استخدم رابط MP4 أو WebM مباشر؛ اتركه فارغاً لاستخدام الخلفية العادية.</small></div>
 <div class="form-group"><label>الأيقونة</label><input type="text" id="banner-form-icon" class="form-control" value="fa-plane"></div>
 <div class="form-group"><label>اللون 1</label><input type="color" id="banner-form-color1" class="form-control" value="#971326" style="padding:5px;height:45px"></div>
 <div class="form-group"><label>اللون 2</label><input type="color" id="banner-form-color2" class="form-control" value="#C8102E" style="padding:5px;height:45px"></div>
@@ -975,9 +979,9 @@ const DEMO_PRODUCTS = [
 {id:6,name:"نظارة شمسية بولارايزد",priceCNY:45,image:"https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80",store:"taobao",badge:"",category:"أزياء",rating:4.9,reviews:312,viewers:35,stock:5,images:["https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80"],url:null}
 ];
 const DEMO_BANNERS = {
-1:{id:1,title:"شحن جوي سريع ✈️",desc:"7-15 يوم بأسعار تبدأ من 10.5$/كجم",icon:"fa-plane",color1:"#971326",color2:"#C8102E",btn:"اكتشف",action:"showToast('قريباً','info')",order:1},
-2:{id:2,title:"شحن بحري COSCO 🚢",desc:"220$/CBM، 45-55 يوم",icon:"fa-ship",color1:"#A80E19",color2:"#D51B29",btn:"اكتشف",action:"showToast('قريباً','info')",order:2},
-3:{id:3,title:"عروض حصرية 🎉",desc:"للأوزان فوق 500 كجم",icon:"fa-tags",color1:"#C8102E",color2:"#E74759",btn:"تواصل",action:"showScreen('screen-account')",order:3}
+1:{id:1,title:"شحن جوي سريع ✈️",desc:"7-15 يوم بخيارات واضحة إلى ليبيا",icon:"fa-plane",color1:"#971326",color2:"#C8102E",btn:"اكتشف",action:"showToast('قريباً','info')",order:1},
+2:{id:2,title:"شحن بحري COSCO 🚢",desc:"أسعار تنافسية، 45-55 يوم",icon:"fa-ship",color1:"#A80E19",color2:"#D51B29",btn:"اكتشف",action:"showToast('قريباً','info')",order:2},
+3:{id:3,title:"عروض حصرية 🎉",desc:"تواصل معنا لمعرفة أحدث العروض",icon:"fa-tags",color1:"#C8102E",color2:"#E74759",btn:"تواصل",action:"showScreen('screen-account')",order:3}
 };
 const shippingRates = {air:{general:10.5,copy:11.5,electronics:12.5,phones:12,cosmetics:11.5,medical:13.5},sea:{general:220,copy:225,cosmetics:225,heavy:230}};
 
@@ -1399,7 +1403,6 @@ calculateFinalTotal();
 
 window.calculateFinalTotal = function(){
 const subCNY = cart.reduce((s, i) => s + i.priceCNY * i.qty, 0);
-if(subCNY === 0) return;
 const commRate = getCommissionRate(subCNY);
 const commCNY = subCNY * commRate;
 let totalWithComm = subCNY + commCNY;
@@ -1410,6 +1413,9 @@ const w = $('shipping-weight');
 let shipCNY = 0;
 if(m && cat && w){const rate = shippingRates[m.value]?.[cat.value] || 0;shipCNY = rate * (parseFloat(w.value) || 0) * state.rateCNY}
 const finalCNY = totalWithComm - discountCNY + shipCNY;
+const estimate = $('home-shipping-estimate');
+if(estimate) estimate.textContent = `التقدير: ${formatCurrency(shipCNY).lyd} للشحن`;
+if(subCNY === 0) return;
 $('summary-subtotal').textContent = formatCurrency(subCNY).lyd;
 if(discountCNY > 0){$('discount-row').style.display = 'flex';$('summary-discount').textContent = '-' + formatCurrency(discountCNY).lyd}else $('discount-row').style.display = 'none';
 $('summary-total').textContent = formatCurrency(finalCNY).lyd;
@@ -1555,7 +1561,6 @@ if(imageUrl) details.push(`الصورة: ${imageUrl}`);
 return details.join('\n');
 }).join('\n\n');
 const shippingMethod=order.shippingMethod==='air'?'جوي':'بحري';
-const shippingUnit=order.shippingMethod==='air'?'كجم':'CBM';
 const total=order.total||{};
 return [
 '*طلب جديد من سند — بانتظار تأكيد الإدارة*',
@@ -1568,7 +1573,7 @@ customer.notes?`ملاحظات العميل: ${customer.notes}`:'',
 '',
 '*تفاصيل المنتجات*',items||'لا توجد منتجات',
 '',
-`طريقة الشحن: ${shippingMethod} — ${order.shippingCategory||'—'} — ${Number(order.shippingWeight)||0} ${shippingUnit}`,
+`طريقة الشحن: ${shippingMethod} — ${order.shippingCategory||'—'}`,
 `المجموع: ${order.subtotal?.cny||'—'} (${order.subtotal?.lyd||'—'})`,
 `الخصم: ${order.discount?.cny||'—'} (${order.discount?.lyd||'—'})`,
 `الشحن: ${order.shipping?.cny||'—'} (${order.shipping?.lyd||'—'})`,
@@ -1680,7 +1685,8 @@ banners.forEach((b, i) => {
 const slide = document.createElement('div');
 slide.className = 'featured-slide';
 slide.style.background = `linear-gradient(135deg, ${b.color1}, ${b.color2})`;
-slide.innerHTML = `<div><h2>${b.title}</h2><p>${b.desc}</p></div><div class="slide-btn" onclick="event.stopPropagation(); ${b.action}">${b.btn || 'اكتشف'}</div><i class="fas ${b.icon || 'fa-plane'} fs-icon"></i>`;
+const video = b.videoUrl ? `<video class="featured-slide-video" autoplay muted loop playsinline preload="metadata"><source src="${b.videoUrl}" type="video/mp4"></video><div class="featured-slide-overlay"></div>` : '';
+slide.innerHTML = `${video}<div class="featured-slide-content"><h2>${b.title}</h2><p>${b.desc}</p><div class="slide-btn" onclick="event.stopPropagation(); ${b.action || ''}">${b.btn || 'اكتشف'}</div></div><i class="fas ${b.icon || 'fa-plane'} fs-icon"></i>`;
 carousel.appendChild(slide);
 const dot = document.createElement('div');
 dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
@@ -1765,6 +1771,8 @@ try{const res = await get(ref(db, 'orders'));orders = res.exists() ? Object.entr
 catch(e){orders = []}
 }
 if(orders.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><h3>لا توجد طلبات</h3></div>';return}
+orders = orders.filter(o => !['delivered','cancelled'].includes(o.status));
+if(orders.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle" style="color:var(--success)"></i><h3>لا توجد طلبات معلّقة</h3><p>كل الطلبات تمت معالجتها بنجاح.</p></div>';return}
 c.innerHTML = '';
 orders.forEach(o => {
 const status = o.status || 'processing';
@@ -1883,19 +1891,21 @@ if(banners.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas f
 banners.forEach(([id, b]) => {
 const el = document.createElement('div');
 el.className = 'admin-item';
-el.innerHTML = `<div style="width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,${b.color1},${b.color2});color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem"><i class="fas ${b.icon}"></i></div><div class="admin-item-info"><h4>${b.title}</h4><p>${b.desc}</p></div><div class="admin-item-actions"><button class="admin-icon-btn edit" onclick="openBannerForm(${id})"><i class="fas fa-edit"></i></button><button class="admin-icon-btn delete" onclick="deleteBanner(${id})"><i class="fas fa-trash"></i></button></div>`;
+ el.innerHTML = `<div style="width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,${b.color1},${b.color2});color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem"><i class="fas ${b.videoUrl ? 'fa-video' : (b.icon || 'fa-image')}"></i></div><div class="admin-item-info"><h4>${b.title}</h4><p>${b.desc}${b.videoUrl ? ' • فيديو خلفية' : ''}</p></div><div class="admin-item-actions"><button class="admin-icon-btn edit" onclick="openBannerForm(${id})"><i class="fas fa-edit"></i></button><button class="admin-icon-btn delete" onclick="deleteBanner(${id})"><i class="fas fa-trash"></i></button></div>`;
 c.appendChild(el);
 });
 }
 
 window.openBannerForm = function(id = null){
 if(!requireAdmin())return;
+$('banner-form-id').value = id || '';
 $('banner-form-modal').classList.add('active');
 if(id){
 const b = state.banners[id];
 if(b){
 $('banner-form-title').value = b.title;
 $('banner-form-desc').value = b.desc;
+$('banner-form-video').value = b.videoUrl || '';
 $('banner-form-icon').value = b.icon;
 $('banner-form-color1').value = b.color1;
 $('banner-form-color2').value = b.color2;
@@ -1906,6 +1916,7 @@ $('banner-form-order').value = b.order;
 } else {
 $('banner-form-title').value = '';
 $('banner-form-desc').value = '';
+$('banner-form-video').value = '';
 $('banner-form-icon').value = 'fa-plane';
 $('banner-form-color1').value = '#971326';
 $('banner-form-color2').value = '#C8102E';
@@ -1918,8 +1929,8 @@ window.closeBannerForm = function(){$('banner-form-modal').classList.remove('act
 
 window.saveBanner = async function(){
 if(!requireAdmin())return;
-const id = Date.now();
-const data = {id,title: $('banner-form-title').value.trim(),desc: $('banner-form-desc').value.trim(),icon: $('banner-form-icon').value.trim() || 'fa-plane',color1: $('banner-form-color1').value,color2: $('banner-form-color2').value,btn: $('banner-form-btn').value.trim() || 'اكتشف',action: $('banner-form-action').value.trim(),order: parseInt($('banner-form-order').value) || 1};
+const id = $('banner-form-id').value || Date.now();
+const data = {id,title: $('banner-form-title').value.trim(),desc: $('banner-form-desc').value.trim(),videoUrl: $('banner-form-video').value.trim() || '',icon: $('banner-form-icon').value.trim() || 'fa-plane',color1: $('banner-form-color1').value,color2: $('banner-form-color2').value,btn: $('banner-form-btn').value.trim() || 'اكتشف',action: $('banner-form-action').value.trim(),order: parseInt($('banner-form-order').value) || 1};
 if(!data.title || !data.desc) return showToast('املأ الحقول','error');
 try{await set(ref(db, `banners/${id}`), data);showToast('تم الحفظ ✓','success');closeBannerForm();loadAdminData()}
 catch(err){showToast('فشل','error')}
