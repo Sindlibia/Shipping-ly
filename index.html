@@ -644,14 +644,12 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="shipping-row"><select id="home-shipping-method" onchange="toggleShippingInputs()"><option value="air">جوي</option><option value="sea">بحري</option></select><select id="home-shipping-category" onchange="calculateShippingEstimate()"></select></div>
 <div class="shipping-row"><input type="number" id="home-shipping-amount" aria-label="الوزن أو الكمية التقديرية" placeholder="الوزن/الكمية" value="1" min="0.1" step="0.1" oninput="calculateShippingEstimate()"></div>
 <div id="home-shipping-estimate" class="home-calculator-result"></div>
-<div class="home-calculator-rates">1 USD = <span id="home-rate-lyd">12</span> د.ل • <span id="home-rate-cny">6</span> يوان</div>
 </div>
 <div class="shipping-box home-remittance-box">
 <h4><i class="fas fa-money-bill-transfer" style="color:var(--accent)"></i> حاسبة الحوالة</h4>
 <p class="home-calculator-note">حوّل مبلغك من الدينار إلى الدولار واليوان حسب أسعار الإدارة، قبل رسوم التحويل.</p>
 <div class="shipping-row"><input type="number" id="home-remittance-amount" aria-label="مبلغ الحوالة بالدينار الليبي" placeholder="المبلغ بالدينار" value="100" min="0" step="0.01" oninput="calculateRemittanceEstimate()"></div>
 <div id="home-remittance-estimate" class="home-calculator-result"></div>
-<div class="home-calculator-rates">تعتمد على سعري الدولار واليوان المحدّثين من لوحة الإدارة</div>
 </div>
 </div>
 
