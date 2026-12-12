@@ -205,10 +205,6 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .shipping-box{background:var(--bg-alt);border:1px solid var(--border);padding:15px;border-radius:var(--radius-sm);margin-bottom:15px}
 .shipping-row{display:flex;gap:10px;margin-bottom:10px}
 .shipping-row select,.shipping-row input{flex:1;padding:10px;border:1px solid var(--border);border-radius:var(--radius-xs);font-size:.85rem;outline:none;background:var(--card-bg);color:var(--text-main);font-family:inherit;font-weight:600}
-.coupon-box{display:flex;gap:8px;margin-bottom:15px}
-.coupon-box input{flex:1;padding:12px;border:1px dashed var(--accent);border-radius:var(--radius-sm);font-size:.85rem;outline:none;background:var(--card-bg);color:var(--text-main);font-family:inherit;font-weight:700;text-align:center;letter-spacing:1px}
-.coupon-box button{padding:0 20px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius-sm);font-weight:800;cursor:pointer;font-family:inherit}
-.coupon-applied{background:#F0FDF4;color:var(--success);padding:10px;border-radius:var(--radius-sm);font-size:.8rem;font-weight:700;display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
 .empty-state{text-align:center;padding:50px 20px}
 .empty-state i{font-size:4rem;color:var(--border);margin-bottom:15px}
 .empty-state h3{color:var(--text-muted);margin-bottom:10px;font-size:1.1rem}
@@ -350,6 +346,8 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .receipt-preview img{width:46px;height:46px;border-radius:8px;object-fit:cover}
 .file-input{width:100%;padding:10px;border:1px dashed var(--accent);border-radius:10px;background:var(--accent-light);color:var(--text-main);font-family:inherit;font-size:.78rem}
 .admin-action-btn:disabled,.admin-icon-btn:disabled,.btn-primary:disabled{opacity:.55;cursor:wait;transform:none!important}
+.admin-overview{background:linear-gradient(135deg,#090909,#3A080D);color:#fff;border-radius:20px;padding:20px;margin-bottom:20px;box-shadow:0 14px 30px rgba(200,16,30,.18)}
+.admin-overview h3{font-size:1.15rem;font-weight:900;margin-bottom:6px}.admin-overview p{font-size:.78rem;color:#F5D5D8;line-height:1.7}.admin-rate-card{background:var(--card-bg);border:2px solid var(--accent);border-radius:16px;padding:16px;margin-bottom:18px;box-shadow:0 8px 22px rgba(200,16,30,.09)}.admin-rate-card .rate-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.admin-rate-card .rate-grid label{font-size:.74rem;font-weight:800;color:var(--text-muted);display:block;margin-bottom:5px}.admin-rate-card .rate-grid input{width:100%;padding:11px;border:1px solid var(--border);border-radius:10px;background:var(--bg-alt);color:var(--text-main);font-weight:900;font-size:1rem}.admin-rate-preview{background:var(--accent-light);border-radius:10px;padding:11px;margin-top:12px;font-size:.78rem;font-weight:800;line-height:1.8}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* SANAD brand refresh: restrained black, red and white system */
@@ -369,7 +367,7 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 .brand-kicker{font-size:.68rem;letter-spacing:2px;font-weight:900;color:#C8101E}
 .auth-btn{border-radius:14px;min-height:51px;transition:transform .2s,box-shadow .2s,filter .2s}
 .auth-btn:hover,.btn-primary:hover,.admin-action-btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
-.auth-email,.btn-primary,.review-submit-btn,.coupon-box button,.admin-action-btn:not(.secondary):not(.success):not(.danger){background:linear-gradient(135deg,#D51B29,#A80E19);box-shadow:0 8px 20px rgba(200,16,30,.18)}
+.auth-email,.btn-primary,.review-submit-btn,.admin-action-btn:not(.secondary):not(.success):not(.danger){background:linear-gradient(135deg,#D51B29,#A80E19);box-shadow:0 8px 20px rgba(200,16,30,.18)}
 .auth-phone{background:#171717;color:#fff}
 .login-input:focus,.form-control:focus,.search-container input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
 .login-toggle a{color:var(--accent)}
@@ -590,8 +588,6 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 </div>
 <div id="cart-summary-section" style="display:none">
 <div class="cart-summary">
-<div class="coupon-box"><input type="text" id="coupon-input" placeholder="كود الخصم"><button onclick="applyCoupon()">تطبيق</button></div>
-<div id="coupon-result"></div>
 <div class="shipping-box">
 <h4 style="font-size:.9rem;margin-bottom:10px;font-weight:800"><i class="fas fa-shipping-fast" style="color:var(--accent)"></i> حاسبة الشحن</h4>
 <div class="shipping-row"><select id="shipping-method" onchange="toggleShippingInputs()"><option value="air">جوي (كجم)</option><option value="sea">بحري (CBM)</option></select><select id="shipping-category" onchange="calculateFinalTotal()"></select></div>
@@ -603,7 +599,8 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="summary-row" style="font-size:.8rem;color:var(--text-muted);margin-top:-5px"><span>ما يعادل</span><span id="summary-total-sub">0.00 CNY</span></div>
 <div class="summary-row" style="font-size:.75rem;color:var(--accent);font-weight:700"><i class="fas fa-info-circle"></i> 1$ = <span id="current-rate-display">12</span> د.ل</div>
 </div>
-<button class="btn-primary mt-20" onclick="openShippingForm()"><i class="fas fa-check-circle"></i> إتمام الطلب</button>
+<div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<br>OnePay: <code>027010645985021</code><br>LYPay: <code>LY40007027027010645985021</code><br><span style="color:var(--text-muted)">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
+<button class="btn-primary mt-20" onclick="openShippingForm()"><i class="fas fa-check-circle"></i> إتمام الطلب وإرفاق الوصل</button>
 </div>
 </section>
 
@@ -695,10 +692,10 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="stat-card stat-purple"><div class="stat-icon"><i class="fas fa-clock"></i></div><div class="stat-value" id="stat-pending">0</div><div class="stat-label">قيد الانتظار</div></div>
 </div>
 
+<div class="admin-overview"><h3><i class="fas fa-chart-line"></i> مركز إدارة سند</h3><p>تابع الطلبات والمنتجات واضبط سعر الدولار مقابل الدينار الليبي. الأسعار في التطبيق تُعاد حسابها تلقائياً بعد الحفظ.</p></div>
 <div class="admin-tabs">
 <div class="admin-tab active" onclick="switchAdminTab('orders',this)"><i class="fas fa-list"></i> الطلبات</div>
 <div class="admin-tab" onclick="switchAdminTab('products',this)"><i class="fas fa-box"></i> المنتجات</div>
-<div class="admin-tab" onclick="switchAdminTab('coupons',this)"><i class="fas fa-tag"></i> الكوبونات</div>
 <div class="admin-tab" onclick="switchAdminTab('banners',this)"><i class="fas fa-image"></i> البانرات</div>
 <div class="admin-tab" onclick="switchAdminTab('notifications',this)"><i class="fas fa-bell"></i> الإشعارات</div>
 <div class="admin-tab" onclick="switchAdminTab('settings',this)"><i class="fas fa-cog"></i> الإعدادات</div>
@@ -712,11 +709,6 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="admin-panel" id="admin-panel-products">
 <div class="admin-toolbar"><h3>المنتجات</h3><button class="admin-action-btn" onclick="openProductForm()"><i class="fas fa-plus"></i> إضافة منتج</button></div>
 <div id="admin-products-list"></div>
-</div>
-
-<div class="admin-panel" id="admin-panel-coupons">
-<div class="admin-toolbar"><h3>الكوبونات</h3><button class="admin-action-btn" onclick="openCouponForm()"><i class="fas fa-plus"></i> إضافة كوبون</button></div>
-<div id="admin-coupons-list"></div>
 </div>
 
 <div class="admin-panel" id="admin-panel-banners">
@@ -741,10 +733,8 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 </div>
 
 <div class="admin-panel" id="admin-panel-settings">
-<div class="admin-toolbar"><h3>الإعدادات</h3></div>
-<div class="admin-item"><div class="admin-item-info"><h4>سعر الدولار / د.ل</h4><p>الحالي: <span id="admin-rate-lyd">12</span></p></div><input type="number" id="admin-input-rate-lyd" step="0.1" style="width:80px;padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center;font-family:inherit;font-weight:800"></div>
-<div class="admin-item"><div class="admin-item-info"><h4>سعر الدولار / CNY</h4><p>الحالي: <span id="admin-rate-cny">6</span></p></div><input type="number" id="admin-input-rate-cny" step="0.1" style="width:80px;padding:8px;border:1px solid var(--border);border-radius:8px;text-align:center;font-family:inherit;font-weight:800"></div>
-<button class="admin-action-btn success" style="width:100%;justify-content:center;margin-top:15px" onclick="saveAdminRates()"><i class="fas fa-save"></i> حفظ الأسعار</button>
+<div class="admin-toolbar"><h3><i class="fas fa-money-bill-wave" style="color:var(--accent)"></i> سعر الصرف والحساب التلقائي</h3></div>
+<div class="admin-rate-card"><p style="font-size:.78rem;color:var(--text-muted);line-height:1.7;margin-bottom:12px">غيّر سعر الدولار بالدينار الليبي هنا. سيُعاد حساب أسعار المنتجات والسلة والإجمالي تلقائياً بعد الحفظ.</p><div class="rate-grid"><div><label>1 دولار = دينار ليبي</label><input type="number" id="admin-input-rate-lyd" step="0.01" min="0.01" inputmode="decimal"></div><div><label>1 دولار = يوان صيني</label><input type="number" id="admin-input-rate-cny" step="0.01" min="0.01" inputmode="decimal"></div></div><div class="admin-rate-preview">السعر الحالي: 1 دولار = <span id="admin-rate-lyd">12</span> د.ل، و1 دولار = <span id="admin-rate-cny">6</span> يوان.<br>مثال الحساب: 100 يوان ÷ سعر اليوان بالدولار = دولار، ثم × سعر الدولار بالدينار = القيمة النهائية بالدينار الليبي.</div><button class="admin-action-btn success" style="width:100%;justify-content:center;margin-top:14px" onclick="saveAdminRates()"><i class="fas fa-save"></i> حفظ وتحديث الأسعار</button></div>
 
 <h3 style="font-size:1rem;font-weight:800;margin:25px 0 10px"><i class="fas fa-percentage" style="color:var(--accent)"></i> جدول عمولات الشراء (تلقائي)</h3>
 <div style="background:var(--card-bg);border-radius:var(--radius-sm);padding:15px;border:1px solid var(--border);margin-bottom:15px">
@@ -802,17 +792,6 @@ body.dark-mode{--primary:#090909;--secondary:#181818;--accent:#F0444F;--accent-l
 <div class="form-group"><label>التصنيف</label><select id="product-form-category" class="form-control"><option value="أزياء">أزياء</option><option value="إلكترونيات">إلكترونيات</option><option value="منزل">منزل</option><option value="جمال">جمال</option></select></div>
 <div class="form-group"><label>المخزون</label><input type="number" id="product-form-stock" class="form-control" value="10"></div>
 <button class="btn-primary mt-20" onclick="saveProduct()"><i class="fas fa-save"></i> حفظ المنتج</button>
-</div>
-</div>
-
-<div class="modal-overlay" id="coupon-form-modal">
-<div class="modal-content">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h3 style="font-weight:800">إضافة كوبون</h3><i class="fas fa-times" style="cursor:pointer;font-size:1.2rem;color:var(--text-muted)" onclick="closeCouponForm()"></i></div>
-<div class="form-group"><label>الكود *</label><input type="text" id="coupon-form-code" class="form-control" style="text-transform:uppercase"></div>
-<div class="form-group"><label>النوع</label><select id="coupon-form-type" class="form-control"><option value="percent">نسبة %</option><option value="fixed">مبلغ ثابت</option></select></div>
-<div class="form-group"><label>القيمة *</label><input type="number" id="coupon-form-value" class="form-control"></div>
-<div class="form-group"><label>الحد الأدنى (د.ل)</label><input type="number" id="coupon-form-min" class="form-control" value="0"></div>
-<button class="btn-primary mt-20" onclick="saveCoupon()"><i class="fas fa-save"></i> حفظ</button>
 </div>
 </div>
 
@@ -902,8 +881,8 @@ const state = {
 user: null, userData: null, isAdmin: false,
 rateLYD: 12, rateCNY: 6,
 darkMode: localStorage.getItem('dark_mode') === 'true',
-wishlist: [], products: [], coupons: {}, banners: {},
-orders: [], sortBy: 'default', coupon: null,
+wishlist: [], products: [], banners: {},
+orders: [], sortBy: 'default',
 listeners: [], reviewRating: 0, lastOrderStatuses: {}
 };
 
@@ -929,7 +908,6 @@ const DEMO_PRODUCTS = [
 {id:5,name:"طقم أدوات مطبخ ستانلس",priceCNY:65,image:"https://images.unsplash.com/photo-1590794056226-79ef3a8147e1?w=500&q=80",store:"1688",badge:"",category:"منزل",rating:4.4,reviews:67,viewers:6,stock:30,images:["https://images.unsplash.com/photo-1590794056226-79ef3a8147e1?w=500&q=80"],url:null},
 {id:6,name:"نظارة شمسية بولارايزد",priceCNY:45,image:"https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80",store:"taobao",badge:"",category:"أزياء",rating:4.9,reviews:312,viewers:35,stock:5,images:["https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80"],url:null}
 ];
-const DEMO_COUPONS = {'SAVE10':{type:'percent',value:10,min:500},'WELCOME':{type:'fixed',value:50,min:200}};
 const DEMO_BANNERS = {
 1:{id:1,title:"شحن جوي سريع ✈️",desc:"7-15 يوم بأسعار تبدأ من 10.5$/كجم",icon:"fa-plane",color1:"#0F172A",color2:"#1E40AF",btn:"اكتشف",action:"showToast('قريباً','info')",order:1},
 2:{id:2,title:"شحن بحري COSCO 🚢",desc:"220$/CBM، 45-55 يوم",icon:"fa-ship",color1:"#7C2D12",color2:"#EA580C",btn:"اكتشف",action:"showToast('قريباً','info')",order:2},
@@ -1105,11 +1083,10 @@ async function saveUserField(key, value){if(!state.user) return;try{await update
 
 async function loadFromFirebase(){
 try{
-const [prodSnap, rateSnap, coupSnap, bannerSnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'coupons')), get(ref(db,'banners'))]);
+const [prodSnap, rateSnap, bannerSnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'banners'))]);
 if(prodSnap.exists()) state.products = Object.entries(prodSnap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));
 else await seedData(true);
 if(rateSnap.exists()){const r = rateSnap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY}
-if(coupSnap.exists()) state.coupons = coupSnap.val(); else state.coupons = DEMO_COUPONS;
 if(bannerSnap.exists()) state.banners = bannerSnap.val(); else state.banners = DEMO_BANNERS;
 setSyncStatus('connected');
 renderAll();
@@ -1117,7 +1094,7 @@ toggleShippingInputs();
 }catch(err){
 console.error(err);
 setSyncStatus('error');
-if(state.products.length===0){state.products = DEMO_PRODUCTS;state.coupons = DEMO_COUPONS;state.banners = DEMO_BANNERS;renderAll();toggleShippingInputs()}
+if(state.products.length===0){state.products = DEMO_PRODUCTS;state.banners = DEMO_BANNERS;renderAll();toggleShippingInputs()}
 }
 }
 
@@ -1127,9 +1104,8 @@ try{
 const prodObj = {};DEMO_PRODUCTS.forEach(p=>{prodObj[p.id]=p});
 await set(ref(db,'products'), prodObj);
 await set(ref(db,'settings/rates'), {rateLYD:12, rateCNY:6});
-await set(ref(db,'coupons'), DEMO_COUPONS);
 await set(ref(db,'banners'), DEMO_BANNERS);
-state.products = DEMO_PRODUCTS;state.coupons = DEMO_COUPONS;state.banners = DEMO_BANNERS;
+state.products = DEMO_PRODUCTS;state.banners = DEMO_BANNERS;
 if(!silent) showToast('تم الإدخال ✓','success');
 renderAll();
 }catch(err){if(!silent)showToast('فشل: '+err.message,'error')}
@@ -1139,7 +1115,6 @@ window.seedData = () => seedData(false);
 function attachRealtimeListeners(){
 state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){state.products = Object.entries(snap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));filterStoreProducts();filterHomeProducts();renderFlash();renderBanners();if($('admin-screen')?.classList.contains('show')) loadAdminProducts()}}));
 state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;renderCart();if(currentProduct) updateDetailPrice()}}));
-state.listeners.push(onValue(ref(db,'coupons'), snap => {if(snap.exists()) state.coupons = snap.val()}));
 state.listeners.push(onValue(ref(db,'banners'), snap => {if(snap.exists()){state.banners = snap.val();renderBanners()}}));
 const ownOrdersQuery = query(ref(db,'orders'), orderByChild('uid'), equalTo(state.user.uid));
 state.listeners.push(onValue(ownOrdersQuery, snap => {
@@ -1351,13 +1326,7 @@ if(subCNY === 0) return;
 const commRate = getCommissionRate(subCNY);
 const commCNY = subCNY * commRate;
 let totalWithComm = subCNY + commCNY;
-let discountCNY = 0;
-if(state.coupon && state.coupons[state.coupon]){
-const c = state.coupons[state.coupon];
-const minLyd = (c.min || 0);
-if(totalWithComm * (state.rateLYD/state.rateCNY) >= minLyd){
-discountCNY = c.type === 'percent' ? totalWithComm * (c.value / 100) : c.value * state.rateCNY / state.rateLYD;
-}
+const discountCNY = 0;
 }
 const m = $('shipping-method');
 const cat = $('shipping-category');
@@ -1381,21 +1350,6 @@ if(!m || !c) return;
 c.innerHTML = m.value === 'air' ? `<option value="general">عادية (10.5$)</option><option value="copy">كوبي (11.5$)</option><option value="electronics">إلكترونيات (12.5$)</option><option value="phones">هواتف (12$)</option><option value="cosmetics">تجميل (11.5$)</option><option value="medical">طبية (13.5$)</option>` : `<option value="general">عادية (220$)</option><option value="copy">كوبي (225$)</option><option value="cosmetics">تجميل (225$)</option><option value="heavy">ثقيلة (230$)</option>`;
 calculateFinalTotal();
 };
-
-window.applyCoupon = function(){
-const input = $('coupon-input');
-const code = input.value.trim().toUpperCase();
-const result = $('coupon-result');
-if(state.coupons[code]){
-state.coupon = code;
-const c = state.coupons[code];
-const desc = c.type === 'percent' ? `خصم ${c.value}%` : `خصم ${c.value} د.ل`;
-result.innerHTML = `<div class="coupon-applied"><span><i class="fas fa-tag"></i> ${code} - ${desc}</span><i class="fas fa-times" style="cursor:pointer" onclick="removeCoupon()"></i></div>`;
-showToast('تم تطبيق الكوبون ✓','success');
-calculateFinalTotal();
-} else {showToast('كود غير صحيح','error');result.innerHTML = '';state.coupon = null}
-};
-window.removeCoupon = function(){state.coupon = null;$('coupon-result').innerHTML = '';$('coupon-input').value = '';calculateFinalTotal();showToast('أُلغي الكوبون','info')};
 
 // ============ SHIPPING FORM + ORDER ============
 window.handleReceiptChange = function(event){
@@ -1437,12 +1391,7 @@ const subCNY = cart.reduce((s, i) => s + i.priceCNY * i.qty, 0);
 const commRate = getCommissionRate(subCNY);
 const commCNY = subCNY * commRate;
 let totalWithComm = subCNY + commCNY;
-let discountCNY = 0;
-if(state.coupon && state.coupons[state.coupon]){
-const c = state.coupons[state.coupon];
-if(totalWithComm * (state.rateLYD/state.rateCNY) >= (c.min || 0)){
-discountCNY = c.type === 'percent' ? totalWithComm * (c.value/100) : c.value * state.rateCNY / state.rateLYD;
-}
+const discountCNY = 0;
 }
 const m = $('shipping-method');
 const cat = $('shipping-category');
@@ -1462,7 +1411,6 @@ commission: {rate: commRate, amount: formatCurrency(commCNY)},
 discount: formatCurrency(discountCNY),
 shipping: formatCurrency(shipCNY),
 total: formatCurrency(finalCNY),
-coupon: state.coupon,
 shippingMethod: m.value,
 shippingCategory: cat.value,
 shippingWeight: parseFloat(w.value) || 0,
@@ -1487,7 +1435,6 @@ showToast('تعذر حفظ الطلب؛ بقيت السلة كما هي. ' + (er
 return;
 }
 cart = [];
-state.coupon = null;
 updateBadge();
 renderCart();
 closeShippingForm();
@@ -1545,7 +1492,7 @@ customer.notes?`ملاحظات العميل: ${customer.notes}`:'',
 '',
 `طريقة الشحن: ${shippingMethod} — ${order.shippingCategory||'—'} — ${Number(order.shippingWeight)||0} ${shippingUnit}`,
 `المجموع: ${order.subtotal?.cny||'—'} (${order.subtotal?.lyd||'—'})`,
-`الخصم: ${order.discount?.cny||'—'} (${order.discount?.lyd||'—'})${order.coupon?` — كوبون ${order.coupon}`:''}`,
+`الخصم: ${order.discount?.cny||'—'} (${order.discount?.lyd||'—'})`,
 `الشحن: ${order.shipping?.cny||'—'} (${order.shipping?.lyd||'—'})`,
 `*الإجمالي النهائي: ${total.lyd||'—'} | ${total.cny||'—'} | ${total.usd||'—'}*`,
 'الدفع: حوالة مصرفية إلى مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات',
@@ -1616,9 +1563,9 @@ const c = parseFloat($('input-rate-cny').value);
 if(l > 0 && c > 0){
 state.rateLYD = l;state.rateCNY = c;
 closeSettingsModal();
-try{await set(ref(db, 'settings/rates'), {rateLYD: l, rateCNY: c});showToast('تم الحفظ ✓','success')}
-catch(err){showToast('تم الحفظ محلياً','info')}
-renderAll();
+try{await set(ref(db, 'settings/rates'), {rateLYD: l, rateCNY: c});showToast(`تم حفظ سعر الصرف: 1 دولار = ${l} د.ل ✓`,'success')}
+catch(err){showToast('فشل حفظ سعر الصرف: ' + (err?.message || 'تحقق من الصلاحيات والاتصال'),'error')}
+renderAll();renderCart();
 if(currentProduct) openProduct(currentProduct);
 } else showToast('أرقام غير صحيحة','error');
 };
@@ -1733,7 +1680,6 @@ $('stat-products').textContent = state.products.length;
 $('stat-pending').textContent = pending;
 loadAdminOrders(orders);
 loadAdminProducts();
-loadAdminCoupons();
 loadAdminBanners();
 $('admin-rate-lyd').textContent = state.rateLYD;
 $('admin-rate-cny').textContent = state.rateCNY;
@@ -1864,42 +1810,6 @@ try{await remove(ref(db, `products/${id}`));showToast('تم الحذف','success
 catch(err){showToast('فشل حذف المنتج: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 
-function loadAdminCoupons(){
-const c = $('admin-coupons-list');
-if(!c) return;
-c.innerHTML = '';
-const coupons = Object.entries(state.coupons);
-if(coupons.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa-tag"></i><h3>لا توجد كوبونات</h3></div>';return}
-coupons.forEach(([code, cc]) => {
-const el = document.createElement('div');
-el.className = 'admin-item';
-const desc = cc.type === 'percent' ? `خصم ${cc.value}%` : `خصم ${cc.value} د.ل`;
-el.innerHTML = `<div style="width:50px;height:50px;border-radius:10px;background:#FEF3C7;color:#D97706;display:flex;align-items:center;justify-content:center;font-size:1.3rem"><i class="fas fa-tag"></i></div><div class="admin-item-info"><h4>${code}</h4><p>${desc} • الحد الأدنى: ${cc.min || 0} د.ل</p></div><button class="admin-icon-btn delete" onclick="deleteCoupon('${code}')"><i class="fas fa-trash"></i></button>`;
-c.appendChild(el);
-});
-}
-
-window.openCouponForm = function(){
-if(!requireAdmin())return;$('coupon-form-modal').classList.add('active');$('coupon-form-code').value = '';$('coupon-form-value').value = '';$('coupon-form-min').value = 0};
-window.closeCouponForm = function(){$('coupon-form-modal').classList.remove('active')};
-
-window.saveCoupon = async function(){
-if(!requireAdmin())return;
-const code = $('coupon-form-code').value.trim().toUpperCase();
-const type = $('coupon-form-type').value;
-const value = parseFloat($('coupon-form-value').value);
-const min = parseFloat($('coupon-form-min').value) || 0;
-if(!code || !value) return showToast('املأ الحقول','error');
-try{await set(ref(db, `coupons/${code}`), {type, value, min});showToast('تم الحفظ ✓','success');closeCouponForm();loadAdminData()}
-catch(err){showToast('فشل','error')}
-};
-window.deleteCoupon = async function(code){
-if(!requireAdmin())return;
-if(!confirm('حذف الكوبون؟')) return;
-try{await remove(ref(db, `coupons/${code}`));showToast('تم الحذف','success');loadAdminData()}
-catch(err){showToast('فشل','error')}
-};
-
 function loadAdminBanners(){
 const c = $('admin-banners-list');
 if(!c) return;
@@ -1962,8 +1872,8 @@ if(!requireAdmin())return;
 const l = parseFloat($('admin-input-rate-lyd').value);
 const c = parseFloat($('admin-input-rate-cny').value);
 if(l > 0 && c > 0){
-try{await set(ref(db, 'settings/rates'), {rateLYD: l, rateCNY: c});showToast('تم الحفظ ✓','success');loadAdminData()}
-catch(err){showToast('فشل','error')}
+try{await set(ref(db, 'settings/rates'), {rateLYD: l, rateCNY: c});state.rateLYD=l;state.rateCNY=c;renderCart();if(currentProduct) updateDetailPrice();showToast(`تم حفظ سعر الصرف: 1 دولار = ${l} د.ل ✓`,'success');loadAdminData()}
+catch(err){showToast('فشل حفظ سعر الصرف: ' + (err?.message || 'تحقق من الصلاحيات والاتصال'),'error')}
 } else showToast('أرقام غير صحيحة','error');
 };
 
