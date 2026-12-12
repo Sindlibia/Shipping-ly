@@ -893,6 +893,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-messaging.js";
 
 const firebaseConfig = {apiKey:"AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98",authDomain:"air-and-sea-freight-bill.firebaseapp.com",databaseURL:"https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"air-and-sea-freight-bill",storageBucket:"air-and-sea-freight-bill.firebasestorage.app",messagingSenderId:"3581671525",appId:"1:3581671525:web:f173f79443c4020a0c6e8c",measurementId:"G-ES2E3BP3E8"};
+const PURCHASES_WHATSAPP = '218914114181'; // 0914114181 (قسم المشتريات)
 const VAPID_KEY = "BFmYKwG-ikRuQK2zuFzmAg3xx_HJ32zJq2d9AncRCBhpXtlQ3Z3DSt3DaEEbWX9118I3vNd6f90sh_nIBZtb-t8";
 
 const app = initializeApp(firebaseConfig);
@@ -1441,6 +1442,7 @@ paymentMethod: 'bank_transfer',
 paymentReceiptName: receiptFile?.name || null,
 exchangeRates: {rateLYD: state.rateLYD, rateCNY: state.rateCNY}
 };
+const whatsappWindow = window.open('about:blank','_blank');
 orderSaving = true;
 const confirmButton = $('confirm-order-btn');
 if(confirmButton){confirmButton.disabled = true;confirmButton.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري حفظ الطلب...'}
@@ -1450,6 +1452,7 @@ const newRef = push(ref(db, 'orders'));
 await set(newRef, orderData);
 }catch(err){
 console.error(err);
+try{whatsappWindow?.close()}catch(_){}
 orderSaving = false;
 if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال الوصل'}
 showToast('تعذر حفظ الطلب؛ بقيت السلة كما هي. ' + (err?.message || 'تحقق من الاتصال والصلاحيات'),'error');
@@ -1462,8 +1465,8 @@ renderCart();
 closeShippingForm();
 paymentReceiptFile = null;
 if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال الوصل'}
-const whatsappOpened = await shareOrderToWhatsApp(orderData, receiptFile);
-showToast(whatsappOpened?'تم حفظ الطلب. راجع المشاركة واضغط إرسال داخل واتساب ✓':'تم حفظ الطلب؛ أرسل الملخص من سجل الطلبات إذا لم يفتح واتساب.','success');
+const whatsappOpened = await shareOrderToWhatsApp(orderData, receiptFile, whatsappWindow);
+showToast(whatsappOpened?'تم حفظ الطلب. أرسل الرسالة في محادثة قسم المشتريات وأرفق صورة الوصل يدويًا ✓':'تم حفظ الطلب؛ أرسل الملخص من سجل الطلبات إلى قسم المشتريات.','success');
 setTimeout(() => {showScreen('screen-orders');loadOrders(true)}, 800);
 orderSaving = false;
 };
@@ -1523,16 +1526,13 @@ customer.notes?`ملاحظات العميل: ${customer.notes}`:'',
 'يرجى مراجعة الطلب وتأكيده من الإدارة.'
 ].filter(Boolean).join('\n');
 }
-function buildWhatsAppUrl(order){return `https://wa.me/218914114181?text=${encodeURIComponent(buildWhatsAppMessage(order))}`}
-async function shareOrderToWhatsApp(order, receiptFile = null){
-const text = buildWhatsAppMessage(order);
-if(receiptFile && navigator.share){
-try{
-const shareData = {title:'طلب سند '+(order.orderId||''), text, files:[receiptFile]};
-if(!navigator.canShare || navigator.canShare({files:[receiptFile]})){await navigator.share(shareData);return true}
-}catch(err){if(err?.name === 'AbortError') return false;console.warn('File sharing unavailable:',err)}
-}
-window.open(buildWhatsAppUrl(order),'_blank','noopener,noreferrer');
+function buildWhatsAppUrl(order){return `https://wa.me/${PURCHASES_WHATSAPP}?text=${encodeURIComponent(buildWhatsAppMessage(order))}`}
+async function shareOrderToWhatsApp(order, receiptFile = null, targetWindow = null){
+const url = buildWhatsAppUrl(order);
+if(targetWindow && !targetWindow.closed){targetWindow.location.replace(url);return true}
+const opened = window.open(url,'_blank','noopener,noreferrer');
+if(opened)return true;
+window.location.assign(url);
 return true;
 }
 window.shareOrderWhatsApp = function(order){if(order)window.open(buildWhatsAppUrl(order),'_blank','noopener,noreferrer')};
