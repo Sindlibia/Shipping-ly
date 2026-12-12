@@ -144,6 +144,20 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .skeleton-img{height:160px}
 .skeleton-line{height:12px;margin:10px 12px;border-radius:6px}
 @keyframes skeletonShine{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.skeleton-line.skeleton-title{height:15px;margin-top:14px;width:72%}
+.skeleton-line.skeleton-price{width:48%}
+.skeleton-line.skeleton-action{height:28px;width:28px;margin:10px 12px 12px auto;border-radius:9px}
+.product-image-wrap.image-loading{background:var(--bg-alt);overflow:hidden}
+.product-image-wrap.image-loading::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.58) 48%,transparent 76%);background-size:220% 100%;animation:skeletonShine 1.4s infinite;pointer-events:none}
+.product-image-wrap.image-loading .product-image{opacity:0}
+.product-image-placeholder{height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--bg-alt);color:var(--text-muted);font-size:.75rem}
+.product-image-placeholder i{font-size:1.35rem;opacity:.65}
+.product-load-error{grid-column:1/-1;text-align:center;padding:24px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card-bg);color:var(--text-muted)}
+.product-load-error i{font-size:1.4rem;color:var(--accent);margin-bottom:8px}
+.product-load-error h4{color:var(--text-main);margin-bottom:5px}
+.product-load-error p{font-size:.78rem;line-height:1.6;margin-bottom:12px}
+.product-load-error button{border:0;border-radius:10px;background:var(--accent);color:#fff;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.skeleton-img,.skeleton-line,.product-image-wrap.image-loading::after{animation:none}}
 .bottom-nav{position:absolute;bottom:0;width:100%;background:var(--card-bg);display:flex;justify-content:space-around;padding:10px 5px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(0,0,0,.08);border-top:1px solid var(--border);z-index:100;border-radius:24px 24px 0 0}
 .nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text-muted);cursor:pointer;flex:1;position:relative}
 .nav-item.active{color:var(--accent)}
@@ -962,11 +976,20 @@ const db = getDatabase(app);
 const auth = getAuth(app);
 let messaging = null;
 
+const PRODUCT_CACHE_KEY = 'sanad_public_products_v1';
+const RATE_CACHE_KEY = 'sanad_public_rates_v1';
+function readCachedProducts(){try{const saved=JSON.parse(localStorage.getItem(PRODUCT_CACHE_KEY)||'[]');return Array.isArray(saved)?saved.filter(p=>p&&p.id!==undefined&&typeof p.name==='string'&&Number.isFinite(Number(p.priceCNY))):[]}catch(_){return []}}
+function cacheProducts(products){try{localStorage.setItem(PRODUCT_CACHE_KEY,JSON.stringify(products))}catch(err){console.warn('[SANAD] product cache:',err)}}
+function readCachedRates(){try{const saved=JSON.parse(localStorage.getItem(RATE_CACHE_KEY)||'{}');return{rateLYD:Number(saved.rateLYD)>0?Number(saved.rateLYD):12,rateCNY:Number(saved.rateCNY)>0?Number(saved.rateCNY):6}}catch(_){return{rateLYD:12,rateCNY:6}}}
+function cacheRates(){try{localStorage.setItem(RATE_CACHE_KEY,JSON.stringify({rateLYD:state.rateLYD,rateCNY:state.rateCNY}))}catch(err){console.warn('[SANAD] rate cache:',err)}}
+const cachedProducts = readCachedProducts();
+const cachedRates = readCachedRates();
+let productLoadStatus = cachedProducts.length ? 'cached' : 'loading';
 const state = {
 user: null, userData: null, isAdmin: false,
-rateLYD: 12, rateCNY: 6,
+rateLYD: cachedRates.rateLYD, rateCNY: cachedRates.rateCNY,
 darkMode: localStorage.getItem('dark_mode') === 'true',
-wishlist: [], products: [], banners: {},
+wishlist: [], products: cachedProducts, banners: {},
 orders: [], revenueResetAt: 0, sortBy: 'default',
 listeners: [], reviewRating: 0, lastOrderStatuses: {}
 };
@@ -1160,9 +1183,10 @@ cart = loadCart(user.uid);updateBadge();renderCart();
 // افتح التطبيق فوراً؛ لا تجعل قراءة Firebase أو الإشعارات تحجب الواجهة.
 $('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden');
 updateProfileDisplay();updateAdminUI();updateBadge();updateWishlistCount();hideSplash();
+const productLoadPromise=withTimeout(loadFromFirebase(),7000,'تحميل البيانات').catch(e=>{console.warn('[SANAD] data loading:',e);if(!state.products.length)productLoadStatus='error';renderAll()});
 try{const uSnap = await withTimeout(get(ref(db, `users/${user.uid}`)),5000,'بيانات الحساب');if(!uSnap.exists()) await withTimeout(set(ref(db, `users/${user.uid}`), {displayName: user.displayName || null, email: user.email || null, createdAt: Date.now()}),5000,'حفظ الحساب');else{state.userData = uSnap.val();if(state.userData.wishlist) state.wishlist = state.userData.wishlist;updateProfileDisplay()}}catch(e){console.warn('[SANAD] user data:',e)}
 try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;updateAdminUI()}catch(e){state.isAdmin=false;updateAdminUI();console.warn('[SANAD] admin check:',e)}
-try{await withTimeout(loadFromFirebase(),7000,'تحميل البيانات');attachRealtimeListeners();loadOrders()}catch(e){console.warn('[SANAD] data loading:',e);if(state.products.length===0){state.products=DEMO_PRODUCTS;state.banners=DEMO_BANNERS;renderAll();toggleShippingInputs()}}
+await productLoadPromise;attachRealtimeListeners();loadOrders();
 try{if(await withTimeout(isSupported(),3000,'فحص الإشعارات')){messaging=getMessaging(app);onMessage(messaging,(payload)=>{console.log('[FCM]',payload);showInAppNotification(payload)})}}catch(e){console.warn('[SANAD] messaging unavailable:',e)}
 });
 
@@ -1187,7 +1211,10 @@ try{
 const [prodSnap, rateSnap, bannerSnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'banners'))]);
 if(prodSnap.exists()) state.products = Object.entries(prodSnap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));
 else await seedData(true);
+productLoadStatus = 'ready';
+cacheProducts(state.products);
 if(rateSnap.exists()){const r = rateSnap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY}
+cacheRates();
 updateExchangeRateDisplay();
 if(bannerSnap.exists()) state.banners = bannerSnap.val(); else state.banners = DEMO_BANNERS;
 setSyncStatus('connected');
@@ -1196,7 +1223,8 @@ toggleShippingInputs();
 }catch(err){
 console.error(err);
 setSyncStatus('error');
-if(state.products.length===0){state.products = DEMO_PRODUCTS;state.banners = DEMO_BANNERS;renderAll();toggleShippingInputs()}
+productLoadStatus = 'error';
+renderAll();
 }
 }
 
@@ -1208,6 +1236,7 @@ await set(ref(db,'products'), prodObj);
 if(state.isAdmin) await set(ref(db,'settings/rates'), {rateLYD:12, rateCNY:6});
 await set(ref(db,'banners'), DEMO_BANNERS);
 state.products = DEMO_PRODUCTS;state.banners = DEMO_BANNERS;
+productLoadStatus = 'ready';cacheProducts(state.products);
 if(!silent) showToast('تم الإدخال ✓','success');
 renderAll();
 }catch(err){if(!silent)showToast('فشل: '+err.message,'error')}
@@ -1215,8 +1244,8 @@ renderAll();
 window.seedData = () => seedData(false);
 
 function attachRealtimeListeners(){
-state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){state.products = Object.entries(snap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));filterStoreProducts();filterHomeProducts();renderFlash();renderBanners();if($('admin-screen')?.classList.contains('show')) loadAdminProducts()}}));
-state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;updateExchangeRateDisplay();renderCart();if(currentProduct) updateDetailPrice()}}));
+state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){state.products = Object.entries(snap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));productLoadStatus='ready';cacheProducts(state.products);filterStoreProducts();filterHomeProducts();renderFlash();renderBanners();if($('admin-screen')?.classList.contains('show')) loadAdminProducts()}}));
+state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;cacheRates();updateExchangeRateDisplay();renderCart();if(currentProduct) updateDetailPrice()}}));
 state.listeners.push(onValue(ref(db,'banners'), snap => {if(snap.exists()){state.banners = snap.val();renderBanners()}}));
 const ownOrdersQuery = query(ref(db,'orders'), orderByChild('uid'), equalTo(state.user.uid));
 state.listeners.push(onValue(ownOrdersQuery, snap => {
@@ -1247,10 +1276,15 @@ window.hideSearchSuggestions = function(){setTimeout(()=>{const b=$('search-sugg
 window.applySuggestion = function(term){$('home-search').value = term;filterHomeProducts();addSearchHistory(term);hideSearchSuggestions()};
 
 // ============ PRODUCTS ============
+function productSkeletonMarkup(count=4){return Array.from({length:count},()=>'<div class="skeleton-card" aria-hidden="true"><div class="skeleton-img"></div><div class="skeleton-line skeleton-title"></div><div class="skeleton-line"></div><div class="skeleton-line skeleton-price"></div><div class="skeleton-line skeleton-action"></div></div>').join('')}
+function showProductImageFallback(wrap,image){wrap.classList.remove('image-loading');wrap.classList.add('image-error');image.remove();const fallback=document.createElement('div');fallback.className='product-image-placeholder';fallback.innerHTML='<i class="fas fa-image"></i><span>الصورة غير متاحة</span>';wrap.appendChild(fallback)}
 function renderProducts(list, cid){
 const c = $(cid);
 if(!c) return;
 c.innerHTML = '';
+if(!state.products.length&&productLoadStatus==='loading'&&(cid==='home-products'||cid==='store-products')){c.setAttribute('aria-busy','true');c.innerHTML=productSkeletonMarkup(4);return}
+c.removeAttribute('aria-busy');
+if(!state.products.length&&productLoadStatus==='error'&&(cid==='home-products'||cid==='store-products')){c.innerHTML='<div class="product-load-error" role="status"><i class="fas fa-wifi"></i><h4>الاتصال ضعيف حالياً</h4><p>نحاول جلب المنتجات، لكن لم تصل البيانات بعد. تحقق من اتصالك ثم أعد المحاولة.</p><button type="button" onclick="retryProductLoad()"><i class="fas fa-rotate-left"></i> إعادة المحاولة</button></div>';return}
 let f = [...list];
 if(state.sortBy==='price-asc') f.sort((a,b)=>a.priceCNY-b.priceCNY);
 else if(state.sortBy==='price-desc') f.sort((a,b)=>b.priceCNY-a.priceCNY);
@@ -1263,10 +1297,16 @@ const lowStock = p.stock && p.stock<=5;
 const card = document.createElement('div');
 card.className = 'product-card';
 card.onclick = () => openProduct(p);
-card.innerHTML = `<div class="product-image-wrap">${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}<button class="wishlist-btn ${isFav?'active':''}" onclick="event.stopPropagation();toggleWishlist(${p.id},this)"><i class="${isFav?'fas':'far'} fa-heart"></i></button><img src="${p.image}" class="product-image" loading="lazy"></div><div class="product-info"><h4 class="product-title">${p.name}</h4><div class="price-container"><div class="price-main">${price.lyd} <small>(السعر الأساسي)</small></div><div class="price-sub">يوان: ${price.cny} • دولار: ${price.usd}</div></div>${lowStock?`<div class="stock-low"><i class="fas fa-fire"></i> بقي ${p.stock} فقط</div>`:''}<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="add-btn" onclick="event.stopPropagation();quickAdd(${p.id})"><i class="fas fa-plus"></i></button></div></div>`;
+card.innerHTML = `<div class="product-image-wrap image-loading">${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}<button class="wishlist-btn ${isFav?'active':''}" onclick="event.stopPropagation();toggleWishlist(${p.id},this)"><i class="${isFav?'fas':'far'} fa-heart"></i></button><img src="${p.image}" class="product-image" loading="lazy" decoding="async"></div><div class="product-info"><h4 class="product-title">${p.name}</h4><div class="price-container"><div class="price-main">${price.lyd} <small>(السعر الأساسي)</small></div><div class="price-sub">يوان: ${price.cny} • دولار: ${price.usd}</div></div>${lowStock?`<div class="stock-low"><i class="fas fa-fire"></i> بقي ${p.stock} فقط</div>`:''}<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="add-btn" onclick="event.stopPropagation();quickAdd(${p.id})"><i class="fas fa-plus"></i></button></div></div>`;
 c.appendChild(card);
+const wrap=card.querySelector('.product-image-wrap'),image=card.querySelector('.product-image');
+image.addEventListener('load',()=>wrap.classList.remove('image-loading'),{once:true});
+image.addEventListener('error',()=>showProductImageFallback(wrap,image),{once:true});
+if(image.complete){if(image.naturalWidth)wrap.classList.remove('image-loading');else showProductImageFallback(wrap,image)}
 });
 }
+
+window.retryProductLoad=async function(){if(productLoadStatus==='loading')return;productLoadStatus='loading';renderAll();try{await withTimeout(loadFromFirebase(),7000,'تحميل المنتجات')}catch(err){productLoadStatus='error';renderAll()}};
 
 window.filterHomeProducts = function(){const t = ($('home-search')?.value||'').toLowerCase();renderProducts(state.products.filter(p=>p.name.toLowerCase().includes(t)), 'home-products')};
 window.filterByCategory = function(cat){showScreen('screen-stores');setTimeout(()=>{currentCat=cat;filterStoreProducts()},100)};
@@ -2160,6 +2200,7 @@ logoEl.addEventListener('mouseleave', cancel);
 
 if(state.darkMode){document.body.classList.add('dark-mode');$('dark-toggle')?.classList.add('on')}
 
+renderAll();
 console.log('[SANAD] Loaded ✓');
 </script>
 </body>
