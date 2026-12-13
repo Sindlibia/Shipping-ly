@@ -50,7 +50,7 @@
     .prohibited-panel{position:relative;overflow:hidden;margin-top:14px;padding:13px;border:1px solid #E6C27D;border-radius:22px;background:linear-gradient(145deg,#FFFDF7,#FFF6E5);box-shadow:0 15px 30px rgba(123,75,17,.1)}
     .prohibited-panel::before{content:"";position:absolute;inset:8px;border:1px solid rgba(217,154,50,.28);border-radius:16px;pointer-events:none}
     .prohibited-figure{position:relative;z-index:1;margin:0;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 9px 22px rgba(65,27,8,.14)}
-    .prohibited-figure img{display:block;width:100%;height:auto;max-height:780px;object-fit:contain;background:#fff}
+    .prohibited-figure img{display:block;width:100%;height:auto;max-height:780px;object-fit:contain;background:#fff;cursor:zoom-in}
     .prohibited-badge{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:linear-gradient(135deg,rgba(33,16,21,.96),rgba(126,31,45,.94));color:#FFF3C9;font-size:.78rem;font-weight:900;box-shadow:0 7px 16px rgba(0,0,0,.2)}
     .prohibited-badge svg{width:17px;height:17px;fill:none;stroke:#F6CB67;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
     .figure-caption{position:relative;z-index:1;margin:11px 2px 2px;text-align:center;color:var(--gold-deep);font-size:.8rem;font-weight:800}
@@ -62,8 +62,20 @@
     .pdf-actions .button{min-height:38px;padding:7px 12px;font-size:.8rem}
     .pdf-viewer{display:block;width:100%;height:clamp(520px,76vh,780px);border:1px solid #E5C2C8;border-radius:14px;background:#fff}
     .pdf-note{margin:10px 2px 0;color:var(--muted);font-size:.8rem}
+    .zoom-hint{display:block;margin:9px 2px 1px;text-align:center;color:var(--gold-deep);font-size:.76rem;font-weight:800}
+    .image-lightbox{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;background:rgba(24,7,12,.94);backdrop-filter:blur(8px)}
+    .image-lightbox[hidden]{display:none}
+    .lightbox-toolbar{display:flex;align-items:center;justify-content:center;gap:8px;width:min(100%,760px);margin-bottom:12px}
+    .lightbox-toolbar button{min-width:42px;height:42px;border:1px solid rgba(255,244,207,.35);border-radius:12px;background:rgba(255,255,255,.12);color:#FFF4CF;font:inherit;font-size:1.2rem;font-weight:900;cursor:pointer}
+    .lightbox-toolbar button:hover,.lightbox-toolbar button:focus-visible{background:rgba(217,154,50,.42);outline:none}
+    .lightbox-toolbar .zoom-level{min-width:64px;color:#FFF4CF;text-align:center;font-size:.82rem;font-weight:900}
+    .lightbox-stage{width:min(100%,760px);height:min(78vh,820px);overflow:auto;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,244,207,.25);border-radius:18px;background:rgba(0,0,0,.28);touch-action:pan-x pan-y;overscroll-behavior:contain}
+    .lightbox-stage img{display:block;width:auto;max-width:92%;height:auto;max-height:74vh;transform-origin:center center;transition:transform .18s ease;cursor:grab;user-select:none;-webkit-user-drag:none}
+    .lightbox-stage img:active{cursor:grabbing}
+    .lightbox-hint{margin:10px 0 0;color:#FDECC1;text-align:center;font-size:.75rem}
     footer{text-align:center;color:var(--muted);font-size:.82rem;padding:8px 10px 28px;font-weight:500}
     @media(max-width:520px){.hero{padding-top:22px;padding-bottom:70px}.hero-inner{align-items:flex-start;gap:12px}.hero img{width:66px;height:66px;border-radius:17px}.eyebrow{font-size:.74rem}.updated{font-size:.75rem}.card{border-radius:18px;padding:18px 16px}.toc{gap:7px}.toc a{font-size:.8rem;padding-inline:11px}.contact .button{width:100%}.luxury-icon{width:38px;height:38px;border-radius:12px}.luxury-icon svg{width:21px;height:21px}.pdf-head{align-items:flex-start;flex-direction:column}.pdf-actions{width:100%}.pdf-actions .button{flex:1}.pdf-viewer{height:620px}p,li{font-size:.92rem}}
+    @media(max-width:520px){.lightbox-stage{height:78vh}.lightbox-stage img{max-width:96%;max-height:72vh}.lightbox-toolbar button{min-width:40px;height:40px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.toc a,.button{transition:none}}
     @media print{.hero{padding:20px;color:#000;background:#fff;border-bottom:2px solid var(--red)}.hero img,.toc,.contact,.pdf-viewer,.pdf-actions{display:none}.hero .updated{color:#555}.card{box-shadow:none;border:0;margin:0;padding:0}.prohibited-panel{box-shadow:none}.card,.prohibited-panel{break-inside:avoid}body{background:#fff;color:#000}section{break-inside:avoid}}
   </style>
@@ -134,10 +146,11 @@
         <p>لأسباب تتعلق بالسلامة والأنظمة الجمركية، لا نقبل شراء أو شحن المواد الموضحة في القائمة أدناه. يتحمل العميل مسؤولية التأكد من أن المنتج مسموح باستيراده إلى وجهته قبل إرسال الطلب.</p>
         <div class="prohibited-panel">
           <figure class="prohibited-figure">
-            <img src="./assets/prohibited-items.jpg" alt="قائمة المواد المحظورة في الشحن الجوي والبحري لدى شركة سند" loading="lazy" width="720" height="1080">
+            <img src="./assets/prohibited-items.jpg" alt="قائمة المواد المحظورة في الشحن الجوي والبحري لدى شركة سند — اضغط للتكبير" loading="lazy" width="720" height="1080" onclick="openProhibitedZoom()">
             <span class="prohibited-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.2c0 4.4 2.8 7.9 7.5 9.8 4.7-1.9 7.5-5.4 7.5-9.8V6L12 3Z"/><path d="M12 8v4M12 16h.01"/></svg>قائمة السلامة والشحن</span>
           </figure>
           <figcaption class="figure-caption">المواد المحظورة في الشحن الجوي والبحري — شركة سند</figcaption>
+          <span class="zoom-hint">اضغط على الصورة للتكبير والتفاصيل</span>
         </div>
       </section>
 
@@ -212,5 +225,86 @@
     </article>
     <footer>شركة سند للشحن الجوي والبحري · ليبيا</footer>
   </main>
+  <div class="image-lightbox" id="prohibited-lightbox" hidden role="dialog" aria-modal="true" aria-label="عرض مكبر للمواد المحظورة">
+    <div class="lightbox-toolbar" aria-label="أدوات تكبير الصورة">
+      <button type="button" onclick="changeProhibitedZoom(-.25)" aria-label="تصغير الصورة">−</button>
+      <span class="zoom-level" id="prohibited-zoom-level">100%</span>
+      <button type="button" onclick="changeProhibitedZoom(.25)" aria-label="تكبير الصورة">+</button>
+      <button type="button" onclick="resetProhibitedZoom()" aria-label="إعادة ضبط التكبير">↺</button>
+      <button type="button" onclick="closeProhibitedZoom()" aria-label="إغلاق الصورة المكبرة">×</button>
+    </div>
+    <div class="lightbox-stage" id="prohibited-lightbox-stage">
+      <img id="prohibited-lightbox-image" src="./assets/prohibited-items.jpg" alt="المواد المحظورة — عرض مكبر" draggable="false">
+    </div>
+    <p class="lightbox-hint">استخدم + و− للتكبير، واسحب الصورة بعد تكبيرها — اضغط خارج الصورة للإغلاق</p>
+  </div>
+  <script>
+    (() => {
+      const overlay = document.getElementById('prohibited-lightbox');
+      const image = document.getElementById('prohibited-lightbox-image');
+      const stage = document.getElementById('prohibited-lightbox-stage');
+      const level = document.getElementById('prohibited-zoom-level');
+      let scale = 1;
+      let panX = 0;
+      let panY = 0;
+      let previousOverflow = '';
+
+      function renderZoom() {
+        image.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+        level.textContent = `${Math.round(scale * 100)}%`;
+      }
+      window.openProhibitedZoom = function() {
+        scale = 1; panX = 0; panY = 0; renderZoom();
+        previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        overlay.hidden = false;
+      };
+      window.closeProhibitedZoom = function() {
+        overlay.hidden = true;
+        document.body.style.overflow = previousOverflow;
+      };
+      window.resetProhibitedZoom = function() {
+        scale = 1; panX = 0; panY = 0; renderZoom();
+        stage.scrollTo({left: 0, top: 0, behavior: 'smooth'});
+      };
+      window.changeProhibitedZoom = function(amount) {
+        scale = Math.min(4, Math.max(1, scale + amount));
+        if (scale === 1) { panX = 0; panY = 0; }
+        renderZoom();
+      };
+      overlay.addEventListener('click', event => {
+        if (event.target === overlay || event.target === stage) closeProhibitedZoom();
+      });
+      stage.addEventListener('wheel', event => {
+        event.preventDefault();
+        changeProhibitedZoom(event.deltaY < 0 ? .25 : -.25);
+      }, {passive: false});
+      document.addEventListener('keydown', event => {
+        if (overlay.hidden) return;
+        if (event.key === 'Escape') closeProhibitedZoom();
+        if (event.key === '+' || event.key === '=') changeProhibitedZoom(.25);
+        if (event.key === '-') changeProhibitedZoom(-.25);
+        if (event.key === '0') resetProhibitedZoom();
+      });
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let startPanX = 0;
+      let startPanY = 0;
+      image.addEventListener('pointerdown', event => {
+        if (scale <= 1) return;
+        dragging = true; startX = event.clientX; startY = event.clientY; startPanX = panX; startPanY = panY;
+        image.setPointerCapture?.(event.pointerId);
+      });
+      image.addEventListener('pointermove', event => {
+        if (!dragging) return;
+        panX = startPanX + event.clientX - startX;
+        panY = startPanY + event.clientY - startY;
+        renderZoom();
+      });
+      image.addEventListener('pointerup', () => { dragging = false; });
+      image.addEventListener('pointercancel', () => { dragging = false; });
+    })();
+  </script>
 </body>
 </html>
