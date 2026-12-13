@@ -155,6 +155,38 @@ exports.adminManageShippingCode = onCall({ region: 'europe-west1' }, async (requ
     }
     return assignCodeToCustomer({ uid: String(data.uid), code, adminUid, source: data.source || 'manual', reason: data.reason || action });
   }
+  if (action === 'delete') {
+    const code = cleanManualCode(data.code);
+    const [codeSnapshot, usersSnapshot] = await Promise.all([
+      db.ref(`shippingCodes/${code}`).once('value'),
+      db.ref('users').once('value')
+    ]);
+    const users = usersSnapshot.val() || {};
+    const owners = Object.entries(users).filter(([, user]) => user?.shippingCode === code);
+    if (owners.length > 1) throw new HttpsError('failed-precondition', 'هذا الكود مرتبط بأكثر من حساب؛ راجع سجلات العملاء قبل الحذف.');
+    if (!codeSnapshot.exists() && owners.length === 0) throw new HttpsError('not-found', 'كود الشحن غير موجود.');
+
+    const updates = { [`shippingCodes/${code}`]: null };
+    if (owners.length === 1) {
+      const [uid, user] = owners[0];
+      const now = Date.now();
+      const history = { ...(user.shippingCodeHistory || {}) };
+      history[code] = {
+        ...(history[code] || {}),
+        assignedAt: history[code]?.assignedAt || user.shippingCodeAssignedAt || now,
+        retiredAt: now,
+        retiredBy: adminUid,
+        retirementReason: 'admin-delete'
+      };
+      updates[`users/${uid}/shippingCode`] = null;
+      updates[`users/${uid}/shippingCodeAssignedAt`] = null;
+      updates[`users/${uid}/shippingCodeUpdatedAt`] = now;
+      updates[`users/${uid}/shippingCodeUpdatedBy`] = adminUid;
+      updates[`users/${uid}/shippingCodeHistory`] = history;
+    }
+    await db.ref().update(updates);
+    return { code, deleted: true, uid: owners[0]?.[0] || null, historyPreserved: true };
+  }
   if (action === 'import') {
     if (!Array.isArray(data.records) || data.records.length > 500) throw new HttpsError('invalid-argument', 'ملف الاستيراد غير صالح أو يتجاوز 500 سجلاً.');
     const results = [];

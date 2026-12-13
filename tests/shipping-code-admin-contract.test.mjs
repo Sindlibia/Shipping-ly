@@ -23,6 +23,28 @@ test('management operations call the protected backend and preserve history', ()
   assert.match(backend, /historical-unlinked/);
 });
 
+test('shipping-code editor stays inside the admin panel and supports inline deletion', () => {
+  const panelStart = html.indexOf('id="admin-panel-shipping-codes"');
+  const panelEnd = html.indexOf('id="admin-panel-tracking"', panelStart);
+  const panel = html.slice(panelStart, panelEnd);
+  assert.ok(panel.includes('id="shipping-code-inline-editor"'));
+  assert.ok(panel.indexOf('shipping-code-inline-editor') < panel.indexOf('admin-shipping-codes-list'));
+  assert.doesNotMatch(html, /id="shipping-code-form-modal"/);
+  assert.match(html, /window\.openShippingCodeForm=function\(uid='',code=''\).*?scrollIntoView/s);
+  assert.match(html, /requestShippingCodeDelete\(/);
+  assert.match(html, /window\.deleteShippingCode=async function\(code\)/);
+  assert.match(html, /لا نَحذف|عدم حذفهما|الطلبات والتتبع وعدم حذفهما/);
+});
+
+test('admin code deletion is authenticated, removes the index, and retains customer history', () => {
+  assert.match(backend, /exports\.adminManageShippingCode[\s\S]*const adminUid = await requireAdmin\(request\)/);
+  assert.match(backend, /if \(action === 'delete'\)[\s\S]*shippingCodes\/\$\{code\}.*?null/s);
+  assert.match(backend, /shippingCodeHistory/);
+  assert.match(backend, /retirementReason: 'admin-delete'/);
+  assert.match(backend, /await db\.ref\(\)\.update\(updates\)/);
+  assert.match(backend, /historyPreserved: true/);
+});
+
 test('admin rules protect the code index and tracking packages', () => {
   assert.equal(rules.rules.shippingCodes['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
   assert.equal(rules.rules.shippingCodes['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
