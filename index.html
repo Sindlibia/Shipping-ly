@@ -184,7 +184,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .category-item{display:flex;flex-direction:column;align-items:center;min-width:65px;cursor:pointer}
 .cat-icon{width:60px;height:60px;background:var(--card-bg);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:var(--accent);box-shadow:var(--shadow);margin-bottom:8px;border:1px solid var(--border)}
 .category-item span{font-size:.78rem;font-weight:600;color:var(--text-muted)}
-.product-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.product-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;transition:opacity .18s ease,transform .18s ease}.product-grid.store-switching{opacity:.18;transform:translateY(5px)}@media (prefers-reduced-motion:reduce){.product-grid{transition:none}.product-grid.store-switching{opacity:1;transform:none}}
 .product-card{background:var(--card-bg);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--border);cursor:pointer}
 .product-image-wrap{position:relative}
 .product-image{width:100%;height:160px;object-fit:cover;background:var(--bg-alt);display:block}
@@ -797,13 +797,14 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </section>
 
 <section id="screen-stores" class="screen">
-<div class="tabs" style="margin-bottom:15px">
-<div class="tab active" id="tab-1688" onclick="switchStore('1688')">1688</div>
-<div class="tab" id="tab-taobao" onclick="switchStore('taobao')">تاوباو</div>
+<div class="tabs" role="tablist" aria-label="اختر المتجر" style="margin-bottom:15px">
+<div class="tab active" id="tab-1688" role="tab" aria-selected="true" tabindex="0" onclick="switchStore('1688')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchStore('1688')}">1688</div>
+<div class="tab" id="tab-taobao" role="tab" aria-selected="false" tabindex="0" onclick="switchStore('taobao')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchStore('taobao')}">تاوباو</div>
 </div>
-<div class="search-container"><i class="fas fa-search search-icon"></i><input type="text" id="store-search" placeholder="كلمة بحث أو رابط منتج 1688..." oninput="filterStoreProducts()" onkeydown="handleStoreSearchKeydown(event)"></div>
+<div class="search-container"><i class="fas fa-search search-icon"></i><input type="text" id="store-search" placeholder="ابحث في منتجات 1688 أو اكتب كلمة بحث" oninput="filterStoreProducts()" onkeydown="handleStoreSearchKeydown(event)"></div>
 <div id="store-1688-search-tools" style="display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0"><button type="button" class="btn-primary" onclick="search1688Store()"><i class="fas fa-cloud-arrow-down"></i> بحث مباشر في 1688</button></div>
 <div id="store-1688-search-status" role="status" style="display:none;margin:8px 0;color:var(--text-muted);font-size:.82rem"></div>
+<div id="store-taobao-hint" role="status" style="display:none;margin:8px 0;padding:9px 11px;background:var(--accent-light);border-radius:10px;color:var(--text-muted);font-size:.78rem">تظهر هنا منتجات تاوباو التي أضافتها الإدارة إلى كتالوج سند.</div>
 <div class="categories-scroll" style="margin-bottom:20px">
 <div class="tab active" onclick="filterStoreCategory('الكل',this)">الكل</div>
 <div class="tab" onclick="filterStoreCategory('أزياء',this)">أزياء</div>
@@ -1059,7 +1060,9 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </div>
 
 <div class="admin-panel" id="admin-panel-products">
-<div class="admin-toolbar"><h3>المنتجات</h3><button class="admin-action-btn" onclick="openProductForm()"><i class="fas fa-plus"></i> إضافة منتج</button></div>
+<div class="admin-toolbar"><h3><i class="fas fa-store" style="color:var(--accent)"></i> إدارة منتجات 1688 وتاوباو</h3><button class="admin-action-btn" onclick="openProductForm()"><i class="fas fa-plus"></i> إضافة إلى المتجر المحدد</button></div>
+<div class="calc-grid" style="margin:12px 0 8px"><label><span>بحث بالاسم أو التصنيف</span><input id="admin-products-search" class="form-control" type="search" placeholder="اكتب اسم المنتج أو التصنيف" oninput="loadAdminProducts()"></label><label><span>تصفية حسب المتجر</span><select id="admin-products-store-filter" class="form-control" onchange="loadAdminProducts()"><option value="all">كل المتاجر</option><option value="1688">1688</option><option value="taobao">تاوباو</option></select></label></div>
+<div id="admin-products-count" style="font-size:.76rem;color:var(--text-muted);margin-bottom:8px" aria-live="polite"></div>
 <div class="calc-settings-section" style="margin-bottom:14px"><h4><i class="fas fa-coins" style="color:var(--accent)"></i> إعدادات أسعار متجر 1688</h4><p class="admin-help-text">تُحوّل أسعار 1688 من CNY إلى USD ثم LYD باستخدام أسعار الصرف الحالية، وتُضاف العمولة على أسعار هذا المتجر فقط.</p><div class="calc-grid"><label><span>عمولة متجر 1688 (%)</span><input id="admin-1688-commission" type="number" min="0" max="100" step="0.1" value="0"></label></div><button type="button" class="admin-action-btn success" onclick="save1688PricingSettings()"><i class="fas fa-save"></i> حفظ عمولة 1688</button></div>
 <div id="admin-products-list"></div>
 </div>
@@ -1196,7 +1199,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="form-group"><label>السعر (CNY) *</label><input type="number" id="product-form-price" class="form-control" step="0.5" placeholder="85"></div>
 <div class="form-group"><label>رابط الصورة *</label><input type="url" id="product-form-image" class="form-control" placeholder="https://..."></div>
 <div class="form-group"><label>رابط المنتج الأصلي (اختياري)</label><input type="url" id="product-form-url" class="form-control" placeholder="https://detail.1688.com/..."></div>
-<div class="form-group"><label>المتجر</label><select id="product-form-store" class="form-control"><option value="1688">1688</option><option value="taobao">تاوباو</option></select></div>
+<div class="form-group"><label for="product-form-store">المتجر الذي سيُعرض فيه المنتج</label><select id="product-form-store" class="form-control" onchange="updateProductFormTitle()"><option value="1688">1688</option><option value="taobao">تاوباو</option></select></div>
 <div class="form-group"><label>التصنيف</label><select id="product-form-category" class="form-control"><option value="أزياء">أزياء</option><option value="إلكترونيات">إلكترونيات</option><option value="منزل">منزل</option><option value="جمال">جمال</option></select></div>
 <div class="form-group"><label>المخزون</label><input type="number" id="product-form-stock" class="form-control" value="10"></div>
 <button class="btn-primary mt-20" onclick="saveProduct()"><i class="fas fa-save"></i> حفظ المنتج</button>
@@ -1859,8 +1862,9 @@ window.retryProductLoad=async function(){if(productLoadStatus==='loading')return
 
 window.filterHomeProducts = function(){const t = ($('home-search')?.value||'').toLowerCase();renderProducts(state.products.filter(p=>p.name.toLowerCase().includes(t)), 'home-products')};
 window.filterByCategory = function(cat){showScreen('screen-stores');setTimeout(()=>{currentCat=cat;filterStoreProducts()},100)};
-window.switchStore = function(s){currentStore = s;$('tab-1688')?.classList.toggle('active', s==='1688');$('tab-taobao')?.classList.toggle('active', s==='taobao');if($('store-1688-search-tools'))$('store-1688-search-tools').style.display=s==='1688'?'grid':'none';if($('store-1688-search-status'))$('store-1688-search-status').style.display=s==='1688'?'block':'none';currentCat = 'الكل';filterStoreProducts()};
-window.filterStoreProducts = function(){const t=($('store-search')?.value||'').toLowerCase();let f=state.products.filter(p=>p.store===currentStore&&String(p.name||'').toLowerCase().includes(t));if(currentStore==='1688'){const remoteFilter=t&&last1688SearchQuery.toLowerCase()===t?'':t;f=f.concat(remote1688Products.filter(p=>String(p.name||'').toLowerCase().includes(remoteFilter)&&!f.some(x=>x.url&&x.url===p.url)))}if(currentCat!=='الكل')f=f.filter(p=>p.category===currentCat);renderProducts(f,'store-products')};
+let storeSearchTerms={1688:'',taobao:''};
+window.switchStore=function(s){if(!['1688','taobao'].includes(s))return;const search=$('store-search'),grid=$('store-products');if(search)storeSearchTerms[currentStore]=search.value||'';const applySwitch=()=>{currentStore=s;if(search){search.value=storeSearchTerms[s]||'';search.placeholder=s==='1688'?'ابحث في منتجات 1688 أو اكتب كلمة بحث':'ابحث في منتجات تاوباو المضافة إلى سند'}$('tab-1688')?.classList.toggle('active',s==='1688');$('tab-taobao')?.classList.toggle('active',s==='taobao');$('tab-1688')?.setAttribute('aria-selected',String(s==='1688'));$('tab-taobao')?.setAttribute('aria-selected',String(s==='taobao'));if($('store-1688-search-tools'))$('store-1688-search-tools').style.display=s==='1688'?'grid':'none';if($('store-1688-search-status'))$('store-1688-search-status').style.display=s==='1688'?'block':'none';if($('store-taobao-hint'))$('store-taobao-hint').style.display=s==='taobao'?'block':'none';currentCat='الكل';document.querySelectorAll('#screen-stores .categories-scroll .tab').forEach(tab=>tab.classList.toggle('active',tab.textContent.trim()==='الكل'));filterStoreProducts();requestAnimationFrame(()=>grid?.classList.remove('store-switching'))};if(grid){grid.classList.add('store-switching');requestAnimationFrame(applySwitch)}else applySwitch()};
+window.filterStoreProducts = function(){const query=($('store-search')?.value||'').trim();storeSearchTerms[currentStore]=query;const t=query.toLowerCase();let f=state.products.filter(p=>p.store===currentStore&&String(p.name||'').toLowerCase().includes(t));if(currentStore==='1688'){const remoteFilter=t&&last1688SearchQuery.toLowerCase()===t?'':t;f=f.concat(remote1688Products.filter(p=>String(p.name||'').toLowerCase().includes(remoteFilter)&&!f.some(x=>x.url&&x.url===p.url)))}if(currentCat!=='الكل')f=f.filter(p=>p.category===currentCat);renderProducts(f,'store-products')};
 window.filterStoreCategory = function(cat, el){currentCat = cat;document.querySelectorAll('#screen-stores .categories-scroll .tab').forEach(t=>t.classList.remove('active'));if(el) el.classList.add('active');filterStoreProducts()};
 
 // ============ PRODUCT DETAILS ============
@@ -2868,20 +2872,23 @@ try{await remove(ref(db, `orders/${String(fbKey)}`));showToast('تم حذف ال
 catch(err){console.error('[SANAD] delete order:',err);showToast('فشل حذف الطلب: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 
+function normalizeProductStore(value){const store=String(value||'').toLowerCase();return store==='1688'||store==='taobao'?store:'unknown'}
+function filterAdminProductList(products,storeFilter='all',query=''){const term=String(query||'').trim().toLowerCase();return(Array.isArray(products)?products:[]).filter(product=>{const store=normalizeProductStore(product.store),matchesStore=storeFilter==='all'||store===storeFilter,text=`${product.name||''} ${product.category||''}`.toLowerCase();return matchesStore&&(!term||text.includes(term))})}
 function loadAdminProducts(){
-const c = $('admin-products-list');
-if(!c) return;
-c.innerHTML = '';
-if(state.products.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa-cube"></i><h3>لا توجد منتجات</h3></div>';return}
-state.products.forEach(p => {
-const el = document.createElement('div');
-el.className = 'admin-item';
-const key = String(p.firebaseKey || p.id);
-el.innerHTML = `<img src="${p.image}"><div class="admin-item-info"><h4>${p.name}</h4><p>${p.priceCNY} CNY • ${p.store} • مخزون: ${p.stock || 0}</p></div><div class="admin-item-actions"><button type="button" title="تعديل المنتج" aria-label="تعديل المنتج" class="admin-icon-btn edit" onclick="openProductForm('${key.replace(/'/g,"\\'")}')"><i class="fas fa-edit"></i></button><button type="button" title="حذف المنتج" aria-label="حذف المنتج" class="admin-icon-btn delete" onclick="deleteProduct('${key.replace(/'/g,"\\'")}')"><i class="fas fa-trash"></i></button></div>`;
+const c=$('admin-products-list');if(!c)return;
+const products=Array.isArray(state.products)?state.products:[],storeFilter=$('admin-products-store-filter')?.value||'all',query=$('admin-products-search')?.value||'',filtered=filterAdminProductList(products,storeFilter,query),count=$('admin-products-count');
+if(count)count.textContent=`عرض ${filtered.length} من ${products.length} منتج`;
+c.innerHTML='';
+if(!filtered.length){const storeName=storeFilter==='taobao'?'تاوباو':storeFilter==='1688'?'1688':'المتجر';c.innerHTML=`<div class="empty-state"><i class="fas fa-box-open"></i><h3>${products.length?'لا توجد منتجات مطابقة':'لا توجد منتجات بعد'}</h3><p>يمكنك إضافة منتج مباشرة إلى ${storeName} من هنا.</p><button type="button" class="admin-action-btn" onclick="openProductForm()"><i class="fas fa-plus"></i> إضافة منتج</button></div>`;return}
+filtered.forEach(product=>{
+const el=document.createElement('div');el.className='admin-item';
+const key=String(product.firebaseKey||product.id),safeKey=key.replace(/'/g,"\\'"),store=normalizeProductStore(product.store),storeName=store==='taobao'?'تاوباو':store==='1688'?'1688':'غير محدد',image=adminCodeEscape(safeProductImageUrl(product.image)||''),name=adminCodeEscape(product.name||'—'),category=adminCodeEscape(product.category||'بدون تصنيف'),price=Number.isFinite(Number(product.priceCNY))?Number(product.priceCNY).toFixed(2):'—',stock=Number(product.stock)||0;
+el.innerHTML=`<img src="${image}" alt=""><div class="admin-item-info"><h4>${name}</h4><p>${price} CNY • متجر ${storeName} • ${category} • مخزون: ${stock}</p></div><div class="admin-item-actions"><button type="button" title="تعديل المنتج" aria-label="تعديل المنتج" class="admin-icon-btn edit" onclick="openProductForm('${safeKey}')"><i class="fas fa-edit"></i></button><button type="button" title="حذف المنتج" aria-label="حذف المنتج" class="admin-icon-btn delete" onclick="deleteProduct('${safeKey}')"><i class="fas fa-trash"></i></button></div>`;
 c.appendChild(el);
 });
 }
 
+window.updateProductFormTitle=function(){const title=$('product-form-title');if(!title)return;const store=$('product-form-store')?.value==='taobao'?'تاوباو':'1688',editing=!!$('product-form-id')?.value;title.textContent=editing?`تعديل منتج — ${store}`:`إضافة منتج إلى ${store}`};
 window.openProductForm = function(id = null){
 if(!requireAdmin())return;
 const modal=$('product-form-modal');if(modal.parentElement!==$('admin-screen'))$('admin-screen').appendChild(modal);modal.classList.add('admin-modal-overlay');
@@ -2904,7 +2911,9 @@ $('product-form-price').value = '';
 $('product-form-image').value = '';
 $('product-form-url').value = '';
 $('product-form-stock').value = 10;
+const selectedStore=$('admin-products-store-filter')?.value||'all';$('product-form-store').value=selectedStore==='taobao'?'taobao':'1688';$('product-form-category').value='أزياء';
 }
+updateProductFormTitle();
 $('product-form-modal').classList.add('active');
 };
 window.closeProductForm = function(){$('product-form-modal').classList.remove('active')};
