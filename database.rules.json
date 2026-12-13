@@ -228,6 +228,19 @@
         ".validate": "newData.hasChildren(['packageId','uid','shippingCode','trackingNumber','status','createdAt','updatedAt','statusHistory']) && newData.child('packageId').val() === $packageId && newData.child('uid').isString() && newData.child('shippingCode').isString() && newData.child('trackingNumber').isString() && newData.child('trackingNumber').val().length > 0 && newData.child('trackingNumber').val().length <= 120 && newData.child('status').isString() && newData.child('createdAt').isNumber() && newData.child('updatedAt').isNumber() && newData.child('statusHistory').hasChildren()"
       }
     },
+    "shipmentRecords": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || (query.orderByChild === 'uid' && query.equalTo === auth.uid))",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".indexOn": ["uid", "personalCode", "createdAt", "updatedAt"],
+      "$shipmentId": {
+        ".validate": "newData.hasChildren(['shipmentId','uid','personalCode','status','createdAt','createdBy','updatedAt','updatedBy','history']) && newData.child('shipmentId').val() === $shipmentId && newData.child('uid').isString() && newData.child('personalCode').isString() && newData.child('status').isString() && newData.child('createdAt').isNumber() && newData.child('createdBy').isString() && newData.child('updatedAt').isNumber() && newData.child('updatedBy').isString() && newData.child('history').hasChildren()",
+        "history": {
+          "$eventId": {
+            ".validate": "newData.hasChildren(['status','updatedAt','updatedBy','action','note']) && newData.child('status').isString() && newData.child('updatedAt').isNumber() && newData.child('updatedBy').isString() && newData.child('action').isString() && newData.child('note').isString() && newData.child('note').val().length <= 1200 && (newData.child('action').val() === 'created' || newData.child('action').val() === 'status-update' || newData.child('action').val() === 'status-correction' || newData.child('action').val() === 'note-update')"
+          }
+        }
+      }
+    },
     "trackingPackagesStatusHistory": {
       ".read": false,
       ".write": false

@@ -8,6 +8,7 @@ const {
   formatShippingCode,
   isValidShippingCode
 } = require('./shipping-code-core');
+const { STATUSES: SHIPMENT_STATUSES, createRecord: createShipmentRecord, applyUpdate: applyShipmentUpdate } = require('./shipment-record-core');
 
 initializeApp({
   databaseURL: process.env.DATABASE_URL || 'https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app'
@@ -244,6 +245,68 @@ exports.adminManageShippingCode = onCall({ region: 'europe-west1' }, async (requ
     return { imported: results.length, results };
   }
   throw new HttpsError('invalid-argument', 'عملية إدارة غير معروفة.');
+});
+
+exports.adminManageShipmentRecord = onCall({ region: 'europe-west1' }, async (request) => {
+  const adminUid = await requireAdmin(request);
+  const data = request.data || {};
+  const action = String(data.action || '');
+
+  if (action === 'create') {
+    const uid = String(data.uid || '').trim();
+    const personalCode = String(data.personalCode || '').trim();
+    if (!uid || !personalCode) throw new HttpsError('invalid-argument', 'معرّف العميل والكود الشخصي مطلوبان.');
+    const userSnapshot = await db.ref(`users/${uid}`).once('value');
+    if (!userSnapshot.exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
+    if (userSnapshot.val()?.shippingCode !== personalCode) throw new HttpsError('failed-precondition', 'الكود الشخصي لا يطابق كود حساب العميل.');
+    const recordRef = db.ref('shipmentRecords').push();
+    const eventId = db.ref(`shipmentRecords/${recordRef.key}/history`).push().key;
+    const now = Date.now();
+    let record;
+    try {
+      record = createShipmentRecord({ shipmentId: recordRef.key, uid, personalCode, reference: data.reference, adminUid, now, eventId });
+    } catch (error) {
+      throw new HttpsError('invalid-argument', error.message);
+    }
+    await recordRef.set(record);
+    return record;
+  }
+
+  if (action === 'updateStatus') {
+    const shipmentId = String(data.shipmentId || '').trim();
+    if (!shipmentId || /[.#$\[\]/]/.test(shipmentId)) throw new HttpsError('invalid-argument', 'معرّف سجل الشحنة غير صالح.');
+    if (Object.prototype.hasOwnProperty.call(data, 'uid') || Object.prototype.hasOwnProperty.call(data, 'personalCode')) {
+      throw new HttpsError('invalid-argument', 'لا يمكن تغيير العميل أو الكود الشخصي في سجل الشحنة.');
+    }
+    const hasStatus = data.status !== undefined && data.status !== null;
+    if (!hasStatus && data.customerNote === undefined) throw new HttpsError('invalid-argument', 'أرسل حالة جديدة أو ملاحظة للعميل.');
+    if (hasStatus && !SHIPMENT_STATUSES.includes(data.status)) throw new HttpsError('invalid-argument', 'حالة الشحنة غير معتمدة.');
+    if (typeof data.correction !== 'undefined' && typeof data.correction !== 'boolean') throw new HttpsError('invalid-argument', 'قيمة تصحيح الحالة غير صالحة.');
+    const note = data.customerNote === undefined ? undefined : String(data.customerNote);
+    if (note !== undefined && note.length > 1200) throw new HttpsError('invalid-argument', 'ملاحظة العميل يجب ألا تتجاوز 1200 حرف.');
+    const recordRef = db.ref(`shipmentRecords/${shipmentId}`);
+    const eventId = db.ref(`shipmentRecords/${shipmentId}/history`).push().key;
+    const now = Date.now();
+    let validationError = null;
+    const result = await recordRef.transaction((current) => {
+      if (!current) return;
+      try {
+        validationError = null;
+        return applyShipmentUpdate(current, { status: data.status, customerNote: note, correction: data.correction === true, updatedBy: adminUid, now, eventId });
+      } catch (error) {
+        validationError = error;
+        return;
+      }
+    });
+    if (validationError) throw new HttpsError('invalid-argument', validationError.message);
+    if (!result.committed) {
+      const snapshot = await recordRef.once('value');
+      if (!snapshot.exists()) throw new HttpsError('not-found', 'سجل الشحنة غير موجود.');
+      throw new HttpsError('aborted', 'تعذر تحديث سجل الشحنة؛ أعد المحاولة.');
+    }
+    return result.snapshot.val();
+  }
+  throw new HttpsError('invalid-argument', 'عملية إدارة سجل الشحنة غير معروفة.');
 });
 
 const TRACKING_STATUSES = [
