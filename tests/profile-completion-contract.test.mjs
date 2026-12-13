@@ -6,6 +6,9 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('profile completion modal and all post-login entry points are removed', () => {
   assert.match(html, /id="login-screen"/);
+  assert.doesNotMatch(html, /id="guest-login-btn"/);
+  assert.match(html, /auth-email[^>]*onclick="showLoginStep\('email'\)"/);
+  assert.match(html, /auth-phone[^>]*onclick="showLoginStep\('phone'\)"/);
   assert.doesNotMatch(html, /profile-completion-modal|profile-completion-cta|showProfileCompletion|openProfileCompletion|submitProfileCompletion/);
   assert.match(html, /const code=state\.userData\?\.shippingCode;if\(!code\)\{showToast\(/);
 });
