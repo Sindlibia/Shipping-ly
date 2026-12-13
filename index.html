@@ -787,6 +787,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 
 <div class="section-title"><h3>منتجات مميزة</h3><a onclick="showScreen('screen-stores')">عرض الكل</a></div>
 <div class="product-grid" id="home-products"></div>
+<div class="company-info-card" style="margin-top:18px;border-right:4px solid var(--accent);line-height:1.85;font-size:.82rem"><h3 style="font-size:1rem;color:var(--accent);margin-bottom:8px">📢 بخصوص دفع قيمة الشحن – شركة سند للشحن الجوي والبحري</h3><p>زبوننا الكريم، نود إعلامكم بأن قيمة الشحن لا تُدفع مسبقاً، وإنما يتم دفعها عند وصول الشحنة إلى مقر الشركة في ليبيا.</p><p>بالنسبة للشحن الجوي، يتم تحديد الوزن الفعلي للشحنة بالكيلوغرام.</p><p>وبالنسبة للشحن البحري، يتم قياس الحجم الفعلي للشحنة بالمتر المكعب (CBM).</p><p>بعد تحديد القياسات النهائية، يتم اعتماد قيمة الشحن وإبلاغكم بالمبلغ المستحق.</p></div>
 </section>
 
 <section id="screen-calculators" class="screen">
@@ -1004,6 +1005,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="admin-overview"><h3><i class="fas fa-chart-line"></i> مركز إدارة سند</h3><p>تابع الطلبات والمنتجات واضبط سعر الدولار مقابل الدينار الليبي. الأسعار في التطبيق تُعاد حسابها تلقائياً بعد الحفظ.</p></div>
 <div class="admin-tabs">
 <div class="admin-tab active" onclick="switchAdminTab('orders',this)"><i class="fas fa-list"></i> الطلبات</div>
+<div class="admin-tab" onclick="switchAdminTab('invoices',this)"><i class="fas fa-file-invoice-dollar"></i> فواتير الشحن</div>
 <div class="admin-tab" onclick="switchAdminTab('shipping-codes',this)"><i class="fas fa-barcode"></i> أكواد التتبع</div>
 <div class="admin-tab" onclick="switchAdminTab('tracking',this)"><i class="fas fa-location-dot"></i> تتبع الشحنات</div>
 <div class="admin-tab" onclick="switchAdminTab('shipments',this)"><i class="fas fa-route"></i> سجلات الشحن</div>
@@ -1046,6 +1048,12 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="admin-panel active" id="admin-panel-orders">
 <div class="admin-toolbar"><h3>الطلبات</h3><button class="admin-action-btn secondary" onclick="loadAdminOrders()"><i class="fas fa-sync-alt"></i> تحديث</button></div>
 <div id="admin-orders-list"></div>
+</div>
+
+<div class="admin-panel" id="admin-panel-invoices">
+<div class="admin-toolbar"><h3><i class="fas fa-file-invoice-dollar" style="color:var(--accent)"></i> فواتير الشحن</h3><button class="admin-action-btn secondary" onclick="loadAdminInvoices()"><i class="fas fa-sync-alt"></i> تحديث</button></div>
+<div class="calc-settings-section"><h4>إنشاء فاتورة تقديرية</h4><div class="calc-grid"><label>UID العميل<input id="invoice-uid" class="form-control" dir="ltr"></label><label>كود الشحن<input id="invoice-code" class="form-control" dir="ltr" placeholder="MMT_MW0150"></label><label>طريقة الشحن<select id="invoice-method" class="form-control"><option value="air">جوي</option><option value="sea">بحري</option></select></label><label>الوزن (كجم)<input id="invoice-weight" class="form-control" type="number" min="0" step="0.01"></label><label>الحجم (CBM)<input id="invoice-volume" class="form-control" type="number" min="0" step="0.0001"></label><label>السعر لكل وحدة (USD)<input id="invoice-rate" class="form-control" type="number" min="0" step="0.01"></label><label>التكلفة الإجمالية USD<input id="invoice-usd" class="form-control" type="number" min="0" step="0.01"></label><label>سعر الدولار مقابل الدينار<input id="invoice-exchange" class="form-control" type="number" min="0" step="0.01"></label></div><p id="invoice-lyd-preview" class="shipping-hint">الإجمالي بالدينار: —</p><button class="admin-action-btn success" onclick="createShippingInvoice()"><i class="fas fa-save"></i> حفظ فاتورة تقديرية</button></div>
+<div id="admin-invoices-list"><div class="empty-state"><i class="fas fa-circle-notch fa-spin"></i><h3>جاري التحميل...</h3></div></div>
 </div>
 
 <div class="admin-panel" id="admin-panel-products">
@@ -2180,12 +2188,15 @@ const snap = await get(query(ref(db, 'orders'), orderByChild('uid'), equalTo(sta
 if(snap.exists()){
 const userOrders = Object.entries(snap.val()).map(([k, v]) => ({fbKey: k, ...v}));
 userOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-state.orders = userOrders;
-renderOrders();
-if(showMsg) showToast(`تم تحميل ${userOrders.length} طلب`,'success');
-} else {state.orders = [];renderOrders()}
-}catch(err){c.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle" style="color:var(--warning)"></i><h3>تعذر التحميل</h3></div>'}
-};
+	state.orders = userOrders;
+	renderOrders();
+	loadCustomerInvoices();
+	if(showMsg) showToast(`تم تحميل ${userOrders.length} طلب`,'success');
+	} else {state.orders = [];renderOrders();loadCustomerInvoices()}
+	}catch(err){c.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle" style="color:var(--warning)"></i><h3>تعذر التحميل</h3></div>'}
+	};
+
+window.loadCustomerInvoices=async function(){const c=$('orders-container');if(!c||!state.user)return;try{const snap=await get(query(ref(db,'shippingInvoices'),orderByChild('customerUid'),equalTo(state.user.uid)));if(!snap.exists())return;const box=document.createElement('div');box.className='company-info-card';box.innerHTML='<h3 style="font-size:1rem;color:var(--accent);margin-bottom:10px"><i class="fas fa-file-invoice-dollar"></i> فواتير الشحن</h3>'+Object.values(snap.val()).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(i=>`<div style="border-top:1px solid var(--border);padding:10px 0;font-size:.78rem;line-height:1.8"><b>${i.shippingCode||'—'}</b> — ${i.method==='air'?'جوي':'بحري'}<br>${i.method==='air'?`الوزن: ${i.weight||0} كجم`:`الحجم: ${i.volume||0} CBM`} • السعر: ${i.rate||0} USD للوحدة<br>الإجمالي: ${i.totalUSD||0} USD × ${i.exchangeRate||0} = <b>${invoiceMoney(i.totalLYD)} د.ل</b><br><span style="color:${i.status==='approved'?'var(--success)':'var(--warning)'}">${i.status==='approved'?'فاتورة معتمدة':'فاتورة تقديرية'}</span> • الدفع: ${i.paymentStatus==='paid'?'مكتمل':'غير مدفوع'}</div>`).join('');c.prepend(box)}catch(e){console.warn('[SANAD] invoices:',e)}};
 
 function buildWhatsAppMessage(order){
 const customer=order.customer||{};
@@ -2621,6 +2632,13 @@ finally{window.__sanadBulkPublishing=false;persistBulkImport();renderBulkImportQ
 
 // ============ ADMIN ============
 function requireAdmin(){if(state.user&&state.isAdmin)return true;showToast('غير مصرح: هذه العملية للمشرف فقط.','error');return false}
+async function notifyCustomer(uid,title,body){if(!uid)return false;try{await set(push(ref(db,'app-notifications')),{title,body,targetUids:[uid],audience:'targeted',status:'published',createdAt:Date.now(),sentBy:state.user?.uid||null});return true}catch(e){console.error('[SANAD] customer notification:',e);return false}}
+function invoiceMoney(v){return Number(v||0).toLocaleString('ar-LY',{minimumFractionDigits:2,maximumFractionDigits:2})}
+window.createShippingInvoice=async function(){if(!requireAdmin())return;const uid=$('invoice-uid').value.trim(),code=$('invoice-code').value.trim(),method=$('invoice-method').value,weight=Number($('invoice-weight').value)||0,volume=Number($('invoice-volume').value)||0,rate=Number($('invoice-rate').value)||0,totalUSD=Number($('invoice-usd').value)||0,exchangeRate=Number($('invoice-exchange').value)||state.rateLYD;if(!uid||!code||totalUSD<=0||exchangeRate<=0)return showToast('أكمل بيانات الفاتورة والتكلفة','error');const invoice={customerUid:uid,shippingCode:code,method,weight,volume,rate,totalUSD,exchangeRate,totalLYD:totalUSD*exchangeRate,status:'estimated',paymentStatus:'unpaid',createdAt:Date.now(),history:[{status:'estimated',createdAt:Date.now(),by:state.user.uid}]};try{await set(push(ref(db,'shippingInvoices')),invoice);const notified=await notifyCustomer(uid,'فاتورة شحن تقديرية',`تم إنشاء فاتورة تقديرية للكود ${code}: ${invoiceMoney(invoice.totalLYD)} د.ل. لا يتم الدفع قبل اعتماد الفاتورة النهائية ووصول الشحنة.`);showToast(notified?'تم حفظ الفاتورة وإرسال الإشعار ✓':'تم حفظ الفاتورة؛ تعذر إرسال الإشعار','success');loadAdminInvoices()}catch(e){showToast('فشل إنشاء الفاتورة: '+e.message,'error')}};
+window.approveShippingInvoice=async function(id,uid){if(!requireAdmin())return;try{const snap=await get(ref(db,`shippingInvoices/${id}`));if(!snap.exists())return showToast('الفاتورة غير موجودة','error');const old=snap.val();const now=Date.now(),history=[...(old.history||[]),{status:'approved',createdAt:now,by:state.user.uid}];await update(ref(db,`shippingInvoices/${id}`),{status:'approved',approvedAt:now,approvedBy:state.user.uid,history});const notified=await notifyCustomer(uid,'تم اعتماد فاتورة الشحن',`تم اعتماد الفاتورة النهائية للكود ${old.shippingCode}: ${invoiceMoney(old.totalLYD)} د.ل. الدفع متاح الآن بعد تأكيدك.`);showToast(notified?'تم اعتماد الفاتورة وإرسال الإشعار ✓':'تم اعتماد الفاتورة؛ تعذر إرسال الإشعار','success');loadAdminInvoices()}catch(e){showToast('فشل اعتماد الفاتورة: '+e.message,'error')}};
+window.editShippingInvoice=async function(id){if(!requireAdmin())return;try{const snap=await get(ref(db,`shippingInvoices/${id}`));if(!snap.exists())return;const old=snap.val(),usd=Number(prompt('التكلفة الإجمالية بالدولار',old.totalUSD)),rate=Number(prompt('سعر الدولار مقابل الدينار',old.exchangeRate));if(!Number.isFinite(usd)||usd<0||!Number.isFinite(rate)||rate<=0)return showToast('لم يتم تعديل الفاتورة','info');const now=Date.now(),history=[...(old.history||[]),{status:'edited',createdAt:now,by:state.user.uid,totalUSD:usd,exchangeRate:rate}];await update(ref(db,`shippingInvoices/${id}`),{totalUSD:usd,exchangeRate:rate,totalLYD:usd*rate,history});showToast('تم تعديل الفاتورة وتسجيل التغيير ✓','success');loadAdminInvoices()}catch(e){showToast('فشل تعديل الفاتورة: '+e.message,'error')}};
+window.markShippingInvoicePaid=async function(id,uid){if(!requireAdmin())return;try{const snap=await get(ref(db,`shippingInvoices/${id}`));if(!snap.exists()||snap.val().status!=='approved')return showToast('لا يمكن تسجيل الدفع قبل اعتماد الفاتورة','error');const old=snap.val(),now=Date.now(),history=[...(old.history||[]),{status:'paid',createdAt:now,by:state.user.uid}];await update(ref(db,`shippingInvoices/${id}`),{paymentStatus:'paid',paidAt:now,paidBy:state.user.uid,history});await set(push(ref(db,'financialTransactions')),{type:'shipping_invoice_payment',invoiceId:id,customerUid:uid,amountLYD:old.totalLYD,amountUSD:old.totalUSD,createdAt:now,recordedBy:state.user.uid});const notified=await notifyCustomer(uid,'تم تسجيل الدفع',`تم تسجيل دفع فاتورة الشحن للكود ${old.shippingCode}.`);showToast(notified?'تم تسجيل الدفع وإرسال الإشعار ✓':'تم تسجيل الدفع؛ تعذر إرسال الإشعار','success');loadAdminInvoices()}catch(e){showToast('فشل تسجيل الدفع: '+e.message,'error')}};
+window.loadAdminInvoices=async function(){const c=$('admin-invoices-list');if(!c)return;try{const snap=await get(ref(db,'shippingInvoices'));const entries=snap.exists()?Object.entries(snap.val()).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0)):[];if(!entries.length){c.innerHTML='<div class="empty-state"><i class="fas fa-file-invoice"></i><h3>لا توجد فواتير</h3></div>';return}c.innerHTML=entries.map(([id,i])=>`<div class="admin-item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><strong>${i.shippingCode||'—'} — ${i.method==='air'?'جوي':'بحري'}</strong><span style="color:${i.status==='approved'?'var(--success)':'var(--warning)'}">${i.status==='approved'?'فاتورة معتمدة':'فاتورة تقديرية'}</span></div><p style="font-size:.78rem;color:var(--text-muted);margin:6px 0">${i.method==='air'?`${i.weight||0} كجم × ${i.rate||0}$`:`${i.volume||0} CBM × ${i.rate||0}$`} • ${invoiceMoney(i.totalUSD)} USD × ${i.exchangeRate} = <b>${invoiceMoney(i.totalLYD)} د.ل</b><br>الدفع: ${i.paymentStatus==='paid'?'مدفوع':'غير مدفوع'} • ${new Date(i.createdAt).toLocaleString('ar')}</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="admin-action-btn secondary" onclick="editShippingInvoice('${id}')">تعديل السعر</button>${i.status!=='approved'?`<button class="admin-action-btn success" onclick="approveShippingInvoice('${id}','${i.customerUid}')">اعتماد نهائي</button>`:''}${i.status==='approved'&&i.paymentStatus!=='paid'?`<button class="admin-action-btn secondary" onclick="markShippingInvoicePaid('${id}','${i.customerUid}')">تسجيل الدفع يدوياً</button>`:''}</div></div>`).join('')}catch(e){c.innerHTML='<div class="empty-state">تعذر تحميل الفواتير</div>'}};
 window.resetRevenue = async function(){
 if(!requireAdmin())return;
 if(!confirm('تصفير الإيرادات؟ ستبقى الطلبات محفوظة، لكن لن تُحسب الطلبات السابقة في الإجمالي.'))return;
@@ -2653,14 +2671,16 @@ $('stat-orders').textContent = orders.length;
 $('stat-revenue').textContent = Math.round(totalRev).toLocaleString('ar');
 $('stat-products').textContent = state.products.length;
 $('stat-pending').textContent = pending;
-loadAdminOrders(orders);
-loadAdminProducts();
+	loadAdminOrders(orders);
+	loadAdminInvoices();
+	loadAdminProducts();
 	loadAdminBanners();
 	loadChinaWarehouseAdminForm();
 	$('admin-rate-lyd').textContent = state.rateLYD;
 $('admin-rate-cny').textContent = state.rateCNY;
 	$('admin-input-rate-lyd').value = state.rateLYD;
 	$('admin-input-rate-cny').value = state.rateCNY;
+	$('invoice-exchange').value=state.rateLYD;
 	$('admin-air-rate').value=shippingConfig.airPerKg;$('admin-sea-min-cbm').value=shippingConfig.seaMinCbm;$('admin-sea-min-price').value=shippingConfig.seaMinPrice;$('admin-sea-rate').value=shippingConfig.seaPerCbm;
 	}catch(err){console.error(err)}
 }
