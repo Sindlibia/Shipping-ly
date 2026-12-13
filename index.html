@@ -702,11 +702,6 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="toast-container" id="toast-container"></div>
 <div id="network-banner" role="status" aria-live="polite" hidden>أنت غير متصل — بعض الخدمات تحتاج إلى الإنترنت</div>
 
-<div id="profile-completion-modal" class="hidden" style="position:fixed;inset:0;z-index:9600;background:rgba(15,23,42,.62);padding:18px;display:none;align-items:center;justify-content:center">
-<div class="login-card" style="min-height:0;max-width:460px;border-radius:18px;padding:24px;display:block">
-<h3 style="color:#941225;margin-bottom:8px">أكمل بيانات حسابك</h3><p style="font-size:.82rem;color:#64748B;line-height:1.7;margin-bottom:14px">نحتاج الاسم الثلاثي ورقم واتساب الليبي لإصدار كود الشحن الدائم. لن نعتبر واتساب موثقاً إلا إذا تم تنفيذ تحقق فعلي.</p>
-<div id="profile-completion-error" class="login-error"></div><input id="profile-full-name" class="login-input" placeholder="الاسم الثلاثي" autocomplete="name"><input id="profile-whatsapp" class="login-input" placeholder="واتساب: 0927114536 أو +218927114536" maxlength="16" inputmode="tel" autocomplete="tel"><button class="auth-btn auth-email" id="profile-completion-submit" onclick="submitProfileCompletion()">حفظ البيانات وإصدار الكود</button>
-</div></div>
 <div id="app-container" class="hidden">
 <header class="top-header">
 <div class="header-logo" id="logo-hold"><img class="header-emblem" src="./assets/sanad-emblem.webp" alt="شعار سند" width="52" height="42"><div><h1>سـنـد<span>.</span></h1><small>تسوّق • شحن جوي وبحري</small></div></div>
@@ -780,7 +775,6 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <p style="margin:10px 0 0;color:var(--text-muted)">يرجى كتابة هذا الكود على جميع صناديق الشحنة عند إرسال البضائع إلى مخازن الشركة في الصين.</p>
 <div class="shipping-code-row"><b>AIR FREIGHT:</b><span id="personal-air-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="air" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
 <div class="shipping-code-row"><b>SEA FREIGHT:</b><span id="personal-sea-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="sea" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
-<button type="button" id="profile-completion-cta" class="btn-outline hidden" style="width:100%;margin-top:14px" onclick="openProfileCompletion()">أكمل بياناتك للحصول على كود الشحن</button>
 </section>
 
 <div class="section-title"><h3>التصنيفات</h3></div>
@@ -1450,29 +1444,18 @@ const valid=typeof code==='string' && /^MMT_MW\d{4}$/.test(code);
 const values={code:valid?code:'—',air:valid?`AIR - ${code}`:'—',sea:valid?`SEA - ${code}`:'—'};
 for(const [id,value] of [['personal-shipping-code',values.code],['personal-air-code',values.air],['personal-sea-code',values.sea]]){const el=$(id);if(el)el.textContent=value}
 }
-function renderPersonalShippingCode(){const code=state.userData?.shippingCode||'';setPersonalShippingCode(code);$('profile-completion-cta')?.classList.toggle('hidden',Boolean(code))}
+function renderPersonalShippingCode(){setPersonalShippingCode(state.userData?.shippingCode||'')}
 window.copyShippingCodeValue=async function(button){
-const code=state.userData?.shippingCode;if(!code){showProfileCompletion();return}
+const code=state.userData?.shippingCode;if(!code){showToast('لا يوجد كود شحن مرتبط بحسابك. تواصل مع الإدارة للمساعدة.','info');return}
 const key=button?.dataset.shippingCopy;const value=key==='air'?`AIR - ${code}`:key==='sea'?`SEA - ${code}`:code;
 try{await copyText(value);showToast('تم نسخ كود الشحن ✓','success')}catch(_){showToast('تعذر النسخ تلقائياً؛ اضغط مطولاً على النص لنسخه','error')}
 };
-function profileCompletionError(message){const el=$('profile-completion-error');if(el){el.textContent=message;el.classList.add('show')}}
-function showProfileCompletion(){const modal=$('profile-completion-modal');if(!modal)return;modal.classList.remove('hidden');modal.style.display='flex';$('profile-full-name').value=state.userData?.fullName||state.userData?.displayName||'';$('profile-whatsapp').value=state.userData?.whatsapp||''}
-window.openProfileCompletion=function(){if(!state.user)return showToast('سجّل الدخول أولاً.','info');showProfileCompletion()};
-function hideProfileCompletion(){const modal=$('profile-completion-modal');if(modal){modal.classList.add('hidden');modal.style.display='none'}}
 async function completeCustomerProfile(fullName, whatsapp){
 const result=await completeCustomerProfileCallable({fullName,whatsapp});
 const data=result.data||{};
 state.userData={...(state.userData||{}),fullName:data.fullName,displayName:data.fullName,whatsapp:data.whatsapp,whatsappVerified:false,shippingCode:data.shippingCode};
-updateProfileDisplay();renderPersonalShippingCode();hideProfileCompletion();return data;
+updateProfileDisplay();renderPersonalShippingCode();return data;
 }
-window.submitProfileCompletion=async function(){
-if(!state.user)return;
-const button=$('profile-completion-submit');const fullName=$('profile-full-name').value.trim();const whatsapp=$('profile-whatsapp').value.trim();
-if(fullName.split(/\s+/u).filter(Boolean).length<3)return profileCompletionError('اكتب الاسم الثلاثي على الأقل.');
-if(!normalizePhoneNumber(whatsapp))return profileCompletionError('أدخل رقم واتساب ليبي صحيحاً مثل 0927114536 أو +218927114536.');
-try{button.disabled=true;button.textContent='جاري حفظ البيانات وإصدار الكود…';await completeCustomerProfile(fullName,whatsapp);showToast('تم حفظ بياناتك وإصدار كود الشحن الدائم ✓','success')}catch(error){profileCompletionError(error?.message||'تعذر حفظ البيانات؛ حاول مرة أخرى.')}finally{button.disabled=false;button.textContent='حفظ البيانات وإصدار الكود'}
-};
 
 // ============ AUTH ============
 function showLoginStep(step){document.querySelectorAll('.login-step').forEach(s=>s.classList.remove('active'));$('login-step-'+step).classList.add('active');$('login-error').classList.remove('show');if(step==='main'&&auth.currentUser?.isAnonymous){$('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden')}}
