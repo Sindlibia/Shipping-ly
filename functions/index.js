@@ -155,6 +155,47 @@ exports.adminManageShippingCode = onCall({ region: 'europe-west1' }, async (requ
     }
     return assignCodeToCustomer({ uid: String(data.uid), code, adminUid, source: data.source || 'manual', reason: data.reason || action });
   }
+  if (action === 'unlink') {
+    const code = cleanManualCode(data.code);
+    const uid = String(data.uid || '');
+    if (!uid) throw new HttpsError('invalid-argument', 'معرّف المستخدم مطلوب لإزالة ارتباط الكود.');
+    const [userSnapshot, codeSnapshot] = await Promise.all([
+      db.ref(`users/${uid}`).once('value'),
+      db.ref(`shippingCodes/${code}`).once('value')
+    ]);
+    if (!userSnapshot.exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
+    const user = userSnapshot.val() || {};
+    if (user.shippingCode !== code) throw new HttpsError('failed-precondition', 'هذا الكود لم يعد مرتبطاً بحساب العميل؛ حدّث القائمة وحاول مجدداً.');
+    const now = Date.now();
+    const history = { ...(user.shippingCodeHistory || {}) };
+    history[code] = {
+      ...(history[code] || {}),
+      assignedAt: history[code]?.assignedAt || user.shippingCodeAssignedAt || now,
+      retiredAt: now,
+      retiredBy: adminUid,
+      retirementReason: 'admin-unlink'
+    };
+    const codeEntry = codeSnapshot.val() || {};
+    await db.ref().update({
+      [`users/${uid}/shippingCode`]: null,
+      [`users/${uid}/shippingCodeAssignedAt`]: null,
+      [`users/${uid}/shippingCodeUpdatedAt`]: now,
+      [`users/${uid}/shippingCodeUpdatedBy`]: adminUid,
+      [`users/${uid}/shippingCodeHistory`]: history,
+      [`shippingCodes/${code}`]: {
+        ...codeEntry,
+        code,
+        uid: null,
+        active: false,
+        status: 'historical-unlinked',
+        label: codeEntry.label || user.fullName || user.displayName || '',
+        whatsapp: codeEntry.whatsapp || user.whatsapp || user.phone || '',
+        updatedAt: now,
+        updatedBy: adminUid
+      }
+    });
+    return { uid, code, unlinked: true, historyPreserved: true, accountPreserved: true };
+  }
   if (action === 'delete') {
     const code = cleanManualCode(data.code);
     const [codeSnapshot, usersSnapshot] = await Promise.all([
