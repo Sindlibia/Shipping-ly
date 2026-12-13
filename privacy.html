@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <style>
-    :root{color-scheme:light;--red:#C8102E;--red-deep:#941225;--red-soft:#FFF0F2;--ink:#42131B;--muted:#795A60;--line:#F0C8CE;--paper:#fff;--page:#FFF8F9;--gold:#D99A32}
+    :root{color-scheme:light;--red:#C8102E;--red-deep:#941225;--red-soft:#FFF0F2;--ink:#42131B;--muted:#795A60;--line:#F0C8CE;--paper:#fff;--page:#FFF8F9;--gold:#D99A32;--gold-deep:#8B5A13}
     *{box-sizing:border-box}
     html{scroll-behavior:smooth;scroll-padding-top:18px}
     body{margin:0;background:radial-gradient(circle at 8% 0%,#fff 0 18%,transparent 42%),var(--page);color:var(--ink);font-family:"Tajawal",system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.9;-webkit-font-smoothing:antialiased}
@@ -45,10 +45,27 @@
     .button:hover,.button:focus-visible{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 10px 20px rgba(148,18,37,.22);outline:none}
     .button.secondary{background:#fff;color:var(--red-deep);border:1px solid var(--line);box-shadow:none}
     .tag{display:inline-block;border-radius:999px;background:var(--red-soft);color:var(--red-deep);font-size:.76rem;font-weight:800;padding:3px 9px;margin-inline-start:6px}
+    .luxury-icon{width:43px;height:43px;display:inline-grid;place-items:center;flex:none;border-radius:14px;background:linear-gradient(145deg,#211015,#6E1A28 58%,#D39A3A);border:1px solid rgba(217,154,50,.68);box-shadow:0 8px 18px rgba(81,20,28,.2),inset 0 1px 0 rgba(255,255,255,.28)}
+    .luxury-icon svg{width:24px;height:24px;fill:none;stroke:#FFF4CF;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+    .prohibited-panel{position:relative;overflow:hidden;margin-top:14px;padding:13px;border:1px solid #E6C27D;border-radius:22px;background:linear-gradient(145deg,#FFFDF7,#FFF6E5);box-shadow:0 15px 30px rgba(123,75,17,.1)}
+    .prohibited-panel::before{content:"";position:absolute;inset:8px;border:1px solid rgba(217,154,50,.28);border-radius:16px;pointer-events:none}
+    .prohibited-figure{position:relative;z-index:1;margin:0;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 9px 22px rgba(65,27,8,.14)}
+    .prohibited-figure img{display:block;width:100%;height:auto;max-height:780px;object-fit:contain;background:#fff}
+    .prohibited-badge{position:absolute;top:14px;right:14px;display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:linear-gradient(135deg,rgba(33,16,21,.96),rgba(126,31,45,.94));color:#FFF3C9;font-size:.78rem;font-weight:900;box-shadow:0 7px 16px rgba(0,0,0,.2)}
+    .prohibited-badge svg{width:17px;height:17px;fill:none;stroke:#F6CB67;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
+    .figure-caption{position:relative;z-index:1;margin:11px 2px 2px;text-align:center;color:var(--gold-deep);font-size:.8rem;font-weight:800}
+    .pdf-card{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,#FFF,#FFF7F8);box-shadow:0 10px 24px rgba(148,18,37,.07)}
+    .pdf-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+    .pdf-title{display:flex;align-items:center;gap:10px;color:var(--red-deep);font-weight:900}
+    .pdf-title-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--red-soft);color:var(--red-deep);font-size:1.1rem}
+    .pdf-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .pdf-actions .button{min-height:38px;padding:7px 12px;font-size:.8rem}
+    .pdf-viewer{display:block;width:100%;height:clamp(520px,76vh,780px);border:1px solid #E5C2C8;border-radius:14px;background:#fff}
+    .pdf-note{margin:10px 2px 0;color:var(--muted);font-size:.8rem}
     footer{text-align:center;color:var(--muted);font-size:.82rem;padding:8px 10px 28px;font-weight:500}
-    @media(max-width:520px){.hero{padding-top:22px;padding-bottom:70px}.hero-inner{align-items:flex-start;gap:12px}.hero img{width:66px;height:66px;border-radius:17px}.eyebrow{font-size:.74rem}.updated{font-size:.75rem}.card{border-radius:18px;padding:18px 16px}.toc{gap:7px}.toc a{font-size:.8rem;padding-inline:11px}.contact .button{width:100%}p,li{font-size:.92rem}}
+    @media(max-width:520px){.hero{padding-top:22px;padding-bottom:70px}.hero-inner{align-items:flex-start;gap:12px}.hero img{width:66px;height:66px;border-radius:17px}.eyebrow{font-size:.74rem}.updated{font-size:.75rem}.card{border-radius:18px;padding:18px 16px}.toc{gap:7px}.toc a{font-size:.8rem;padding-inline:11px}.contact .button{width:100%}.luxury-icon{width:38px;height:38px;border-radius:12px}.luxury-icon svg{width:21px;height:21px}.pdf-head{align-items:flex-start;flex-direction:column}.pdf-actions{width:100%}.pdf-actions .button{flex:1}.pdf-viewer{height:620px}p,li{font-size:.92rem}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.toc a,.button{transition:none}}
-    @media print{.hero{padding:20px;color:#000;background:#fff;border-bottom:2px solid var(--red)}.hero img,.toc,.contact{display:none}.hero .updated{color:#555}.card{box-shadow:none;border:0;margin:0;padding:0}body{background:#fff;color:#000}section{break-inside:avoid}}
+    @media print{.hero{padding:20px;color:#000;background:#fff;border-bottom:2px solid var(--red)}.hero img,.toc,.contact,.pdf-viewer,.pdf-actions{display:none}.hero .updated{color:#555}.card{box-shadow:none;border:0;margin:0;padding:0}.prohibited-panel{box-shadow:none}.card,.prohibited-panel{break-inside:avoid}body{background:#fff;color:#000}section{break-inside:avoid}}
   </style>
 </head>
 <body>
@@ -58,7 +75,7 @@
       <div>
         <p class="eyebrow">شركة سند للشحن الجوي والبحري</p>
         <h1>سياسة الخصوصية وشروط الاستخدام</h1>
-        <p class="updated">آخر تحديث: 12 ديسمبر 2026</p>
+        <p class="updated">آخر تحديث: 13 ديسمبر 2026</p>
       </div>
     </div>
   </header>
@@ -72,6 +89,8 @@
         <a href="#privacy">سياسة الخصوصية</a>
         <a href="#data">البيانات التي نستخدمها</a>
         <a href="#sharing">مشاركة البيانات</a>
+        <a href="#prohibited-items">المواد المحظورة</a>
+        <a href="#purchase-terms">بنود الشراء</a>
         <a href="#account-deletion">حذف الحساب</a>
         <a href="#terms">شروط الاستخدام</a>
         <a href="#contact">التواصل</a>
@@ -108,6 +127,34 @@
           <li><strong>المتاجر والروابط الخارجية:</strong> قد تفتح رابطًا لمتجر أو مصدر صورة خارجي. يخضع استخدام تلك المواقع لسياساتها الخاصة.</li>
         </ul>
         <p>لا نبيع بيانات الحساب أو الطلبات. قد نعالجها لدى مقدمي الخدمات المذكورين لتشغيل التطبيق وتقديم خدماته.</p>
+      </section>
+
+      <section id="prohibited-items">
+        <h2><span class="luxury-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.2c0 4.4 2.8 7.9 7.5 9.8 4.7-1.9 7.5-5.4 7.5-9.8V6L12 3Z"/><path d="m9 9 6 6M15 9l-6 6"/></svg></span>المواد المحظورة</h2>
+        <p>لأسباب تتعلق بالسلامة والأنظمة الجمركية، لا نقبل شراء أو شحن المواد الموضحة في القائمة أدناه. يتحمل العميل مسؤولية التأكد من أن المنتج مسموح باستيراده إلى وجهته قبل إرسال الطلب.</p>
+        <div class="prohibited-panel">
+          <figure class="prohibited-figure">
+            <img src="./assets/prohibited-items.jpg" alt="قائمة المواد المحظورة في الشحن الجوي والبحري لدى شركة سند" loading="lazy" width="720" height="1080">
+            <span class="prohibited-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.2c0 4.4 2.8 7.9 7.5 9.8 4.7-1.9 7.5-5.4 7.5-9.8V6L12 3Z"/><path d="M12 8v4M12 16h.01"/></svg>قائمة السلامة والشحن</span>
+          </figure>
+          <figcaption class="figure-caption">المواد المحظورة في الشحن الجوي والبحري — شركة سند</figcaption>
+        </div>
+      </section>
+
+      <section id="purchase-terms">
+        <h2><span class="luxury-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h8l3 3v15H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v4h4M8 12h8M8 16h8M8 8h3"/></svg></span>بنود الشراء من المواقع الإلكترونية</h2>
+        <p>أرفقت شركة سند عقد الشراء من المواقع الإلكترونية بصيغته الكاملة. يوضح الملف حدود مسؤولية الشركة، ودورها كوسيط شراء، والتحقق من المنتج، والشكاوى والنزاعات، والتغليف والشحن، والموافقة على الشروط.</p>
+        <div class="pdf-card">
+          <div class="pdf-head">
+            <div class="pdf-title"><span class="pdf-title-icon" aria-hidden="true">▤</span><span>عقد شراء من المواقع الإلكترونية</span></div>
+            <div class="pdf-actions">
+              <a class="button" href="./documents/purchase-terms.pdf" target="_blank" rel="noopener">فتح الملف</a>
+              <a class="button secondary" href="./documents/purchase-terms.pdf" download="بنود-الشراء-من-المواقع-الإلكترونية.pdf">تنزيل PDF</a>
+            </div>
+          </div>
+          <iframe class="pdf-viewer" src="./documents/purchase-terms.pdf#view=FitH" title="بنود الشراء من المواقع الإلكترونية" loading="lazy"></iframe>
+          <p class="pdf-note">إذا لم يظهر العرض داخل المتصفح، استخدم زر «فتح الملف» أو «تنزيل PDF» لقراءته من تطبيق ملفات الهاتف.</p>
+        </div>
       </section>
 
       <section id="retention">

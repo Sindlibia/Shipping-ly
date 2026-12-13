@@ -317,6 +317,16 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .tl-step.current::before{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-glow)}
 .contact-btn{display:flex;align-items:center;justify-content:center;gap:8px;background:#25D366;color:#fff;padding:14px;border-radius:var(--radius-sm);text-decoration:none;font-weight:800;margin-top:10px;font-size:.9rem}
 .order-whatsapp{width:100%;border:0;font-family:inherit;cursor:pointer}
+.whatsapp-fallback-card{text-align:right;border:1px solid #A7F3D0;background:linear-gradient(145deg,#F0FFF6,#FFFFFF);color:#14532D}
+.whatsapp-fallback-card h3{display:flex;align-items:center;gap:9px;color:#15803D;margin:0 0 8px;font-size:1.05rem}
+.whatsapp-fallback-card h3 i{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:#25D366;color:#fff;box-shadow:0 6px 14px rgba(37,211,102,.25)}
+.whatsapp-fallback-card p{font-size:.82rem;line-height:1.7;color:#166534;margin:8px 0 12px}
+.whatsapp-fallback-message{width:100%;min-height:170px;resize:vertical;padding:11px;border:1px solid #BBF7D0;border-radius:11px;background:#fff;color:#14532D;font:inherit;font-size:.78rem;line-height:1.7;direction:rtl;user-select:text}
+.whatsapp-fallback-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.whatsapp-fallback-actions button{min-height:44px;border:0;border-radius:11px;padding:8px 10px;font:inherit;font-weight:900;cursor:pointer}
+.whatsapp-fallback-open{background:#25D366;color:#fff;box-shadow:0 7px 16px rgba(37,211,102,.22)}
+.whatsapp-fallback-copy{background:#fff;color:#15803D;border:1px solid #86EFAC!important}
+.whatsapp-fallback-close{width:100%;min-height:40px;margin-top:8px;border:1px solid #D1FAE5;border-radius:10px;background:#fff;color:#166534;font:inherit;font-weight:800;cursor:pointer}
 .notif-panel{position:fixed;top:0;right:50%;transform:translate(50%,-100%);width:100%;max-width:480px;background:var(--card-bg);border-radius:0 0 24px 24px;box-shadow:var(--shadow-hover);z-index:500;transition:transform .4s;padding:20px;max-height:70vh;overflow-y:auto}
 .notif-panel.show{transform:translate(50%,0)}
 .notif-panel-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid var(--border)}
@@ -867,7 +877,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <p style="font-size:.85rem;margin-bottom:8px"><i class="fab fa-whatsapp" style="color:var(--accent);width:20px"></i> <strong>قسم المشتريات:</strong> 0914114181</p>
 <p style="font-size:.85rem"><i class="fas fa-map-marker-alt" style="color:var(--accent);width:20px"></i> طرابلس - السياحية بجانب زرقاء اليمامة</p>
 </div>
-<div class="social-links"><a href="https://wa.me/218914114181" target="_blank" rel="noopener" class="channel-link"><i class="fab fa-whatsapp"></i> تواصل عبر واتساب</a><a href="https://www.facebook.com/profile.php?id=61591250896634" target="_blank" rel="noopener" class="facebook-link"><i class="fab fa-facebook-f"></i> صفحة فيسبوك سند</a><a href="https://whatsapp.com/channel/0029VbDJYT7BvvsXabxq1h1J" target="_blank" rel="noopener" class="channel-link"><i class="fas fa-bullhorn"></i> قناة واتساب</a></div>
+<div class="social-links"><a href="#" onclick="openConfiguredWhatsApp();return false" class="channel-link"><i class="fab fa-whatsapp"></i> تواصل عبر واتساب</a><a href="https://www.facebook.com/profile.php?id=61591250896634" target="_blank" rel="noopener" class="facebook-link"><i class="fab fa-facebook-f"></i> صفحة فيسبوك سند</a><a href="https://whatsapp.com/channel/0029VbDJYT7BvvsXabxq1h1J" target="_blank" rel="noopener" class="channel-link"><i class="fas fa-bullhorn"></i> قناة واتساب</a></div>
 <div class="legal-account-links"><a href="./privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a><a href="./privacy.html#terms" target="_blank" rel="noopener">شروط الاستخدام</a><a href="./privacy.html#account-deletion" target="_blank" rel="noopener">طلب حذف الحساب</a></div>
 <button class="btn-outline" style="margin-top:10px" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</button>
 </div>
@@ -1019,6 +1029,19 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </div>
 </div>
 
+<div class="modal-overlay" id="whatsapp-fallback-modal" role="dialog" aria-modal="true" aria-labelledby="whatsapp-fallback-title">
+<div class="modal-content whatsapp-fallback-card">
+<h3 id="whatsapp-fallback-title"><i class="fab fa-whatsapp"></i> تم حفظ الطلب بنجاح</h3>
+<p>تعذر فتح واتساب تلقائياً في هذا المتصفح. استخدم الزر أدناه لفتح نفس المحادثة، أو انسخ الرسالة والصقها داخل واتساب أو WhatsApp Business.</p>
+<textarea id="whatsapp-fallback-message" class="whatsapp-fallback-message" readonly aria-label="رسالة الطلب الجاهزة"></textarea>
+<div class="whatsapp-fallback-actions">
+<button type="button" class="whatsapp-fallback-open" onclick="openWhatsAppFallback()"><i class="fab fa-whatsapp"></i> فتح المحادثة في واتساب</button>
+<button type="button" class="whatsapp-fallback-copy" onclick="copyWhatsAppFallbackMessage()"><i class="far fa-copy"></i> نسخ الرسالة</button>
+</div>
+<button type="button" class="whatsapp-fallback-close" onclick="closeWhatsAppFallback()">المتابعة إلى طلباتي</button>
+</div>
+</div>
+
 <div class="modal-overlay" id="product-form-modal">
 <div class="modal-content">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h3 style="font-weight:800" id="product-form-title">إضافة منتج</h3><i class="fas fa-times" style="cursor:pointer;font-size:1.2rem;color:var(--text-muted)" onclick="closeProductForm()"></i></div>
@@ -1059,7 +1082,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </div>
 
 <div class="zoom-overlay" id="zoom-overlay" onclick="closeZoom()"><i class="fas fa-times zoom-close"></i><img id="zoom-img" src=""></div>
-<div class="whatsapp-fab" onclick="window.open('https://wa.me/218914114181','_blank')"><i class="fab fa-whatsapp"></i></div>
+<div class="whatsapp-fab" onclick="openConfiguredWhatsApp()"><i class="fab fa-whatsapp"></i></div>
 
 <script>
 (() => {
@@ -1179,6 +1202,7 @@ function cartStorageKey(uid=auth.currentUser?.uid){return `sanad_cart_v1_${uid||
 function persistCart(){try{localStorage.setItem(cartStorageKey(),JSON.stringify(cart))}catch(err){console.warn('[SANAD] cart storage:',err)}}
 function loadCart(uid){try{const saved=JSON.parse(localStorage.getItem(cartStorageKey(uid))||'[]');return Array.isArray(saved)?saved.filter(item=>item&&Number.isFinite(Number(item.priceCNY))&&Number(item.priceCNY)>=0&&Number.isFinite(Number(item.qty))&&Number(item.qty)>0).map((item,index)=>({...item,cartId:item.cartId??Date.now()+index,qty:Math.max(1,Math.floor(Number(item.qty)))})):[]}catch(err){console.warn('[SANAD] cart restore:',err);return []}}
 let orderSaving = false;
+let pendingWhatsAppOrder = null;
 let paymentReceiptFile = null;
 const BULK_IMPORT_STORAGE_KEY = 'sanad_bulk_import_v1';
 const BULK_TRANSLATION_CACHE_KEY = 'sanad_bulk_translation_cache_v1';
@@ -1843,6 +1867,7 @@ const paymentMethod = $('payment-method')?.value || localStorage.getItem('sanad_
 if(!name || !phone || !city || !address) return showToast('املأ الحقول المطلوبة','error');
 if(phone.length < 9) return showToast('رقم هاتف غير صحيح','error');
 if(cart.length === 0) return showToast('السلة فارغة','error');
+if(!getPurchasesWhatsAppNumber()) return showToast('رقم واتساب قسم المشتريات غير مضبوط؛ تواصل مع الإدارة','error');
 localStorage.setItem('shipping_info', JSON.stringify({name, phone, city, address}));
 const subCNY = cart.reduce((s, i) => s + i.priceCNY * i.qty, 0);
 const commRate = getCommissionRate(subCNY);
@@ -1876,8 +1901,8 @@ paymentMethod,
 paymentReceiptName: paymentMethod === 'bank_transfer' ? (receiptFile?.name || null) : null,
 exchangeRates: {rateLYD: state.rateLYD, rateCNY: state.rateCNY}
 };
-const whatsappWindow = window.open('about:blank','_blank');
 orderSaving = true;
+const whatsappWindow = reserveWhatsAppWindow();
 const confirmButton = $('confirm-order-btn');
 if(confirmButton){confirmButton.disabled = true;confirmButton.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري حفظ الطلب...'}
 showToast('جاري الحفظ...','info');
@@ -1900,7 +1925,13 @@ closeShippingForm();
 paymentReceiptFile = null;
 if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال التفاصيل'}
 const whatsappOpened = await shareOrderToWhatsApp(orderData, paymentMethod === 'bank_transfer' ? receiptFile : null, whatsappWindow);
-showToast(whatsappOpened?(paymentMethod === 'office_payment' ? 'تم حفظ الطلب مع اختيار الدفع في مقر الشركة ✓' : 'تم حفظ الطلب. أرسل الرسالة وأرفق صورة الوصل يدويًا ✓'):'تم حفظ الطلب؛ أرسل الملخص من سجل الطلبات إلى قسم المشتريات.','success');
+if(whatsappOpened){
+showToast(paymentMethod === 'office_payment' ? 'تم حفظ الطلب مع اختيار الدفع في مقر الشركة ✓' : 'تم حفظ الطلب. أرسل الرسالة وأرفق صورة الوصل يدويًا ✓','success');
+}else{
+pendingWhatsAppOrder = orderData;
+showWhatsAppFallback(orderData);
+showToast('تم حفظ الطلب، استخدم زر فتح المحادثة في واتساب لإرسال التفاصيل','info');
+}
 setTimeout(() => {showScreen('screen-orders');loadOrders(true)}, 800);
 orderSaving = false;
 };
@@ -1960,16 +1991,91 @@ order.paymentMethod==='office_payment'?'سيتم الدفع عند استلام 
 'يرجى مراجعة الطلب وتأكيده من الإدارة.'
 ].filter(Boolean).join('\n');
 }
-function buildWhatsAppUrl(order){return `https://wa.me/${PURCHASES_WHATSAPP}?text=${encodeURIComponent(buildWhatsAppMessage(order))}`}
-async function shareOrderToWhatsApp(order, receiptFile = null, targetWindow = null){
-const url = buildWhatsAppUrl(order);
-if(targetWindow && !targetWindow.closed){targetWindow.location.replace(url);return true}
-const opened = window.open(url,'_blank','noopener,noreferrer');
-if(opened)return true;
-window.location.assign(url);
-return true;
+function normalizeWhatsAppNumber(value){
+let digits=String(value??'').trim().replace(/\D/g,'');
+if(digits.startsWith('00'))digits=digits.slice(2);
+if(/^0\d{8,}$/.test(digits))digits=`218${digits.slice(1)}`;
+return digits;
 }
-window.shareOrderWhatsApp = function(order){if(order)window.open(buildWhatsAppUrl(order),'_blank','noopener,noreferrer')};
+function getPurchasesWhatsAppNumber(){
+const digits=normalizeWhatsAppNumber(PURCHASES_WHATSAPP);
+return /^[1-9]\d{7,14}$/.test(digits)?digits:'';
+}
+function buildWhatsAppContactUrl(message=''){
+const destination=getPurchasesWhatsAppNumber();
+if(!destination)throw new Error('رقم واتساب قسم المشتريات غير صالح');
+return `https://wa.me/${destination}${message?`?text=${encodeURIComponent(message)}`:''}`;
+}
+function buildWhatsAppUrl(order){return buildWhatsAppContactUrl(buildWhatsAppMessage(order))}
+function reserveWhatsAppWindow(){
+try{
+const target=window.open('about:blank','_blank');
+if(target&&!target.closed)return target;
+}catch(err){console.warn('[SANAD] reserve WhatsApp window:',err)}
+return null;
+}
+function launchWhatsAppUrl(url,targetWindow=null){
+if(targetWindow&&!targetWindow.closed){
+try{targetWindow.location.replace(url);return true}catch(err){console.warn('[SANAD] reserved WhatsApp window:',err)}
+}
+try{
+const opened=window.open(url,'_blank');
+if(!opened)return false;
+try{opened.opener=null}catch(_){ }
+return true;
+}catch(err){console.warn('[SANAD] open WhatsApp:',err);return false}
+}
+async function shareOrderToWhatsApp(order, receiptFile = null, targetWindow = null){
+try{
+const opened=launchWhatsAppUrl(buildWhatsAppUrl(order),targetWindow);
+if(!opened&&targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){}}
+return opened;
+}catch(err){
+console.error('[SANAD] WhatsApp order link:',err);
+if(targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){}}
+return false;
+}
+}
+function showWhatsAppFallback(order){
+pendingWhatsAppOrder=order;
+const modal=$('whatsapp-fallback-modal');
+const message=$('whatsapp-fallback-message');
+if(message)message.value=buildWhatsAppMessage(order);
+modal?.classList.add('active');
+}
+window.openWhatsAppFallback = function(){
+if(!pendingWhatsAppOrder)return;
+try{
+const opened=launchWhatsAppUrl(buildWhatsAppUrl(pendingWhatsAppOrder));
+if(opened){closeWhatsAppFallback();showToast('تم فتح واتساب؛ راجع الرسالة واضغط إرسال ✓','success')}
+else showToast('تعذر فتح واتساب. انسخ الرسالة والصقها داخل التطبيق','error');
+}catch(err){console.error('[SANAD] WhatsApp fallback:',err);showToast('تعذر تجهيز رابط واتساب؛ انسخ الرسالة يدويًا','error')}
+};
+window.copyWhatsAppFallbackMessage = async function(){
+const text=$('whatsapp-fallback-message')?.value||'';
+if(!text)return;
+try{
+if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
+else{const area=$('whatsapp-fallback-message');area.focus();area.select();document.execCommand('copy')}
+showToast('تم نسخ رسالة الطلب ✓','success');
+}catch(err){console.error('[SANAD] copy WhatsApp message:',err);showToast('تعذر النسخ تلقائياً؛ اضغط مطولاً على الرسالة لنسخها','error')}
+};
+window.closeWhatsAppFallback = function(){
+$('whatsapp-fallback-modal')?.classList.remove('active');
+pendingWhatsAppOrder=null;
+showScreen('screen-orders');
+};
+window.openConfiguredWhatsApp = function(){
+try{
+if(!launchWhatsAppUrl(buildWhatsAppContactUrl()))showToast('تعذر فتح واتساب؛ تحقق من تثبيت التطبيق أو افتح الرابط من المتصفح','error');
+}catch(err){showToast('رقم واتساب قسم المشتريات غير مضبوط؛ تواصل مع الإدارة','error')}
+};
+window.shareOrderWhatsApp = function(order){
+if(!order)return;
+try{
+if(!launchWhatsAppUrl(buildWhatsAppUrl(order))){showWhatsAppFallback(order);showToast('تعذر فتح واتساب؛ استخدم الزر الظاهر لإعادة المحاولة','info')}
+}catch(err){showToast('تعذر تجهيز رسالة واتساب لهذا الطلب','error')}
+};
 
 function renderOrders(){
 const c = $('orders-container');
