@@ -132,6 +132,43 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .qa-info h4{font-size:.9rem;margin-bottom:2px}
 .qa-info p{font-size:.75rem;color:var(--text-muted)}
 .qa-app-icon{width:46px;height:46px;object-fit:cover;border-radius:13px;flex:0 0 46px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.home-promo-card{position:relative;overflow:hidden;background:linear-gradient(135deg,#971326,#C8102E 62%,#E74759);color:#fff;border-radius:var(--radius);padding:20px;margin:0 0 12px;box-shadow:0 12px 26px rgba(148,18,37,.2)}
+.home-promo-card::after{content:'\f1d8';font-family:'Font Awesome 6 Free';font-weight:900;position:absolute;left:18px;bottom:-16px;font-size:5.8rem;color:rgba(255,255,255,.12);transform:rotate(-18deg);pointer-events:none}
+.home-promo-card h3,.home-promo-card p{position:relative;z-index:1}
+.home-promo-card h3{font-size:1.18rem;font-weight:900;line-height:1.45;margin-bottom:5px}
+.home-promo-card p{font-size:.8rem;line-height:1.6;color:#FFE5E8;max-width:31rem}
+.home-promo-en{direction:ltr;text-align:right;display:block;margin-top:3px;font-size:.76rem!important;font-weight:700;color:#FFF4F5!important}
+.shipping-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.shipping-choice{position:relative;display:flex;align-items:center;gap:10px;min-width:0;padding:14px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card-bg);box-shadow:var(--shadow);cursor:pointer;color:var(--text-main);font:inherit;text-align:right;transition:transform .2s,box-shadow .2s,border-color .2s}
+.shipping-choice:hover,.shipping-choice:focus-visible{border-color:var(--accent);box-shadow:var(--shadow-hover);outline:none;transform:translateY(-1px)}
+.shipping-choice:active{transform:scale(.98)}
+.shipping-choice-icon{width:40px;height:40px;display:grid;place-items:center;flex:0 0 40px;border-radius:13px;background:var(--accent-light);color:var(--accent);font-size:1.15rem}
+.shipping-choice strong{display:block;font-size:.88rem;font-weight:900;line-height:1.35}
+.shipping-choice small{display:block;margin-top:2px;color:var(--text-muted);font-size:.7rem;font-weight:700}
+.shipping-choice-arrow{margin-right:auto;color:var(--accent);font-size:.72rem}
+.warehouse-card{position:relative;overflow:hidden;background:var(--card-bg);border:1px solid var(--border);border-right:4px solid var(--accent);border-radius:var(--radius);padding:17px;margin-bottom:20px;box-shadow:var(--shadow)}
+.warehouse-card::after{content:'\f3c5';font-family:'Font Awesome 6 Free';font-weight:900;position:absolute;left:16px;bottom:-15px;font-size:5rem;color:var(--accent);opacity:.07;pointer-events:none}
+.warehouse-card h3{display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:900;margin-bottom:5px}
+.warehouse-card h3 i{color:var(--accent)}
+.warehouse-card > p{color:var(--text-muted);font-size:.76rem;line-height:1.55;margin-bottom:12px}
+.warehouse-address{position:relative;z-index:1;display:flex;align-items:center;gap:9px;padding:11px;border-radius:12px;background:var(--accent-light);border:1px solid var(--border);margin-bottom:9px}
+.warehouse-address > i{color:var(--accent);flex:0 0 auto}
+.warehouse-address-value{direction:ltr;text-align:left;unicode-bidi:plaintext;word-break:break-word;flex:1;font-family:Arial,sans-serif;font-size:.84rem;font-weight:800;color:var(--text-main)}
+.warehouse-copy-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:6px 9px;border:1px solid var(--border);border-radius:9px;background:var(--card-bg);color:var(--accent);font:inherit;font-size:.72rem;font-weight:900;cursor:pointer;white-space:nowrap}
+.warehouse-copy-btn:hover,.warehouse-copy-btn:focus-visible{background:var(--accent);color:#fff;border-color:var(--accent);outline:none}
+.warehouse-phones{position:relative;z-index:1;display:grid;gap:8px}
+.warehouse-phone-row{display:flex;align-items:center;gap:9px;padding:9px 10px;border-bottom:1px dashed var(--border)}
+.warehouse-phone-row:last-child{border-bottom:0}
+.warehouse-phone-row > i{color:var(--accent);width:18px;text-align:center}
+.warehouse-phone-value{direction:ltr;text-align:left;unicode-bidi:plaintext;flex:1;font-family:Arial,sans-serif;font-size:.86rem;font-weight:900;color:var(--text-main)}
+.warehouse-preview{margin-top:12px;padding:12px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-light)}
+.warehouse-preview h4{font-size:.8rem;font-weight:900;margin-bottom:7px;color:var(--accent)}
+.warehouse-preview p{font-size:.78rem;line-height:1.6;color:var(--text-main);word-break:break-word}
+.warehouse-preview .preview-phone{display:inline-block;margin-left:10px;direction:ltr;font-family:Arial,sans-serif}
+.warehouse-settings-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.warehouse-settings-card .form-group:last-of-type{margin-bottom:10px}
+.warehouse-settings-card .form-control[dir="ltr"]{font-family:Arial,sans-serif;text-align:left}
+@media(max-width:360px){.shipping-choice{padding:12px 9px;gap:7px}.shipping-choice-icon{width:35px;height:35px;flex-basis:35px}.shipping-choice strong{font-size:.8rem}.warehouse-copy-btn{padding-inline:7px;font-size:.68rem}}
 .home-calculator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 20px}
 .home-calculator-grid .shipping-box{margin:0;min-width:0;padding:12px}
 .home-calculator-grid .shipping-row{display:flex;flex-direction:column;gap:7px;margin-bottom:8px}
@@ -696,11 +733,37 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="qa-card qa-taobao" onclick="showScreen('screen-stores','taobao')"><img class="qa-app-icon" src="./assets/app-taobao.png" alt="تطبيق تاوباو" width="46" height="46"><div class="qa-info"><h4>تاوباو</h4><p>تطبيق التسوق الصيني</p></div></div>
 </div>
 
-<div class="brand-strip">
-<img class="brand-mark" src="./assets/sanad-emblem.webp" alt="شعار سند">
-<div style="flex:1"><h3>سند للشحن الجوي والبحري</h3><p>تسوّق من الصين، ونرتّب لك الشحن إلى ليبيا بخيارات جوية وبحرية واضحة.</p></div>
-<a onclick="showScreen('screen-account')">التفاصيل</a>
+<section class="home-promo-card" aria-labelledby="home-promo-title">
+<h3 id="home-promo-title">تسوق من الصين ونرتب لك الشحن إلى ليبيا</h3>
+<p class="home-promo-en" lang="en">Shop from China, and we'll arrange your shipping to Libya.</p>
+</section>
+
+<div class="shipping-choice-grid" aria-label="خيارات الشحن">
+<button type="button" class="shipping-choice" onclick="openShippingInfo('air')">
+<span class="shipping-choice-icon" aria-hidden="true"><i class="fas fa-plane"></i></span>
+<span><strong>الشحن الجوي ✈️</strong><small>معلومات وحاسبة الشحن الجوي</small></span>
+<i class="fas fa-chevron-left shipping-choice-arrow" aria-hidden="true"></i>
+</button>
+<button type="button" class="shipping-choice" onclick="openShippingInfo('sea')">
+<span class="shipping-choice-icon" aria-hidden="true"><i class="fas fa-ship"></i></span>
+<span><strong>الشحن البحري 🚢</strong><small>معلومات وحاسبة الشحن البحري</small></span>
+<i class="fas fa-chevron-left shipping-choice-arrow" aria-hidden="true"></i>
+</button>
 </div>
+
+<section class="warehouse-card" id="china-warehouse-card" aria-labelledby="china-warehouse-title">
+<h3 id="china-warehouse-title"><i class="fas fa-warehouse" aria-hidden="true"></i> مستودع سند في الصين</h3>
+<p>أرسل مشترياتك إلى العنوان التالي، وسنتولى ترتيب الشحن إلى ليبيا.</p>
+<div class="warehouse-address">
+<i class="fas fa-location-dot" aria-hidden="true"></i>
+<span class="warehouse-address-value" id="warehouse-address-value" dir="ltr">佛山市南海区里水镇里和路得胜段99号 B1号仓库</span>
+<button type="button" class="warehouse-copy-btn" data-warehouse-copy="address" onclick="copyWarehouseValue(this)"><i class="far fa-copy" aria-hidden="true"></i> نسخ</button>
+</div>
+<div class="warehouse-phones">
+<div class="warehouse-phone-row"><i class="fas fa-phone" aria-hidden="true"></i><span class="warehouse-phone-value" id="warehouse-phone-1" dir="ltr">+8617620978040</span><button type="button" class="warehouse-copy-btn" data-warehouse-copy="phone1" onclick="copyWarehouseValue(this)"><i class="far fa-copy" aria-hidden="true"></i> نسخ</button></div>
+<div class="warehouse-phone-row"><i class="fas fa-phone" aria-hidden="true"></i><span class="warehouse-phone-value" id="warehouse-phone-2" dir="ltr">+8613268383710</span><button type="button" class="warehouse-copy-btn" data-warehouse-copy="phone2" onclick="copyWarehouseValue(this)"><i class="far fa-copy" aria-hidden="true"></i> نسخ</button></div>
+</div>
+</section>
 
 <div class="section-title"><h3>التصنيفات</h3></div>
 <div class="categories-scroll">
@@ -923,6 +986,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="admin-tab" onclick="switchAdminTab('banners',this)"><i class="fas fa-image"></i> البانرات</div>
 <div class="admin-tab" onclick="switchAdminTab('notifications',this)"><i class="fas fa-bell"></i> الإشعارات</div>
 <div class="admin-tab" onclick="switchAdminTab('calculators',this)"><i class="fas fa-calculator"></i> تسعيرة احسبها</div>
+<div class="admin-tab" onclick="switchAdminTab('china-warehouse',this)"><i class="fas fa-warehouse"></i> China Warehouse Settings</div>
 <div class="admin-tab" onclick="switchAdminTab('settings',this)"><i class="fas fa-cog"></i> الإعدادات</div>
 </div>
 
@@ -979,6 +1043,18 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="calc-settings-section"><h4><i class="fas fa-tags"></i> عروض الشحن الخاصة</h4><div class="calc-offer-row"><label><input type="checkbox" id="admin-air-offer-enabled"> تفعيل عرض الجوي فوق 500 كجم</label><label>السعر الخاص لكل كجم <input id="admin-air-offer-price" type="number" min="0" step="0.01"></label></div><div class="calc-offer-row"><label><input type="checkbox" id="admin-sea-offer-enabled"> تفعيل عرض البحري فوق 10 CBM</label><label>السعر الخاص لكل CBM <input id="admin-sea-offer-price" type="number" min="0" step="0.01"></label></div></div>
 <div class="calc-settings-section"><h4>إعدادات الحوالة</h4><div class="calc-grid"><label><span>سعر الدينار لكل دولار</span><input id="admin-calc-lyd-usd" type="number" min="0.0001" step="0.0001"></label><label><span>سعر الدولار باليوان</span><input id="admin-calc-usd-cny" type="number" min="0.0001" step="0.0001"></label><label><span>نوع العمولة</span><select id="admin-calc-commission-type"><option value="percentage">نسبة مئوية</option><option value="fixed">مبلغ ثابت</option></select></label><label><span>العمولة الافتراضية</span><input id="admin-calc-default-commission" type="number" min="0" step="0.01"></label><label><span>الحد الأدنى للحوالة (بالعملة المختارة)</span><input id="admin-calc-transfer-min" type="number" min="0" step="0.01"></label><label><span>الحد الأقصى للحوالة (0 بدون حد)</span><input id="admin-calc-transfer-max" type="number" min="0" step="0.01"></label><label><span>دقة التقريب بالدينار</span><input id="admin-calc-transfer-rounding" type="number" min="0.01" step="0.01"></label></div><div class="calc-category-row"><label><input type="checkbox" id="admin-calc-alipay"> Alipay</label><label><input type="checkbox" id="admin-calc-wechat"> WeChat Pay</label><label><input type="checkbox" id="admin-calc-bank"> حساب بنكي صيني</label></div><div class="calc-grid"><label><span>رسوم Alipay</span><input id="admin-calc-alipay-fee" type="number" min="0" step="0.01"></label><label><span>رسوم WeChat Pay</span><input id="admin-calc-wechat-fee" type="number" min="0" step="0.01"></label><label><span>رسوم الحساب البنكي</span><input id="admin-calc-bank-fee" type="number" min="0" step="0.01"></label></div></div>
 <button class="admin-action-btn success" style="width:100%;justify-content:center" onclick="saveCalculatorAdminSettings()"><i class="fas fa-save"></i> حفظ إعدادات احسبها</button>
+</div>
+
+<div class="admin-panel" id="admin-panel-china-warehouse">
+<div class="admin-toolbar"><h3><i class="fas fa-warehouse" style="color:var(--accent)"></i> China Warehouse Settings</h3><button class="admin-action-btn secondary" onclick="loadChinaWarehouseAdminForm()"><i class="fas fa-sync-alt"></i> تحديث</button></div>
+<p class="admin-help-text" style="background:var(--accent-light);color:var(--text-muted);border:1px solid var(--border);border-radius:10px;padding:10px;line-height:1.7"><i class="fas fa-circle-info" style="color:var(--accent)"></i> عدّل بيانات مستودع الصين ثم اضغط الحفظ. ستظهر التغييرات تلقائياً للعملاء المتصلين دون إعادة نشر التطبيق.</p>
+<div class="warehouse-settings-card">
+<div class="form-group"><label for="admin-warehouse-address">عنوان المستودع</label><textarea id="admin-warehouse-address" class="form-control" dir="ltr" rows="3" maxlength="240" placeholder="عنوان المستودع بالصينية أو العربية"></textarea></div>
+<div class="form-group"><label for="admin-warehouse-phone-1">رقم التواصل الأول</label><input id="admin-warehouse-phone-1" class="form-control" dir="ltr" type="tel" maxlength="30" inputmode="tel"></div>
+<div class="form-group"><label for="admin-warehouse-phone-2">رقم التواصل الثاني</label><input id="admin-warehouse-phone-2" class="form-control" dir="ltr" type="tel" maxlength="30" inputmode="tel"></div>
+<div class="warehouse-preview" id="admin-warehouse-preview"><h4><i class="fas fa-eye"></i> معاينة بيانات العملاء</h4><p id="admin-warehouse-preview-address"></p><p><span class="preview-phone" id="admin-warehouse-preview-phone-1"></span><span class="preview-phone" id="admin-warehouse-preview-phone-2"></span></p></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button type="button" class="admin-action-btn secondary" style="justify-content:center" onclick="previewChinaWarehouseSettings()"><i class="fas fa-eye"></i> معاينة التغييرات</button><button type="button" class="admin-action-btn success" style="justify-content:center" onclick="saveChinaWarehouseSettings()"><i class="fas fa-save"></i> حفظ التغييرات</button></div>
+</div>
 </div>
 
 <div class="admin-panel" id="admin-panel-settings">
@@ -1188,11 +1264,12 @@ function cacheRates(){try{localStorage.setItem(RATE_CACHE_KEY,JSON.stringify({ra
 const cachedProducts = readCachedProducts();
 const cachedRates = readCachedRates();
 let productLoadStatus = cachedProducts.length ? 'cached' : 'loading';
+const DEFAULT_CHINA_WAREHOUSE = Object.freeze({address:'佛山市南海区里水镇里和路得胜段99号 B1号仓库',phone1:'+8617620978040',phone2:'+8613268383710'});
 const state = {
-user: null, userData: null, isAdmin: false,
-rateLYD: cachedRates.rateLYD, rateCNY: cachedRates.rateCNY,
-darkMode: localStorage.getItem('dark_mode') === 'true',
-wishlist: [], products: cachedProducts, banners: {},
+	user: null, userData: null, isAdmin: false,
+	rateLYD: cachedRates.rateLYD, rateCNY: cachedRates.rateCNY,
+	darkMode: localStorage.getItem('dark_mode') === 'true',
+	wishlist: [], products: cachedProducts, banners: {}, chinaWarehouse: {...DEFAULT_CHINA_WAREHOUSE},
 orders: [], revenueResetAt: 0, sortBy: 'default',
 	listeners: [], reviewRating: 0, lastOrderStatuses: {}, calculators: null
 	};
@@ -1283,6 +1360,36 @@ setTimeout(()=>t.classList.add('show'),10);
 setTimeout(()=>{t.classList.remove('show');setTimeout(()=>{t.remove();processToastQueue()},350)},2500);
 }
 window.showToast = showToast;
+
+function normalizeChinaWarehouse(value){
+const source=value&&typeof value==='object'?value:{};
+return {
+address:String(source.address||DEFAULT_CHINA_WAREHOUSE.address).trim()||DEFAULT_CHINA_WAREHOUSE.address,
+phone1:String(source.phone1||DEFAULT_CHINA_WAREHOUSE.phone1).trim()||DEFAULT_CHINA_WAREHOUSE.phone1,
+phone2:String(source.phone2||DEFAULT_CHINA_WAREHOUSE.phone2).trim()||DEFAULT_CHINA_WAREHOUSE.phone2
+};
+}
+function renderChinaWarehouseCard(){
+const data=state.chinaWarehouse||DEFAULT_CHINA_WAREHOUSE;
+const address=$('warehouse-address-value'),phone1=$('warehouse-phone-1'),phone2=$('warehouse-phone-2');
+if(address)address.textContent=data.address;
+if(phone1)phone1.textContent=data.phone1;
+if(phone2)phone2.textContent=data.phone2;
+}
+function copyText(value){
+if(navigator.clipboard?.writeText&&window.isSecureContext)return navigator.clipboard.writeText(value);
+const field=document.createElement('textarea');field.value=value;field.setAttribute('readonly','');field.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(field);field.focus();field.select();field.setSelectionRange(0,value.length);const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('copy failed');return Promise.resolve();
+}
+window.copyWarehouseValue=async function(button){
+const key=button?.dataset.warehouseCopy,value=state.chinaWarehouse?.[key];
+if(!value)return;
+try{await copyText(value);showToast('تم نسخ بيانات مستودع الصين ✓','success')}catch(_){showToast('تعذر النسخ تلقائياً؛ اضغط مطولاً على النص لنسخه','error')}
+};
+window.openShippingInfo=function(method){
+showScreen('screen-calculators');
+const select=$('calc-shipping-method');
+if(select){select.value=method;refreshShippingCalculatorCategories();$('calculator-shipping-panel')?.scrollIntoView({behavior:'smooth',block:'start'})}
+};
 
 function hideSplash(){const s=$('splash');if(s){s.classList.add('hide');setTimeout(()=>{if(s.parentNode)s.remove()},700)}}
 function withTimeout(promise, ms, label='العملية'){
@@ -1435,6 +1542,7 @@ async function saveUserField(key, value){if(!state.user) return;try{await update
 async function loadFromFirebase(){
 try{
 const [prodSnap, rateSnap, bannerSnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'banners'))]);
+const warehouseSnap = await get(ref(db,'settings/chinaWarehouse')).catch(error => {console.warn('[SANAD] warehouse settings:',error);return null});
 if(prodSnap.exists()) state.products = Object.entries(prodSnap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));
 else await seedData(true);
 productLoadStatus = 'ready';
@@ -1443,6 +1551,8 @@ if(rateSnap.exists()){const r = rateSnap.val();if(r.rateLYD) state.rateLYD = r.r
 cacheRates();
 updateExchangeRateDisplay();
 if(bannerSnap.exists()) state.banners = bannerSnap.val(); else state.banners = DEMO_BANNERS;
+if(warehouseSnap?.exists()) state.chinaWarehouse = normalizeChinaWarehouse(warehouseSnap.val());
+renderChinaWarehouseCard();
 setSyncStatus('connected');
 renderAll();
 toggleShippingInputs();
@@ -1471,7 +1581,8 @@ window.seedData = () => seedData(false);
 
 function attachRealtimeListeners(){
 state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){state.products = Object.entries(snap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));productLoadStatus='ready';cacheProducts(state.products);filterStoreProducts();filterHomeProducts();renderFlash();renderBanners();if($('admin-screen')?.classList.contains('show')) loadAdminProducts()}}));
-state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;cacheRates();updateExchangeRateDisplay();calculateShippingEstimate();calculateRemittanceEstimate();renderCart();if(currentProduct) updateDetailPrice()}}));
+	state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;cacheRates();updateExchangeRateDisplay();calculateShippingEstimate();calculateRemittanceEstimate();renderCart();if(currentProduct) updateDetailPrice()}}));
+	state.listeners.push(onValue(ref(db,'settings/chinaWarehouse'), snap => {if(snap.exists()){state.chinaWarehouse=normalizeChinaWarehouse(snap.val());renderChinaWarehouseCard()}}, error => console.warn('[SANAD] warehouse listener:',error)));
 	state.listeners.push(onValue(ref(db,'banners'), snap => {if(snap.exists()){state.banners = snap.val();renderBanners()}}));
 	state.listeners.push(onValue(ref(db,'calculators'), snap => {state.calculators = snap.exists() ? snap.val() : null; refreshCalculatorUI(); if($('admin-screen')?.classList.contains('show')) loadCalculatorAdminForm()}));
 	const ownOrdersQuery = query(ref(db,'orders'), orderByChild('uid'), equalTo(state.user.uid));
@@ -2421,13 +2532,49 @@ $('stat-products').textContent = state.products.length;
 $('stat-pending').textContent = pending;
 loadAdminOrders(orders);
 loadAdminProducts();
-loadAdminBanners();
-$('admin-rate-lyd').textContent = state.rateLYD;
+	loadAdminBanners();
+	loadChinaWarehouseAdminForm();
+	$('admin-rate-lyd').textContent = state.rateLYD;
 $('admin-rate-cny').textContent = state.rateCNY;
 $('admin-input-rate-lyd').value = state.rateLYD;
 $('admin-input-rate-cny').value = state.rateCNY;
-}catch(err){console.error(err)}
+	}catch(err){console.error(err)}
 }
+
+function previewChinaWarehouseSettings(){
+const address=$('admin-warehouse-address')?.value.trim()||DEFAULT_CHINA_WAREHOUSE.address;
+const phone1=$('admin-warehouse-phone-1')?.value.trim()||DEFAULT_CHINA_WAREHOUSE.phone1;
+const phone2=$('admin-warehouse-phone-2')?.value.trim()||DEFAULT_CHINA_WAREHOUSE.phone2;
+if($('admin-warehouse-preview-address'))$('admin-warehouse-preview-address').textContent=address;
+if($('admin-warehouse-preview-phone-1'))$('admin-warehouse-preview-phone-1').textContent=phone1;
+if($('admin-warehouse-preview-phone-2'))$('admin-warehouse-preview-phone-2').textContent=phone2;
+}
+window.previewChinaWarehouseSettings=previewChinaWarehouseSettings;
+window.loadChinaWarehouseAdminForm=async function(){
+if(!requireAdmin())return;
+try{
+const snap=await get(ref(db,'settings/chinaWarehouse'));
+if(snap.exists())state.chinaWarehouse=normalizeChinaWarehouse(snap.val());
+const data=state.chinaWarehouse||DEFAULT_CHINA_WAREHOUSE;
+if($('admin-warehouse-address'))$('admin-warehouse-address').value=data.address;
+if($('admin-warehouse-phone-1'))$('admin-warehouse-phone-1').value=data.phone1;
+if($('admin-warehouse-phone-2'))$('admin-warehouse-phone-2').value=data.phone2;
+previewChinaWarehouseSettings();
+}catch(err){showToast('تعذر تحميل إعدادات مستودع الصين: '+(err?.message||'تحقق من الصلاحيات والاتصال'),'error')}
+};
+window.saveChinaWarehouseSettings=async function(){
+if(!requireAdmin())return;
+const data={address:$('admin-warehouse-address')?.value.trim()||'',phone1:$('admin-warehouse-phone-1')?.value.trim()||'',phone2:$('admin-warehouse-phone-2')?.value.trim()||''};
+if(!data.address||!data.phone1||!data.phone2)return showToast('أكمل عنوان المستودع ورقمي التواصل','error');
+if(data.address.length>240||data.phone1.length>30||data.phone2.length>30)return showToast('تحقق من أطوال بيانات المستودع','error');
+const button=document.querySelector('#admin-panel-china-warehouse .admin-action-btn.success'),original=button?.innerHTML;
+if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري الحفظ…'}
+try{
+await set(ref(db,'settings/chinaWarehouse'),{...data,updatedAt:Date.now(),updatedBy:state.user.uid});
+state.chinaWarehouse=normalizeChinaWarehouse(data);renderChinaWarehouseCard();previewChinaWarehouseSettings();showToast('تم حفظ إعدادات مستودع الصين وتحديث واجهة العملاء ✓','success');
+}catch(err){console.error('[SANAD] save warehouse settings:',err);showToast('فشل حفظ إعدادات المستودع: '+(err?.message||'تحقق من قواعد Firebase والاتصال'),'error')}
+finally{if(button){button.disabled=false;button.innerHTML=original}}
+};
 
 window.loadCalculatorAdminForm=function(){
 const c=state.calculators||{},s=c.shipping?.settings||{},t=c.transfer?.settings||{},m=c.transfer?.paymentMethods||{},cats=c.shipping?.categories||{};
