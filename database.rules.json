@@ -10,8 +10,8 @@
     },
     "users": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid",
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $uid && newData.child('shippingCode').val() === data.child('shippingCode').val() && newData.child('shippingCodeHistory').val() === data.child('shippingCodeHistory').val() && newData.child('shippingCodeAssignedAt').val() === data.child('shippingCodeAssignedAt').val()))",
         "displayName": {
           ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100)"
         },
@@ -32,6 +32,24 @@
           "$index": {
             ".validate": "newData.isNumber() || newData.isString()"
           }
+        },
+        "fullName": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length >= 5 && newData.val().length <= 120)"
+        },
+        "whatsapp": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^\\+2189[0-9]{8}$/))"
+        },
+        "whatsappVerified": {
+          ".validate": "!newData.exists() || newData.isBoolean()"
+        },
+        "shippingCode": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^MMT_MW[0-9]{4}$/))"
+        },
+        "shippingCodeAssignedAt": {
+          ".validate": "!newData.exists() || newData.isNumber()"
+        },
+        "shippingCodeHistory": {
+          ".validate": "!newData.exists() || newData.hasChildren()"
         }
       }
     },
@@ -145,7 +163,9 @@
     "app-notifications": {
       ".read": "auth != null",
       ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
-      ".indexOn": ["createdAt"],
+      ".indexOn": [
+        "createdAt"
+      ],
       "$noticeId": {
         ".validate": "newData.hasChildren(['title','body','audience','status','createdAt','sentBy']) && newData.child('title').isString() && newData.child('title').val().length <= 60 && newData.child('body').isString() && newData.child('body').val().length <= 500 && newData.child('audience').val() === 'all' && newData.child('status').val() === 'published' && newData.child('createdAt').isNumber() && newData.child('createdAt').val() > 0 && newData.child('sentBy').val() === auth.uid && (!newData.child('url').exists() || (newData.child('url').isString() && newData.child('url').val().length <= 2000))"
       }
@@ -165,11 +185,21 @@
         "$uid": {
           ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
           ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-          ".indexOn": ["createdAt", "calculationType"],
+          ".indexOn": [
+            "createdAt",
+            "calculationType"
+          ],
           "$calculationId": {
             ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['uid','calculationType','inputData','resultData','pricingSnapshot','createdAt']) && newData.child('uid').val() === $uid && newData.child('createdAt').isNumber() && (newData.child('calculationType').val() === 'shipping' || newData.child('calculationType').val() === 'transfer'))"
           }
         }
+      }
+    },
+    "shippingCodeSequence": {
+      ".read": false,
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "nextNumber": {
+        ".validate": "newData.isNumber() && newData.val() >= 151 && newData.val() <= 10000"
       }
     }
   }

@@ -165,7 +165,8 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .warehouse-preview h4{font-size:.8rem;font-weight:900;margin-bottom:7px;color:var(--accent)}
 .warehouse-preview p{font-size:.78rem;line-height:1.6;color:var(--text-main);word-break:break-word}
 .warehouse-preview .preview-phone{display:inline-block;margin-left:10px;direction:ltr;font-family:Arial,sans-serif}
-.warehouse-settings-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.shipping-code-card{position:relative;overflow:hidden;background:var(--card-bg);border:1px solid var(--border);border-right:4px solid #2563EB;border-radius:var(--radius);padding:17px;margin-bottom:20px;box-shadow:var(--shadow)}
+.shipping-code-card h3{display:flex;align-items:center;gap:8px;font-size:1rem;font-weight:900;margin-bottom:9px;color:#1D4ED8}.shipping-code-card p{font-size:.82rem;line-height:1.8;margin-bottom:12px}.shipping-code-value{font-family:Arial,sans-serif;direction:ltr;font-weight:900;color:#1D4ED8;letter-spacing:.04em}.shipping-code-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;margin-top:8px}.shipping-code-row span{font-family:Arial,sans-serif;direction:ltr;font-weight:900}.profile-required-card{margin:0 0 14px;padding:14px;border:1px solid #FCD34D;border-radius:12px;background:#FFFBEB}.profile-required-card h4{color:#92400E;margin-bottom:7px}.shipping-code-card .warehouse-copy-btn{color:#1D4ED8;border-color:#93C5FD}.warehouse-settings-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
 .warehouse-settings-card .form-group:last-of-type{margin-bottom:10px}
 .warehouse-settings-card .form-control[dir="ltr"]{font-family:Arial,sans-serif;text-align:left}
 @media(max-width:360px){.shipping-choice{padding:12px 9px;gap:7px}.shipping-choice-icon{width:35px;height:35px;flex-basis:35px}.shipping-choice strong{font-size:.8rem}.warehouse-copy-btn{padding-inline:7px;font-size:.68rem}}
@@ -669,6 +670,8 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 
 <div class="login-step" id="login-step-email">
 <h3 style="text-align:center;margin-bottom:20px;color:#941225;font-size:1.1rem" id="email-title">تسجيل الدخول</h3>
+<input type="text" id="signup-full-name" class="login-input hidden" placeholder="الاسم الثلاثي (مثال: محمد يوسف الدائرة)" autocomplete="name">
+<input type="tel" id="signup-whatsapp" class="login-input hidden" placeholder="واتساب: 0927114536 أو +218927114536" maxlength="16" inputmode="tel" autocomplete="tel">
 <input type="email" id="email-input" class="login-input" placeholder="البريد الإلكتروني">
 <input type="password" id="password-input" class="login-input" placeholder="كلمة المرور (6+ أحرف)">
 <input type="password" id="password-confirm" class="login-input hidden" placeholder="تأكيد كلمة المرور">
@@ -699,6 +702,11 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="toast-container" id="toast-container"></div>
 <div id="network-banner" role="status" aria-live="polite" hidden>أنت غير متصل — بعض الخدمات تحتاج إلى الإنترنت</div>
 
+<div id="profile-completion-modal" class="hidden" style="position:fixed;inset:0;z-index:9600;background:rgba(15,23,42,.62);padding:18px;display:none;align-items:center;justify-content:center">
+<div class="login-card" style="min-height:0;max-width:460px;border-radius:18px;padding:24px;display:block">
+<h3 style="color:#941225;margin-bottom:8px">أكمل بيانات حسابك</h3><p style="font-size:.82rem;color:#64748B;line-height:1.7;margin-bottom:14px">نحتاج الاسم الثلاثي ورقم واتساب الليبي لإصدار كود الشحن الدائم. لن نعتبر واتساب موثقاً إلا إذا تم تنفيذ تحقق فعلي.</p>
+<div id="profile-completion-error" class="login-error"></div><input id="profile-full-name" class="login-input" placeholder="الاسم الثلاثي" autocomplete="name"><input id="profile-whatsapp" class="login-input" placeholder="واتساب: 0927114536 أو +218927114536" maxlength="16" inputmode="tel" autocomplete="tel"><button class="auth-btn auth-email" id="profile-completion-submit" onclick="submitProfileCompletion()">حفظ البيانات وإصدار الكود</button>
+</div></div>
 <div id="app-container" class="hidden">
 <header class="top-header">
 <div class="header-logo" id="logo-hold"><img class="header-emblem" src="./assets/sanad-emblem.webp" alt="شعار سند" width="52" height="42"><div><h1>سـنـد<span>.</span></h1><small>تسوّق • شحن جوي وبحري</small></div></div>
@@ -763,6 +771,15 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="warehouse-phone-row"><i class="fas fa-phone" aria-hidden="true"></i><span class="warehouse-phone-value" id="warehouse-phone-1" dir="ltr">+8617620978040</span><button type="button" class="warehouse-copy-btn" data-warehouse-copy="phone1" onclick="copyWarehouseValue(this)"><i class="far fa-copy" aria-hidden="true"></i> نسخ</button></div>
 <div class="warehouse-phone-row"><i class="fas fa-phone" aria-hidden="true"></i><span class="warehouse-phone-value" id="warehouse-phone-2" dir="ltr">+8613268383710</span><button type="button" class="warehouse-copy-btn" data-warehouse-copy="phone2" onclick="copyWarehouseValue(this)"><i class="far fa-copy" aria-hidden="true"></i> نسخ</button></div>
 </div>
+</section>
+
+<section class="shipping-code-card" id="customer-shipping-code-card" aria-labelledby="customer-shipping-code-title">
+<h3 id="customer-shipping-code-title"><i class="fas fa-barcode" aria-hidden="true"></i> كود الشحن الخاص بك</h3>
+<p>أهلاً وسهلاً زبوننا الكريم<br>الكود الخاص بك مع شركة سند للشحن الجوي والبحري هو:</p>
+<div class="shipping-code-row"><span id="personal-shipping-code" class="shipping-code-value">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="code" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
+<p style="margin:10px 0 0;color:var(--text-muted)">يرجى كتابة هذا الكود على جميع صناديق الشحنة عند إرسال البضائع إلى مخازن الشركة في الصين.</p>
+<div class="shipping-code-row"><b>AIR FREIGHT:</b><span id="personal-air-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="air" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
+<div class="shipping-code-row"><b>SEA FREIGHT:</b><span id="personal-sea-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="sea" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
 </section>
 
 <div class="section-title"><h3>التصنيفات</h3></div>
@@ -1245,6 +1262,7 @@ window.setTimeout(function(){
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
 import { getDatabase, ref, get, set, push, onValue, remove, update, query, orderByChild, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, EmailAuthProvider, PhoneAuthProvider, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js";
 import { extractBulkProductData, hasChineseText, isBulkProductReady, normalizeBulkImageUrl } from "./bulk-import-core.mjs";
 
 const firebaseConfig = {apiKey:"AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98",authDomain:"air-and-sea-freight-bill.firebaseapp.com",databaseURL:"https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"air-and-sea-freight-bill",storageBucket:"air-and-sea-freight-bill.firebasestorage.app",messagingSenderId:"3581671525",appId:"1:3581671525:web:f173f79443c4020a0c6e8c",measurementId:"G-ES2E3BP3E8"};
@@ -1253,6 +1271,8 @@ const PURCHASES_WHATSAPP = '218914114181'; // 0914114181 (قسم المشتري�
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
+const functions = getFunctions(app, 'europe-west1');
+const completeCustomerProfileCallable = httpsCallable(functions, 'completeCustomerProfile');
 let appNotificationUnsubscribe = null;
 
 const PRODUCT_CACHE_KEY = 'sanad_public_products_v1';
@@ -1396,6 +1416,34 @@ function withTimeout(promise, ms, label='العملية'){
 return Promise.race([promise,new Promise((_, reject)=>setTimeout(()=>reject(new Error(`${label} انتهت مهلة الانتظار`)),ms))]);
 }
 
+function setPersonalShippingCode(code){
+const valid=typeof code==='string' && /^MMT_MW\d{4}$/.test(code);
+const values={code:valid?code:'—',air:valid?`AIR - ${code}`:'—',sea:valid?`SEA - ${code}`:'—'};
+for(const [id,value] of [['personal-shipping-code',values.code],['personal-air-code',values.air],['personal-sea-code',values.sea]]){const el=$(id);if(el)el.textContent=value}
+}
+function renderPersonalShippingCode(){setPersonalShippingCode(state.userData?.shippingCode||'')}
+window.copyShippingCodeValue=async function(button){
+const code=state.userData?.shippingCode;if(!code)return showToast('لم يصدر كود الشحن بعد؛ أكمل بياناتك أولاً.','error');
+const key=button?.dataset.shippingCopy;const value=key==='air'?`AIR - ${code}`:key==='sea'?`SEA - ${code}`:code;
+try{await copyText(value);showToast('تم نسخ كود الشحن ✓','success')}catch(_){showToast('تعذر النسخ تلقائياً؛ اضغط مطولاً على النص لنسخه','error')}
+};
+function profileCompletionError(message){const el=$('profile-completion-error');if(el){el.textContent=message;el.classList.add('show')}}
+function showProfileCompletion(){const modal=$('profile-completion-modal');if(!modal)return;modal.classList.remove('hidden');modal.style.display='flex';$('profile-full-name').value=state.userData?.fullName||state.userData?.displayName||'';$('profile-whatsapp').value=state.userData?.whatsapp||''}
+function hideProfileCompletion(){const modal=$('profile-completion-modal');if(modal){modal.classList.add('hidden');modal.style.display='none'}}
+async function completeCustomerProfile(fullName, whatsapp){
+const result=await completeCustomerProfileCallable({fullName,whatsapp});
+const data=result.data||{};
+state.userData={...(state.userData||{}),fullName:data.fullName,displayName:data.fullName,whatsapp:data.whatsapp,whatsappVerified:false,shippingCode:data.shippingCode};
+updateProfileDisplay();renderPersonalShippingCode();hideProfileCompletion();return data;
+}
+window.submitProfileCompletion=async function(){
+if(!state.user)return;
+const button=$('profile-completion-submit');const fullName=$('profile-full-name').value.trim();const whatsapp=$('profile-whatsapp').value.trim();
+if(fullName.split(/\s+/u).filter(Boolean).length<3)return profileCompletionError('اكتب الاسم الثلاثي على الأقل.');
+if(!normalizePhoneNumber(whatsapp))return profileCompletionError('أدخل رقم واتساب ليبي صحيحاً مثل 0927114536 أو +218927114536.');
+try{button.disabled=true;button.textContent='جاري حفظ البيانات وإصدار الكود…';await completeCustomerProfile(fullName,whatsapp);showToast('تم حفظ بياناتك وإصدار كود الشحن الدائم ✓','success')}catch(error){profileCompletionError(error?.message||'تعذر حفظ البيانات؛ حاول مرة أخرى.')}finally{button.disabled=false;button.textContent='حفظ البيانات وإصدار الكود'}
+};
+
 // ============ AUTH ============
 function showLoginStep(step){document.querySelectorAll('.login-step').forEach(s=>s.classList.remove('active'));$('login-step-'+step).classList.add('active');$('login-error').classList.remove('show');if(step==='main'&&auth.currentUser?.isAnonymous){$('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden')}}
 function showLoginError(msg){const el=$('login-error');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),5000)}
@@ -1419,13 +1467,23 @@ if(method==='email'){if(emailMode==='login')window.toggleEmailMode();showLoginSt
 
 window.submitEmailAuth = async function(){
 const email=$('email-input').value.trim(),password=$('password-input').value,confirm=$('password-confirm').value;
+const fullName=$('signup-full-name').value.trim(),whatsapp=$('signup-whatsapp').value.trim();
 if(!email||!password)return showLoginError('املأ الحقول');
 if(password.length<6)return showLoginError('كلمة المرور 6+ أحرف');
+if(emailMode==='signup'){
+if(fullName.split(/\s+/u).filter(Boolean).length<3)return showLoginError('اكتب الاسم الثلاثي على الأقل.');
+if(!normalizePhoneNumber(whatsapp))return showLoginError('أدخل رقم واتساب ليبي صحيحاً.');
+if(password!==confirm)return showLoginError('كلمتا المرور غير متطابقتين');
+}
 try{
-if(emailMode==='signup'){if(password!==confirm)return showLoginError('كلمتا المرور غير متطابقتين');if(auth.currentUser?.isAnonymous){await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(email,password));showToast('تم ربط البريد وحافظنا على طلباتك ✓','success')}else{await createUserWithEmailAndPassword(auth,email,password);showToast('تم إنشاء الحساب ✓','success')}}
-else await signInWithEmailAndPassword(auth,email,password);
+if(emailMode==='signup'){
+let result;
+if(auth.currentUser?.isAnonymous){result=await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(email,password))}else{result=await createUserWithEmailAndPassword(auth,email,password)}
+await completeCustomerProfile(fullName,whatsapp);
+showToast('تم إنشاء الحساب وإصدار كود الشحن ✓','success');
+}else await signInWithEmailAndPassword(auth,email,password);
 }catch(err){
-const msgs={'auth/invalid-email':'بريد غير صحيح','auth/user-not-found':'لا يوجد حساب','auth/wrong-password':'كلمة المرور خاطئة','auth/email-already-in-use':'البريد مستخدم','auth/weak-password':'كلمة المرور ضعيفة','auth/too-many-requests':'محاولات كثيرة'};
+const msgs={'auth/invalid-email':'بريد غير صحيح','auth/user-not-found':'لا يوجد حساب','auth/wrong-password':'كلمة المرور خاطئة','auth/invalid-credential':'بيانات الدخول غير صحيحة','auth/email-already-in-use':'البريد مستخدم','auth/weak-password':'كلمة المرور ضعيفة','auth/too-many-requests':'محاولات كثيرة'};
 showLoginError(msgs[err.code]||err.message);
 }
 };
@@ -1436,7 +1494,7 @@ $('email-title').textContent = emailMode === 'login' ? 'تسجيل الدخول'
 $('email-submit-btn').innerHTML = emailMode === 'login' ? '<i class="fas fa-sign-in-alt"></i> دخول' : '<i class="fas fa-user-plus"></i> إنشاء حساب';
 $('email-mode-text').textContent = emailMode === 'login' ? 'ليس لديك حساب؟ ' : 'لديك حساب؟ ';
 $('email-mode-link').textContent = emailMode === 'login' ? 'إنشاء حساب' : 'تسجيل الدخول';
-$('password-confirm').classList.toggle('hidden', emailMode === 'login');
+$('password-confirm').classList.toggle('hidden', emailMode === 'login');$('signup-full-name').classList.toggle('hidden', emailMode === 'login');$('signup-whatsapp').classList.toggle('hidden', emailMode === 'login');
 };
 
 function normalizePhoneNumber(raw){
@@ -1481,6 +1539,7 @@ const result=auth.currentUser?.isAnonymous
 await update(ref(db,`users/${result.user.uid}`),{phone:result.user.phoneNumber,lastLogin:Date.now()});
 state.user=result.user;
 phoneConfirmation=null;
+try{const snap=await get(ref(db,`users/${result.user.uid}`));state.userData=snap.exists()?snap.val():{};if(!state.userData.shippingCode)showProfileCompletion();}catch(_){ }
 $('sms-code-input').value='';
 $('login-screen').classList.add('hidden');
 $('app-container').classList.remove('hidden');
@@ -1517,7 +1576,7 @@ cart = loadCart(user.uid);updateBadge();renderCart();
 $('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden');
 updateProfileDisplay();updateAdminUI();updateBadge();updateWishlistCount();hideSplash();
 const productLoadPromise=withTimeout(loadFromFirebase(),7000,'تحميل البيانات').catch(e=>{console.warn('[SANAD] data loading:',e);if(!state.products.length)productLoadStatus='error';renderAll()});
-try{const uSnap = await withTimeout(get(ref(db, `users/${user.uid}`)),5000,'بيانات الحساب');if(!uSnap.exists()) await withTimeout(set(ref(db, `users/${user.uid}`), {displayName: user.displayName || null, email: user.email || null, createdAt: Date.now()}),5000,'حفظ الحساب');else{state.userData = uSnap.val();if(state.userData.wishlist) state.wishlist = state.userData.wishlist;updateProfileDisplay()}}catch(e){console.warn('[SANAD] user data:',e)}
+try{const uSnap = await withTimeout(get(ref(db, `users/${user.uid}`)),5000,'بيانات الحساب');if(!uSnap.exists()){const initial={displayName:user.displayName||null,email:user.email||null,createdAt:Date.now()};await withTimeout(set(ref(db, `users/${user.uid}`), initial),5000,'حفظ الحساب');state.userData=initial}else{state.userData = uSnap.val();if(state.userData.wishlist) state.wishlist = state.userData.wishlist;updateProfileDisplay()}renderPersonalShippingCode();if(!user.isAnonymous&&!state.userData?.shippingCode)showProfileCompletion()}catch(e){console.warn('[SANAD] user data:',e)}
 try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;updateAdminUI()}catch(e){state.isAdmin=false;updateAdminUI();console.warn('[SANAD] admin check:',e)}
 	await productLoadPromise;attachRealtimeListeners();loadOrders();
 // إشعارات التطبيق تصل من Realtime Database؛ لا تعتمد على FCM أو خدمة خلفية مدفوعة.
@@ -1525,7 +1584,7 @@ try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,
 
 function updateProfileDisplay(){
 if(!state.user)return;
-const name = state.user.displayName || state.userData?.displayName || (state.user.isAnonymous ? 'مستخدم سند' : (state.user.email?.split('@')[0] || 'مستخدم'));
+const name = state.userData?.fullName || state.userData?.displayName || state.user.displayName || (state.user.isAnonymous ? 'مستخدم سند' : (state.user.email?.split('@')[0] || 'مستخدم'));
 const email = state.user.email || state.user.phoneNumber || (state.user.isAnonymous ? 'دخول سريع' : '—');
 $('account-name').textContent = name;
 $('account-email').textContent = email;
