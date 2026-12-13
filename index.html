@@ -1344,7 +1344,6 @@ const adminManageShippingCodeCallable = httpsCallable(functions, 'adminManageShi
 const adminManageTrackingCallable = httpsCallable(functions, 'adminManageTracking');
 const adminManageShipmentRecordCallable = httpsCallable(functions, 'adminManageShipmentRecord');
 const search1688ProductsCallable = httpsCallable(functions, 'search1688Products');
-const create1688OrderCallable = httpsCallable(functions, 'create1688Order');
 const SHIPMENT_STAGES = ['تم تسجيل كود الشحنة.','في انتظار وصول البضاعة إلى مخازن الصين.','وصلت البضاعة إلى مخازن الصين.','تم فحص البضاعة واستلامها.','جاهزة للشحن.','تم شحن البضاعة من الصين.','الشحنة في الطريق إلى ليبيا.','وصلت الشحنة إلى ليبيا.','وصلت إلى مخازن شركة سند في طرابلس.','جاهزة للاستلام.','تم تسليم الشحنة للزبون.'];
 let appNotificationUnsubscribe = null;
 
@@ -2198,7 +2197,10 @@ const confirmButton = $('confirm-order-btn');
 if(confirmButton){confirmButton.disabled = true;confirmButton.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري حفظ الطلب...'}
 showToast('جاري الحفظ...','info');
 try{
-if(has1688Order){const saved=await create1688OrderCallable({orderData});orderData.orderId=saved.data.orderId;orderData.orderNumber=saved.data.orderNumber}else{const newRef=push(ref(db,'orders'));await set(newRef,orderData)}
+// Save all storefront orders through the same authenticated Realtime Database path.
+// The create1688Order callable is not deployed in the active Firebase project (404);
+// the existing /orders rules validate owner, pending status, customer and totals.
+const newRef=push(ref(db,'orders'));await set(newRef,orderData);
 }catch(err){
 console.error(err);
 try{whatsappWindow?.close()}catch(_){}
