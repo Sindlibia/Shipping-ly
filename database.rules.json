@@ -77,6 +77,11 @@
         ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
         ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['rateLYD','rateCNY']) && newData.child('rateLYD').isNumber() && newData.child('rateLYD').val() > 0 && newData.child('rateCNY').isNumber() && newData.child('rateCNY').val() > 0)"
       },
+      "shipping": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "newData.hasChildren(['airPerKg','seaMinCbm','seaMinPrice','seaPerCbm']) && newData.child('airPerKg').isNumber() && newData.child('airPerKg').val() > 0 && newData.child('seaMinCbm').isNumber() && newData.child('seaMinCbm').val() > 0 && newData.child('seaMinPrice').isNumber() && newData.child('seaMinPrice').val() > 0 && newData.child('seaPerCbm').isNumber() && newData.child('seaPerCbm').val() > 0"
+      },
       "chinaWarehouse": {
         ".read": "auth != null",
         ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
@@ -122,6 +127,9 @@
         "shipping": {
           ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['cny','usd','lyd','rawLyd']) && newData.child('cny').isString() && newData.child('usd').isString() && newData.child('lyd').isString() && newData.child('rawLyd').isNumber())"
         },
+        "shippingVolume": { ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.isNumber() && newData.val() >= 0)" },
+        "shippingCostUSD": { ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.isNumber() && newData.val() >= 0)" },
+        "shippingEstimate": { ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['status','method','weight','volume','costUSD']) && newData.child('status').isString() && newData.child('method').isString() && newData.child('weight').isNumber() && newData.child('volume').isNumber() && newData.child('costUSD').isNumber())" },
         "total": {
           ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['cny','usd','lyd','rawLyd']) && newData.child('cny').isString() && newData.child('usd').isString() && newData.child('lyd').isString() && newData.child('rawLyd').isNumber())"
         },

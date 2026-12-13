@@ -877,6 +877,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="summary-row" style="font-size:.8rem;color:var(--text-muted);margin-top:-5px"><span>تحويلات اليوان والدولار</span><span id="summary-total-sub">يوان: 0.00 CNY | دولار: $0.00</span></div>
 <div class="summary-row" style="font-size:.75rem;color:var(--accent);font-weight:700"><i class="fas fa-info-circle"></i> 1$ = <span id="current-rate-display">12</span> د.ل</div>
 </div>
+<div class="shipping-condition" style="margin-top:15px"><div class="form-group"><label for="home-shipping-method">طريقة الشحن</label><select id="home-shipping-method" class="form-control" onchange="toggleShippingInputs()"><option value="air">الشحن الجوي ✈️</option><option value="sea">الشحن البحري 🚢</option></select></div><div class="form-group"><label for="home-shipping-amount">الوزن التقديري (كجم)</label><input id="home-shipping-amount" class="form-control" type="number" min="0" step="0.01" oninput="calculateFinalTotal()"></div><div id="sea-measurements" style="display:none" class="measurement-grid"><input id="shipping-length" class="form-control" type="number" min="0" placeholder="الطول سم" oninput="calculateFinalTotal()"><input id="shipping-width" class="form-control" type="number" min="0" placeholder="العرض سم" oninput="calculateFinalTotal()"><input id="shipping-height" class="form-control" type="number" min="0" placeholder="الارتفاع سم" oninput="calculateFinalTotal()"></div><div id="shipping-condition" class="shipping-hint"></div><div id="home-shipping-estimate" class="shipping-hint"></div></div>
 <div class="form-group" style="margin-top:15px"><label for="payment-method">طريقة الدفع</label><select id="payment-method" class="form-control" onchange="togglePaymentMethod()"><option value="bank_transfer">حوالة بنكية</option><option value="office_payment">الدفع في مقر الشركة</option></select></div>
 <div class="payment-details" id="cart-bank-payment-details" data-bank-payment="true" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
 <div id="office-payment-note" style="display:none;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;border-radius:12px;padding:12px;font-size:.8rem;line-height:1.6;text-align:center"><i class="fas fa-building"></i> ستدفع قيمة الطلب عند استلامه في مقر شركة سند.</div>
@@ -1130,6 +1131,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </div>
 
 <button class="admin-action-btn secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="seedData()"><i class="fas fa-database"></i> بيانات افتراضية</button>
+<div class="admin-rate-card" style="margin-top:14px"><h3 style="font-size:1rem;font-weight:800;margin-bottom:10px"><i class="fas fa-ship" style="color:var(--accent)"></i> أسعار الشحن للمرحلة السادسة</h3><div class="rate-grid"><div><label>الجوي لكل كجم (USD)</label><input id="admin-air-rate" type="number" step="0.01" min="0.01"></div><div><label>الحد الأدنى للبحري (CBM)</label><input id="admin-sea-min-cbm" type="number" step="0.01" min="0.01"></div><div><label>السعر الأدنى للبحري (USD)</label><input id="admin-sea-min-price" type="number" step="0.01" min="0.01"></div><div><label>البحري لكل CBM (USD)</label><input id="admin-sea-rate" type="number" step="0.01" min="0.01"></div></div><button class="admin-action-btn success" style="width:100%;justify-content:center;margin-top:10px" onclick="saveShippingSettings()"><i class="fas fa-save"></i> حفظ أسعار الشحن</button></div>
 </div>
 </div>
 </div>
@@ -1142,6 +1144,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="form-group"><label>المدينة *</label><input type="text" id="ship-city" class="form-control"></div>
 <div class="form-group"><label>العنوان *</label><input type="text" id="ship-address" class="form-control"></div>
 <div class="form-group"><label>ملاحظات</label><input type="text" id="ship-notes" class="form-control"></div>
+<div id="checkout-shipping-warning" class="shipping-condition" style="display:none"></div>
 <div class="payment-details" id="modal-bank-payment-details" data-bank-payment="true"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div></div>
 <div class="form-group" id="receipt-form-group"><label for="receipt-image">صورة وصل الحوالة</label><input id="receipt-image" class="file-input" type="file" accept="image/*" onchange="handleReceiptChange(event)"><div id="receipt-preview" class="receipt-preview"><img id="receipt-preview-image" alt="معاينة الوصل"><span id="receipt-file-name"></span></div></div>
 <div id="modal-office-payment-note" style="display:none;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;border-radius:12px;padding:12px;font-size:.8rem;line-height:1.6;text-align:center"><i class="fas fa-building"></i> ستدفع قيمة الطلب عند استلامه في مقر شركة سند.</div>
@@ -1384,6 +1387,8 @@ const DEMO_BANNERS = {
 3:{id:3,title:"عروض سند الحصرية 🎉",desc:"تابع آخر عروض وخدمات الشحن من سند",icon:"fa-tags",color1:"#C8102E",color2:"#E74759",btn:"تواصل معنا",action:"showScreen('screen-account')",order:3}
 };
 const shippingRates = {air:{general:10.5,copy:11.5,electronics:12.5,phones:12,cosmetics:11.5,medical:13.5},sea:{general:220,copy:225,cosmetics:225,heavy:230}};
+const DEFAULT_SHIPPING = Object.freeze({airPerKg:10.5,seaMinCbm:0.5,seaMinPrice:110,seaPerCbm:225});
+let shippingConfig = {...DEFAULT_SHIPPING};
 
 // ============ COMMISSION TABLE (15% / 10% / 3%) ============
 function getCommissionRate(subtotalCNY) {
@@ -1643,13 +1648,14 @@ async function saveUserField(key, value){if(!state.user) return;try{await update
 
 async function loadFromFirebase(){
 try{
-const [prodSnap, rateSnap, bannerSnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'banners'))]);
+const [prodSnap, rateSnap, shippingSnap, bannerSnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'settings/shipping')).catch(()=>null), get(ref(db,'banners'))]);
 const warehouseSnap = await get(ref(db,'settings/chinaWarehouse')).catch(error => {console.warn('[SANAD] warehouse settings:',error);return null});
 if(prodSnap.exists()) state.products = Object.entries(prodSnap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));
 else await seedData(true);
 productLoadStatus = 'ready';
 cacheProducts(state.products);
 if(rateSnap.exists()){const r = rateSnap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY}
+if(shippingSnap?.exists()) shippingConfig = {...DEFAULT_SHIPPING, ...shippingSnap.val()};
 cacheRates();
 updateExchangeRateDisplay();
 if(bannerSnap.exists()) state.banners = bannerSnap.val(); else state.banners = DEMO_BANNERS;
@@ -1968,11 +1974,17 @@ window.calculateFinalTotal = function(){
 const subCNY = cart.reduce((s, i) => s + i.priceCNY * i.qty, 0);
 const discountCNY = 0;
 if(subCNY === 0) return;
+const method=$('home-shipping-method')?.value||'air', weight=Math.max(0,Number($('home-shipping-amount')?.value)||0);
+const l=Number($('shipping-length')?.value)||0,w=Number($('shipping-width')?.value)||0,h=Number($('shipping-height')?.value)||0,volume=method==='sea'?l*w*h/1000000:0;
+const shipUSD=method==='air'?weight*shippingConfig.airPerKg:(volume<=shippingConfig.seaMinCbm?shippingConfig.seaMinPrice:volume*shippingConfig.seaPerCbm);
+const shipCNY=shipUSD*state.rateCNY;
 $('summary-subtotal').textContent = formatCurrency(subCNY).lyd;
 if(discountCNY > 0){$('discount-row').style.display = 'flex';$('summary-discount').textContent = '-' + formatCurrency(discountCNY).lyd}else $('discount-row').style.display = 'none';
-$('summary-total').textContent = formatCurrency(subCNY - discountCNY).lyd;
-$('summary-total-sub').textContent = 'يوان: ' + formatCurrency(subCNY - discountCNY).cny + ' | دولار: ' + formatCurrency(subCNY - discountCNY).usd;
+$('summary-total').textContent = formatCurrency(subCNY - discountCNY + shipCNY).lyd;
+$('summary-total-sub').textContent = 'يوان: ' + formatCurrency(subCNY - discountCNY + shipCNY).cny + ' | دولار: ' + formatCurrency(subCNY - discountCNY + shipCNY).usd;
 $('current-rate-display').textContent = state.rateLYD;
+if($('shipping-condition'))$('shipping-condition').innerHTML=method==='sea'?`<strong>الشحن البحري 🚢</strong><br>${volume<=shippingConfig.seaMinCbm?'يُحتسب الحد الأدنى '+shippingConfig.seaMinCbm+' CBM':volume.toFixed(3)+' CBM'} = <b>${shipUSD.toFixed(2)}$</b>`:`<strong>الشحن الجوي ✈️</strong><br>تقديري: ${weight.toFixed(2)} كجم × ${shippingConfig.airPerKg.toFixed(2)}$ = <b>${shipUSD.toFixed(2)}$</b>`;
+if($('home-shipping-estimate'))$('home-shipping-estimate').textContent=`التكلفة التقديرية للشحن: ${shipUSD.toFixed(2)} USD`;
 };
 
 window.updateQty = function(id, c){const i = cart.find(x => x.cartId === id);if(i){i.qty += c;if(i.qty <= 0) removeItem(id);else {persistCart();renderCart();updateBadge()}}};
@@ -1994,9 +2006,9 @@ if(modalNote) modalNote.style.display = office ? 'block' : 'none';
 window.toggleShippingInputs = function(){
 const m = $('home-shipping-method');
 const c = $('home-shipping-category');
-if(!m || !c) return;
-c.innerHTML = m.value === 'air' ? `<option value="general">عادية (10.5$)</option><option value="copy">كوبي (11.5$)</option><option value="electronics">إلكترونيات (12.5$)</option><option value="phones">هواتف (12$)</option><option value="cosmetics">تجميل (11.5$)</option><option value="medical">طبية (13.5$)</option>` : `<option value="general">عادية (220$)</option><option value="copy">كوبي (225$)</option><option value="cosmetics">تجميل (225$)</option><option value="heavy">ثقيلة (230$)</option>`;
-calculateShippingEstimate();
+if(!m) return;
+if(c)c.innerHTML = m.value === 'air' ? `<option value="general">عادية (10.5$)</option><option value="copy">كوبي (11.5$)</option><option value="electronics">إلكترونيات (12.5$)</option><option value="phones">هواتف (12$)</option><option value="cosmetics">تجميل (11.5$)</option><option value="medical">طبية (13.5$)</option>` : `<option value="general">عادية (220$)</option><option value="copy">كوبي (225$)</option><option value="cosmetics">تجميل (225$)</option><option value="heavy">ثقيلة (230$)</option>`;
+const sea=$('sea-measurements');if(sea)sea.style.display=m.value==='sea'?'grid':'none';calculateFinalTotal();
 };
 window.calculateShippingEstimate = function(){
 const m = $('home-shipping-method');
@@ -2063,8 +2075,9 @@ const saved = JSON.parse(localStorage.getItem('shipping_info') || 'null');
 if(saved){$('ship-name').value = saved.name || '';$('ship-phone').value = saved.phone || '';$('ship-city').value = saved.city || '';$('ship-address').value = saved.address || ''}
 paymentReceiptFile = null;
 if($('receipt-image')) $('receipt-image').value = '';
-$('receipt-preview')?.classList.remove('show');
-$('shipping-modal').classList.add('active');
+	$('receipt-preview')?.classList.remove('show');
+	const warning=$('checkout-shipping-warning');if(warning){warning.innerHTML=$('home-shipping-method')?.value==='sea'?'<strong>ملاحظة مهمة بخصوص الشحن البحري:</strong><br>أقل حجم يتم احتسابه هو نصف متر مكعب (0.5 CBM) بقيمة 110 دولار.<br>إذا كان الحجم أقل من نصف متر مكعب يتم احتساب نصف متر مكعب كاملة.<br>أما إذا تجاوز الحجم نصف متر مكعب، فيتم احتساب التكلفة حسب الحجم الفعلي بسعر 225 دولار لكل متر مكعب.':'<strong>الشحن الجوي تقديري:</strong><br>يتم اعتماد الوزن والتكلفة النهائية بعد وصول البضاعة إلى مخزن الشركة ووزنها فعلياً.';warning.style.display='block'}
+	$('shipping-modal').classList.add('active');
 };
 window.closeShippingForm = function(){$('shipping-modal').classList.remove('active')};
 
@@ -2089,10 +2102,14 @@ const discountCNY = 0;
 	const m = $('home-shipping-method');
 	const cat = $('home-shipping-category');
 	const w = $('home-shipping-amount');
-// حاسبة الشحن مستقلة عن السلة؛ لا نضيف تقديرها إلى إجمالي المنتج عند إنشاء الطلب.
-const shipCNY = 0;
+	const weight = Math.max(0, Number(w?.value)||0), l=Number($('shipping-length')?.value)||0, wd=Number($('shipping-width')?.value)||0, h=Number($('shipping-height')?.value)||0;
+	const volume = m?.value==='sea' ? l*wd*h/1000000 : 0;
+	if(m?.value==='air' && weight<=0) return showToast('أدخل الوزن التقديري بالكجم','error');
+	if(m?.value==='sea' && (l<=0 || wd<=0 || h<=0)) return showToast('أدخل قياسات الطرد البحري بالسنتيمتر','error');
+	const shipUSD = m?.value==='air' ? weight*shippingConfig.airPerKg : (volume<=shippingConfig.seaMinCbm?shippingConfig.seaMinPrice:volume*shippingConfig.seaPerCbm);
+	const shipCNY = shipUSD * state.rateCNY;
 // العمولة تُحفظ للإدارة فقط ولا تُضاف إلى إجمالي العميل أو رسالة واتساب.
-const finalCNY = subCNY - discountCNY;
+	const finalCNY = subCNY - discountCNY + shipCNY;
 const receiptFile = paymentReceiptFile;
 const orderData = {
 orderId: 'SN-' + Date.now().toString(36).toUpperCase(),
@@ -2107,7 +2124,11 @@ shipping: formatCurrency(shipCNY),
 total: formatCurrency(finalCNY),
 	shippingMethod: m?.value || 'not_calculated',
 	shippingCategory: cat?.value || 'not_calculated',
-	shippingWeight: parseFloat(w?.value) || 0,
+	shippingWeight: weight,
+	shippingVolume: volume,
+	shippingCostUSD: shipUSD,
+	shippingEstimate: {status:'estimated',method:m?.value||'air',weight,volume,costUSD:shipUSD,rateSnapshot:{...shippingConfig}},
+	shippingPackages: [],
 customer: {name, phone, city, address, notes},
 customerPhone: phone,
 paymentMethod,
@@ -2638,8 +2659,9 @@ loadAdminProducts();
 	loadChinaWarehouseAdminForm();
 	$('admin-rate-lyd').textContent = state.rateLYD;
 $('admin-rate-cny').textContent = state.rateCNY;
-$('admin-input-rate-lyd').value = state.rateLYD;
-$('admin-input-rate-cny').value = state.rateCNY;
+	$('admin-input-rate-lyd').value = state.rateLYD;
+	$('admin-input-rate-cny').value = state.rateCNY;
+	$('admin-air-rate').value=shippingConfig.airPerKg;$('admin-sea-min-cbm').value=shippingConfig.seaMinCbm;$('admin-sea-min-price').value=shippingConfig.seaMinPrice;$('admin-sea-rate').value=shippingConfig.seaPerCbm;
 	}catch(err){console.error(err)}
 }
 
@@ -2975,6 +2997,7 @@ showToast('تم حذف البانر ✓','success');
 catch(err){console.error('[SANAD] delete banner:',err);showToast('فشل حذف البانر: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
 
+window.saveShippingSettings = async function(){if(!requireAdmin())return;const cfg={airPerKg:Number($('admin-air-rate').value),seaMinCbm:Number($('admin-sea-min-cbm').value),seaMinPrice:Number($('admin-sea-min-price').value),seaPerCbm:Number($('admin-sea-rate').value)};if(Object.values(cfg).some(v=>!Number.isFinite(v)||v<=0))return showToast('أدخل أسعار شحن صحيحة','error');try{await set(ref(db,'settings/shipping'),cfg);shippingConfig=cfg;renderCart();toggleShippingInputs();showToast('تم حفظ أسعار الشحن ✓','success')}catch(e){showToast('فشل حفظ أسعار الشحن: '+(e?.message||''),'error')}};
 window.saveAdminRates = async function(){
 if(!requireAdmin())return;
 const l = parseFloat($('admin-input-rate-lyd').value);
