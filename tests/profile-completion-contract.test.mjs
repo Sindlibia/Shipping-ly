@@ -4,18 +4,16 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-test('profile completion is optional during sign-in and available from the shipping-code card', () => {
-  const phoneSignIn = html.slice(html.indexOf('window.confirmPhoneCode'), html.indexOf('window.doLogout'));
-  const authStateHandler = html.slice(html.indexOf('onAuthStateChanged(auth'), html.indexOf('function updateProfileDisplay()'));
-
-  assert.doesNotMatch(phoneSignIn, /showProfileCompletion\(\)/);
-  assert.doesNotMatch(authStateHandler, /showProfileCompletion\(\)/);
-  assert.match(html, /id="profile-completion-cta"[^>]*onclick="openProfileCompletion\(\)"/);
-  assert.match(html, /window\.openProfileCompletion=function\(\)/);
-  assert.match(html, /window\.copyShippingCodeValue=async function\(button\)\{\s*const code=state\.userData\?\.shippingCode;if\(!code\)\{showProfileCompletion\(\);return\}/);
+test('profile completion modal and all post-login entry points are removed', () => {
+  assert.match(html, /id="login-screen"/);
+  assert.doesNotMatch(html, /profile-completion-modal|profile-completion-cta|showProfileCompletion|openProfileCompletion|submitProfileCompletion/);
+  assert.match(html, /const code=state\.userData\?\.shippingCode;if\(!code\)\{showToast\(/);
 });
 
-test('new email-account registration still collects profile details and creates the shipping code', () => {
+test('new email-account registration still requires name and WhatsApp', () => {
+  assert.match(html, /id="signup-full-name"/);
+  assert.match(html, /id="signup-whatsapp"/);
   assert.match(html, /if\(emailMode==='signup'\)\{\s*if\(fullName\.split\(\/\\s\+\/u\)\.filter\(Boolean\)\.length<3\)/);
+  assert.match(html, /if\(!normalizePhoneNumber\(whatsapp\)\)return showLoginError\('أدخل رقم واتساب ليبي صحيحاً\.'\)/);
   assert.match(html, /await completeCustomerProfile\(fullName,whatsapp\)/);
 });
