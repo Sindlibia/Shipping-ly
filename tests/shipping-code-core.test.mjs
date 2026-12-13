@@ -18,9 +18,9 @@ test('normalizes supported Libyan WhatsApp formats', () => {
 });
 
 test('requires at least three name parts and a valid phone', () => {
-  assert.equal(validateCustomerProfile({ fullName: 'محمد يوسف الدائرة', whatsapp: '0927114536' }).valid, true);
+  assert.equal(validateCustomerProfile({ fullName: 'أحمد علي سالم', whatsapp: '0927114536' }).valid, true);
   assert.equal(validateCustomerProfile({ fullName: 'محمد يوسف', whatsapp: '0927114536' }).valid, false);
-  assert.equal(validateCustomerProfile({ fullName: 'محمد يوسف الدائرة', whatsapp: '09123' }).valid, false);
+  assert.equal(validateCustomerProfile({ fullName: 'أحمد علي سالم', whatsapp: '09123' }).valid, false);
 });
 
 test('initializes after existing valid codes without inventing history', () => {

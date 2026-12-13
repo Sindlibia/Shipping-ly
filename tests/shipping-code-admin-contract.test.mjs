@@ -42,8 +42,17 @@ test('phase four supports independent supplier tracking records and status histo
 });
 
 test('historical import format supports linked and explicitly unlinked records', () => {
-  const importText = 'MMT_MW0100,actual-uid,محمد يوسف الدائرة,0927114536';
+  const importText = 'MMT_MW0100,actual-uid,أحمد علي سالم,0927114536';
   const [code, uid, fullName, whatsapp] = importText.split(',').map((value) => value.trim());
-  assert.deepEqual({ code, uid, fullName, whatsapp }, { code: 'MMT_MW0100', uid: 'actual-uid', fullName: 'محمد يوسف الدائرة', whatsapp: '0927114536' });
+  assert.deepEqual({ code, uid, fullName, whatsapp }, { code: 'MMT_MW0100', uid: 'actual-uid', fullName: 'أحمد علي سالم', whatsapp: '0927114536' });
   assert.match(html, /لا يربط أي كود بحساب عشوائي/);
+});
+
+test('calculator settings expose activation controls and save real form fields', () => {
+  for (const marker of ['admin-shipping-enabled', 'admin-transfer-enabled', 'toggleAdminCalculatorForms', 'admin-calc-divisor', 'admin-calc-weight-rounding']) {
+    assert.ok(html.includes(marker), `missing calculator control: ${marker}`);
+  }
+  assert.doesNotMatch(html, /admin-calc-default-commission/);
+  assert.match(html, /shipping:\{enabled:shippingEnabled/);
+  assert.match(html, /transfer:\{enabled:transferEnabled/);
 });
