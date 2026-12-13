@@ -780,6 +780,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <p style="margin:10px 0 0;color:var(--text-muted)">يرجى كتابة هذا الكود على جميع صناديق الشحنة عند إرسال البضائع إلى مخازن الشركة في الصين.</p>
 <div class="shipping-code-row"><b>AIR FREIGHT:</b><span id="personal-air-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="air" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
 <div class="shipping-code-row"><b>SEA FREIGHT:</b><span id="personal-sea-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="sea" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
+<button type="button" id="profile-completion-cta" class="btn-outline hidden" style="width:100%;margin-top:14px" onclick="openProfileCompletion()">أكمل بياناتك للحصول على كود الشحن</button>
 </section>
 
 <div class="section-title"><h3>التصنيفات</h3></div>
@@ -1449,14 +1450,15 @@ const valid=typeof code==='string' && /^MMT_MW\d{4}$/.test(code);
 const values={code:valid?code:'—',air:valid?`AIR - ${code}`:'—',sea:valid?`SEA - ${code}`:'—'};
 for(const [id,value] of [['personal-shipping-code',values.code],['personal-air-code',values.air],['personal-sea-code',values.sea]]){const el=$(id);if(el)el.textContent=value}
 }
-function renderPersonalShippingCode(){setPersonalShippingCode(state.userData?.shippingCode||'')}
+function renderPersonalShippingCode(){const code=state.userData?.shippingCode||'';setPersonalShippingCode(code);$('profile-completion-cta')?.classList.toggle('hidden',Boolean(code))}
 window.copyShippingCodeValue=async function(button){
-const code=state.userData?.shippingCode;if(!code)return showToast('لم يصدر كود الشحن بعد؛ أكمل بياناتك أولاً.','error');
+const code=state.userData?.shippingCode;if(!code){showProfileCompletion();return}
 const key=button?.dataset.shippingCopy;const value=key==='air'?`AIR - ${code}`:key==='sea'?`SEA - ${code}`:code;
 try{await copyText(value);showToast('تم نسخ كود الشحن ✓','success')}catch(_){showToast('تعذر النسخ تلقائياً؛ اضغط مطولاً على النص لنسخه','error')}
 };
 function profileCompletionError(message){const el=$('profile-completion-error');if(el){el.textContent=message;el.classList.add('show')}}
 function showProfileCompletion(){const modal=$('profile-completion-modal');if(!modal)return;modal.classList.remove('hidden');modal.style.display='flex';$('profile-full-name').value=state.userData?.fullName||state.userData?.displayName||'';$('profile-whatsapp').value=state.userData?.whatsapp||''}
+window.openProfileCompletion=function(){if(!state.user)return showToast('سجّل الدخول أولاً.','info');showProfileCompletion()};
 function hideProfileCompletion(){const modal=$('profile-completion-modal');if(modal){modal.classList.add('hidden');modal.style.display='none'}}
 async function completeCustomerProfile(fullName, whatsapp){
 const result=await completeCustomerProfileCallable({fullName,whatsapp});
@@ -1567,7 +1569,7 @@ const result=auth.currentUser?.isAnonymous
 await update(ref(db,`users/${result.user.uid}`),{phone:result.user.phoneNumber,lastLogin:Date.now()});
 state.user=result.user;
 phoneConfirmation=null;
-try{const snap=await get(ref(db,`users/${result.user.uid}`));state.userData=snap.exists()?snap.val():{};if(!state.userData.shippingCode)showProfileCompletion();}catch(_){ }
+try{const snap=await get(ref(db,`users/${result.user.uid}`));state.userData=snap.exists()?snap.val():{}}catch(_){ }
 $('sms-code-input').value='';
 $('login-screen').classList.add('hidden');
 $('app-container').classList.remove('hidden');
@@ -1604,7 +1606,7 @@ cart = loadCart(user.uid);updateBadge();renderCart();
 $('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden');
 updateProfileDisplay();updateAdminUI();updateBadge();updateWishlistCount();hideSplash();
 const productLoadPromise=withTimeout(loadFromFirebase(),7000,'تحميل البيانات').catch(e=>{console.warn('[SANAD] data loading:',e);if(!state.products.length)productLoadStatus='error';renderAll()});
-try{const uSnap = await withTimeout(get(ref(db, `users/${user.uid}`)),5000,'بيانات الحساب');if(!uSnap.exists()){const initial={displayName:user.displayName||null,email:user.email||null,createdAt:Date.now()};await withTimeout(set(ref(db, `users/${user.uid}`), initial),5000,'حفظ الحساب');state.userData=initial}else{state.userData = uSnap.val();if(state.userData.wishlist) state.wishlist = state.userData.wishlist;updateProfileDisplay()}renderPersonalShippingCode();if(!user.isAnonymous&&!state.userData?.shippingCode)showProfileCompletion()}catch(e){console.warn('[SANAD] user data:',e)}
+try{const uSnap = await withTimeout(get(ref(db, `users/${user.uid}`)),5000,'بيانات الحساب');if(!uSnap.exists()){const initial={displayName:user.displayName||null,email:user.email||null,createdAt:Date.now()};await withTimeout(set(ref(db, `users/${user.uid}`),initial),5000,'حفظ الحساب');state.userData=initial}else{state.userData = uSnap.val();if(state.userData.wishlist) state.wishlist = state.userData.wishlist;updateProfileDisplay()}renderPersonalShippingCode()}catch(e){console.warn('[SANAD] user data:',e)}
 state.listeners.push(onValue(ref(db, `users/${user.uid}`), snap => {if(!snap.exists())return;state.userData=snap.val();updateProfileDisplay();renderPersonalShippingCode()}, error => console.warn('[SANAD] user profile listener:',error)));
 const ownTrackingQuery = query(ref(db, 'trackingPackages'), orderByChild('uid'), equalTo(user.uid));
 state.listeners.push(onValue(ownTrackingQuery, snap => {state.customerTracking = snap.exists() ? Object.entries(snap.val()).map(([id, record]) => ({packageId:id, ...record})).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)) : [];renderCustomerTracking()}, error => {console.warn('[SANAD] tracking listener:',error);renderCustomerTracking([])}));
