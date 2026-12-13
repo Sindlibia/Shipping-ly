@@ -26,9 +26,19 @@ test('management operations call the protected backend and preserve history', ()
 test('admin rules protect the code index and tracking packages', () => {
   assert.equal(rules.rules.shippingCodes['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
   assert.equal(rules.rules.shippingCodes['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
-  assert.equal(rules.rules.trackingPackages['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assert.match(rules.rules.trackingPackages['.read'], /query\.orderByChild === 'uid'/);
+  assert.match(rules.rules.trackingPackages['.read'], /query\.equalTo === auth\.uid/);
   assert.equal(rules.rules.trackingPackages['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
   assert.match(rules.rules.users['$uid']['.write'], /shippingCode/);
+});
+
+test('phase four supports independent supplier tracking records and status history', () => {
+  for (const marker of ['adminManageTrackingCallable', 'adminManageTracking', 'addMultiple', 'statusHistory', 'customerNote', 'supplierName', 'shippingMethod', 'deleteTrackingRecord', 'تتبع شحناتي', 'trackingPackagesStatusHistory']) {
+    assert.ok(html.includes(marker) || backend.includes(marker) || JSON.stringify(rules).includes(marker), `missing tracking behavior: ${marker}`);
+  }
+  assert.match(backend, /TRACKING_STATUSES/);
+  assert.match(backend, /ensureTrackingNumberUnique/);
+  assert.match(backend, /trackingPackages.*push/s);
 });
 
 test('historical import format supports linked and explicitly unlinked records', () => {

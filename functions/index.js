@@ -172,3 +172,123 @@ exports.adminManageShippingCode = onCall({ region: 'europe-west1' }, async (requ
   }
   throw new HttpsError('invalid-argument', 'عملية إدارة غير معروفة.');
 });
+
+const TRACKING_STATUSES = [
+  'تم تجهيز الطلب لدى المورد.',
+  'تم شحن الطلب من المورد.',
+  'الشحنة في الطريق إلى مخازن الصين.',
+  'وصلت الشحنة إلى مخازن الشركة في الصين.',
+  'تم استلام الشحنة وتسجيلها.'
+];
+
+function cleanTrackingStatus(value) {
+  const status = String(value || TRACKING_STATUSES[0]).trim();
+  if (!TRACKING_STATUSES.includes(status)) throw new HttpsError('invalid-argument', 'حالة التتبع غير معتمدة.');
+  return status;
+}
+
+function cleanShippingMethod(value) {
+  const method = String(value || 'unknown').trim().toLowerCase();
+  if (!['air', 'sea', 'unknown'].includes(method)) throw new HttpsError('invalid-argument', 'طريقة الشحن غير صالحة.');
+  return method;
+}
+
+async function validateTrackingOwner(uid, shippingCode) {
+  const userSnapshot = await db.ref(`users/${uid}`).once('value');
+  if (!userSnapshot.exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
+  const user = userSnapshot.val() || {};
+  if (!user.shippingCode || user.shippingCode !== shippingCode) throw new HttpsError('failed-precondition', 'كود الشحن لا يطابق حساب العميل.');
+  return user;
+}
+
+async function ensureTrackingNumberUnique(trackingNumber, packageId = '') {
+  const snapshot = await db.ref('trackingPackages').once('value');
+  const duplicate = Object.entries(snapshot.val() || {}).find(([id, record]) => id !== packageId && String(record?.trackingNumber || '').toLowerCase() === trackingNumber.toLowerCase());
+  if (duplicate) throw new HttpsError('already-exists', 'رقم التتبع مستخدم في سجل آخر.');
+}
+
+async function createTrackingRecord(record, adminUid) {
+  const uid = String(record.uid || '').trim();
+  const trackingNumber = String(record.trackingNumber || '').trim();
+  if (!uid || !trackingNumber || trackingNumber.length > 120) throw new HttpsError('invalid-argument', 'UID ورقم التتبع مطلوبان.');
+  const shippingCode = String(record.shippingCode || '').trim().toUpperCase();
+  const user = await validateTrackingOwner(uid, shippingCode);
+  await ensureTrackingNumberUnique(trackingNumber);
+  const status = cleanTrackingStatus(record.status);
+  const shippingMethod = cleanShippingMethod(record.shippingMethod);
+  const now = Date.now();
+  const packageRef = db.ref('trackingPackages').push();
+  const historyRef = db.ref('trackingPackagesStatusHistory').push();
+  const tracking = {
+    packageId: packageRef.key,
+    uid,
+    shippingCode,
+    supplierName: String(record.supplierName || '').trim().slice(0, 160),
+    trackingNumber,
+    shippingMethod,
+    createdAt: now,
+    updatedAt: now,
+    status,
+    customerNote: String(record.customerNote || '').trim().slice(0, 1000),
+    administratorNotes: String(record.administratorNotes || '').trim().slice(0, 2000),
+    createdBy: adminUid,
+    updatedBy: adminUid,
+    statusHistory: { [historyRef.key]: { status, changedAt: now, changedBy: adminUid } }
+  };
+  await packageRef.set(tracking);
+  return { ...tracking, customerName: user.fullName || user.displayName || '' };
+}
+
+exports.adminManageTracking = onCall({ region: 'europe-west1' }, async (request) => {
+  const adminUid = await requireAdmin(request);
+  const data = request.data || {};
+  const action = String(data.action || '');
+  if (action === 'add') return createTrackingRecord(data, adminUid);
+  if (action === 'addMultiple') {
+    if (!Array.isArray(data.records) || data.records.length < 1 || data.records.length > 100) throw new HttpsError('invalid-argument', 'قائمة أرقام التتبع غير صالحة.');
+    const records = [];
+    for (const record of data.records) records.push(await createTrackingRecord(record, adminUid));
+    return { records, added: records.length };
+  }
+  if (action === 'update') {
+    const packageId = String(data.packageId || '').trim();
+    if (!packageId) throw new HttpsError('invalid-argument', 'معرف سجل التتبع مطلوب.');
+    const packageRef = db.ref(`trackingPackages/${packageId}`);
+    const snapshot = await packageRef.once('value');
+    if (!snapshot.exists()) throw new HttpsError('not-found', 'سجل التتبع غير موجود.');
+    const current = snapshot.val();
+    const nextTrackingNumber = String(data.trackingNumber ?? current.trackingNumber).trim();
+    if (!nextTrackingNumber || nextTrackingNumber.length > 120) throw new HttpsError('invalid-argument', 'رقم التتبع غير صالح.');
+    if (nextTrackingNumber.toLowerCase() !== String(current.trackingNumber).toLowerCase()) await ensureTrackingNumberUnique(nextTrackingNumber, packageId);
+    const nextStatus = cleanTrackingStatus(data.status ?? current.status);
+    const now = Date.now();
+    const next = {
+      ...current,
+      trackingNumber: nextTrackingNumber,
+      supplierName: String(data.supplierName ?? current.supplierName ?? '').trim().slice(0, 160),
+      shippingMethod: cleanShippingMethod(data.shippingMethod ?? current.shippingMethod),
+      customerNote: String(data.customerNote ?? current.customerNote ?? '').trim().slice(0, 1000),
+      administratorNotes: String(data.administratorNotes ?? current.administratorNotes ?? '').trim().slice(0, 2000),
+      status: nextStatus,
+      updatedAt: now,
+      updatedBy: adminUid,
+      statusHistory: { ...(current.statusHistory || {}) }
+    };
+    if (nextStatus !== current.status) {
+      const historyKey = db.ref('trackingPackagesStatusHistory').push().key;
+      next.statusHistory[historyKey] = { status: nextStatus, changedAt: now, changedBy: adminUid };
+    }
+    await packageRef.set(next);
+    return next;
+  }
+  if (action === 'delete') {
+    const packageId = String(data.packageId || '').trim();
+    if (!packageId) throw new HttpsError('invalid-argument', 'معرف سجل التتبع مطلوب.');
+    const packageRef = db.ref(`trackingPackages/${packageId}`);
+    const snapshot = await packageRef.once('value');
+    if (!snapshot.exists()) throw new HttpsError('not-found', 'سجل التتبع غير موجود.');
+    await packageRef.remove();
+    return { packageId, deleted: true };
+  }
+  throw new HttpsError('invalid-argument', 'عملية التتبع غير معروفة.');
+});
