@@ -716,10 +716,21 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="search-container">
 <i class="fas fa-search search-icon"></i>
 <button type="button" class="image-search-btn" aria-label="البحث بالصورة" title="البحث بالصورة" onclick="openImageSearchPicker()"><i class="fas fa-camera"></i></button>
-<input type="file" id="image-search-input" class="image-search-input" accept="image/*" capture="environment" onchange="handleImageSearchChange(event)">
+<input type="file" id="image-search-input" class="image-search-input" accept="image/*" onchange="handleImageSearchChange(event)">
 <input type="text" id="home-search" placeholder="ابحث عن منتجات..." oninput="onSearchInput()" onfocus="showSearchSuggestions()" onblur="hideSearchSuggestions()">
 <div class="search-suggestions" id="search-suggestions"></div>
 <div class="image-search-preview" id="image-search-preview"><img id="image-search-preview-image" alt="الصورة المختارة للبحث"><span id="image-search-file-name"></span><button type="button" aria-label="إزالة الصورة" title="إزالة الصورة" onclick="clearImageSearch()"><i class="fas fa-times"></i></button></div>
+</div>
+<div class="modal-overlay" id="image-search-source-modal" role="dialog" aria-modal="true" aria-labelledby="image-search-source-title">
+<div class="modal-content" style="max-width:360px;text-align:center">
+<h3 id="image-search-source-title" style="margin:0 0 8px">اختر مصدر الصورة</h3>
+<p style="color:var(--text-muted);font-size:.82rem;line-height:1.6;margin:0 0 14px">التقط صورة جديدة بالكاميرا أو اختر صورة محفوظة في المعرض.</p>
+<div style="display:grid;gap:9px">
+<button type="button" class="btn-primary" onclick="selectImageSearchSource('camera')"><i class="fas fa-camera"></i> فتح الكاميرا</button>
+<button type="button" class="btn-outline" onclick="selectImageSearchSource('gallery')"><i class="fas fa-images"></i> اختيار من المعرض</button>
+<button type="button" class="btn-outline" onclick="closeImageSearchSource()">إلغاء</button>
+</div>
+</div>
 </div>
 
 <div class="flash-sale">
@@ -1709,7 +1720,9 @@ state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){stat
 	state.listeners.push(onValue(ref(db,'settings/store1688'), snap => {if(snap.exists()){store1688CommissionPercent=Math.max(0,Math.min(100,Number(snap.val()?.commissionPercent)||0));reprice1688Cart();filterStoreProducts();if(currentProduct?.store==='1688')updateDetailPrice();renderCart()}}));
 	state.listeners.push(onValue(ref(db,'settings/chinaWarehouse'), snap => {if(snap.exists()){state.chinaWarehouse=normalizeChinaWarehouse(snap.val());renderChinaWarehouseCard()}}, error => console.warn('[SANAD] warehouse listener:',error)));
 	state.listeners.push(onValue(ref(db,'banners'), snap => {if(snap.exists()){state.banners = snap.val();renderBanners()}}));
-	state.listeners.push(onValue(ref(db,'calculators'), snap => {state.calculators = snap.exists() ? snap.val() : null; refreshCalculatorUI(); if($('admin-screen')?.classList.contains('show')) loadCalculatorAdminForm()}));
+	const updateCalculatorSection=(section,snap)=>{state.calculators=state.calculators&&typeof state.calculators==='object'?state.calculators:{};state.calculators[section]=snap.exists()?snap.val():null;refreshCalculatorUI();if($('admin-screen')?.classList.contains('show'))loadCalculatorAdminForm()};
+	state.listeners.push(onValue(ref(db,'calculators/shipping'),snap=>updateCalculatorSection('shipping',snap),error=>console.warn('[SANAD] calculator shipping listener:',error)));
+	state.listeners.push(onValue(ref(db,'calculators/transfer'),snap=>updateCalculatorSection('transfer',snap),error=>console.warn('[SANAD] calculator transfer listener:',error)));
 	const ownOrdersQuery = query(ref(db,'orders'), orderByChild('uid'), equalTo(state.user.uid));
 state.listeners.push(onValue(ownOrdersQuery, snap => {
 if(!snap.exists()){state.orders=[];renderOrders();return}
@@ -1784,8 +1797,15 @@ function setSyncStatus(s){const dot = $('sync-dot');if(!dot) return;dot.classLis
 // ============ SEARCH ============
 window.onSearchInput = function(){const term = $('home-search').value.trim();clearTimeout(searchDebounceTimer);searchDebounceTimer = setTimeout(()=>{filterHomeProducts();if(term.length>=2) addSearchHistory(term)}, 400)};
 window.openImageSearchPicker = function(){
-const picker=$('image-search-input');
-if(picker) picker.click();
+const picker=$('image-search-input');if(!picker)return;
+$('image-search-source-modal')?.classList.add('active');
+};
+window.closeImageSearchSource=function(){$('image-search-source-modal')?.classList.remove('active')};
+window.selectImageSearchSource=function(source){
+const picker=$('image-search-input');if(!picker||!['camera','gallery'].includes(source))return;
+picker.value='';
+if(source==='camera')picker.setAttribute('capture','environment');else picker.removeAttribute('capture');
+closeImageSearchSource();picker.click();
 };
 window.handleImageSearchChange = function(event){
 const file=event.target.files?.[0];
@@ -2764,7 +2784,7 @@ setField('admin-calc-lyd-usd',t.lydUsdRate);setField('admin-calc-usd-cny',t.usdC
 ['alipay','wechat','bank'].forEach(key=>{const field=$('admin-calc-'+key);if(field)field.checked=!!m[key==='bank'?'chineseBank':key]?.enabled});
 setField('admin-calc-alipay-fee',m.alipay?.fee);setField('admin-calc-wechat-fee',m.wechat?.fee);setField('admin-calc-bank-fee',m.chineseBank?.fee);
 };
-window.saveCalculatorAdminSettings=async function(){if(!requireAdmin())return;const n=id=>Number.parseFloat($(id)?.value)||0;const shippingEnabled=$('admin-shipping-enabled')?.checked===true,transferEnabled=$('admin-transfer-enabled')?.checked===true;const required=[['admin-air-usd-lyd','سعر الدولار للشحن الجوي'],['admin-sea-usd-lyd','سعر الدولار للشحن البحري'],['admin-calc-lyd-usd','سعر الدينار لكل دولار'],['admin-calc-usd-cny','سعر الدولار باليوان']];const missing=required.filter(([id])=>n(id)<=0).map(([,label])=>label);const airRates=['admin-air-normal','admin-air-copy','admin-air-electronics','admin-air-phones','admin-air-cosmetics','admin-air-medical'].map(n).filter(v=>v>0);const seaRates=['admin-sea-normal','admin-sea-copy','admin-sea-cosmetics','admin-sea-heavy'].map(n).filter(v=>v>0);if(!airRates.length)missing.push('سعر شحن جوي واحد على الأقل');if(!seaRates.length)missing.push('سعر شحن بحري واحد على الأقل');if(missing.length)return showToast('أكمل الحقول التالية: '+missing.join('، '),'error');const old=state.calculators||{},oldCats=old.shipping?.categories||{},make=(id,name,air,sea,order)=>{const previous=oldCats[id]||Object.values(oldCats).find(c=>String(c.name||'')===name)||{};return {...previous,id,name,airPricePerKg:air,seaPricePerCbm:sea,airEnabled:air>0,seaEnabled:sea>0,active:true,order}};const categories=[make('normal','بضائع عادية',n('admin-air-normal'),n('admin-sea-normal'),1),make('copy','بضائع كوبي',n('admin-air-copy'),n('admin-sea-copy'),2),make('electronics','إلكترونيات',n('admin-air-electronics'),0,3),make('phones','هواتف محمولة',n('admin-air-phones'),0,4),make('cosmetics','مستحضرات تجميل',n('admin-air-cosmetics'),n('admin-sea-cosmetics'),5),make('medical','بضائع طبية',n('admin-air-medical'),0,6),make('heavy','بضائع ثقيلة',0,n('admin-sea-heavy'),7)];const cfg={shipping:{enabled:shippingEnabled,settings:{airUsdToLyd:n('admin-air-usd-lyd'),seaUsdToLyd:n('admin-sea-usd-lyd'),airOffer:{enabled:$('admin-air-offer-enabled').checked,thresholdKg:500,pricePerKg:n('admin-air-offer-price')},seaOffer:{enabled:$('admin-sea-offer-enabled').checked,thresholdCbm:10,pricePerCbm:n('admin-sea-offer-price')}},categories:Object.fromEntries(categories.map(c=>[c.id,c]))},transfer:{enabled:transferEnabled,settings:{lydUsdRate:n('admin-calc-lyd-usd'),usdCnyRate:n('admin-calc-usd-cny'),commissionType:$('admin-calc-commission-type').value,defaultCommission:0,minimumAmount:n('admin-calc-transfer-min'),maximumAmount:n('admin-calc-transfer-max'),rounding:n('admin-calc-transfer-rounding')},pricingTiers:old.transfer?.pricingTiers||[],paymentMethods:{alipay:{enabled:$('admin-calc-alipay').checked,fee:n('admin-calc-alipay-fee')},wechat:{enabled:$('admin-calc-wechat').checked,fee:n('admin-calc-wechat-fee')},chineseBank:{enabled:$('admin-calc-bank').checked,fee:n('admin-calc-bank-fee')}}}};try{await set(ref(db,'calculators'),cfg);showToast('تم حفظ التعديلات وتطبيقها على الحسابات الجديدة ✓','success')}catch(e){showToast('فشل حفظ التعديلات: '+e.message,'error')}};
+window.saveCalculatorAdminSettings=async function(){if(!requireAdmin())return;const n=id=>Number.parseFloat($(id)?.value)||0;const shippingEnabled=$('admin-shipping-enabled')?.checked===true,transferEnabled=$('admin-transfer-enabled')?.checked===true;const required=[['admin-air-usd-lyd','سعر الدولار للشحن الجوي'],['admin-sea-usd-lyd','سعر الدولار للشحن البحري'],['admin-calc-lyd-usd','سعر الدينار لكل دولار'],['admin-calc-usd-cny','سعر الدولار باليوان']];const missing=required.filter(([id])=>n(id)<=0).map(([,label])=>label);const airRates=['admin-air-normal','admin-air-copy','admin-air-electronics','admin-air-phones','admin-air-cosmetics','admin-air-medical'].map(n).filter(v=>v>0);const seaRates=['admin-sea-normal','admin-sea-copy','admin-sea-cosmetics','admin-sea-heavy'].map(n).filter(v=>v>0);if(!airRates.length)missing.push('سعر شحن جوي واحد على الأقل');if(!seaRates.length)missing.push('سعر شحن بحري واحد على الأقل');if(missing.length)return showToast('أكمل الحقول التالية: '+missing.join('، '),'error');const old=state.calculators||{},oldCats=old.shipping?.categories||{},make=(id,name,air,sea,order)=>{const previous=oldCats[id]||Object.values(oldCats).find(c=>String(c.name||'')===name)||{};return {...previous,id,name,airPricePerKg:air,seaPricePerCbm:sea,airEnabled:air>0,seaEnabled:sea>0,active:true,order}};const categories=[make('normal','بضائع عادية',n('admin-air-normal'),n('admin-sea-normal'),1),make('copy','بضائع كوبي',n('admin-air-copy'),n('admin-sea-copy'),2),make('electronics','إلكترونيات',n('admin-air-electronics'),0,3),make('phones','هواتف محمولة',n('admin-air-phones'),0,4),make('cosmetics','مستحضرات تجميل',n('admin-air-cosmetics'),n('admin-sea-cosmetics'),5),make('medical','بضائع طبية',n('admin-air-medical'),0,6),make('heavy','بضائع ثقيلة',0,n('admin-sea-heavy'),7)];const cfg={shipping:{enabled:shippingEnabled,settings:{airUsdToLyd:n('admin-air-usd-lyd'),seaUsdToLyd:n('admin-sea-usd-lyd'),airOffer:{enabled:$('admin-air-offer-enabled').checked,thresholdKg:500,pricePerKg:n('admin-air-offer-price')},seaOffer:{enabled:$('admin-sea-offer-enabled').checked,thresholdCbm:10,pricePerCbm:n('admin-sea-offer-price')}},categories:Object.fromEntries(categories.map(c=>[c.id,c]))},transfer:{enabled:transferEnabled,settings:{lydUsdRate:n('admin-calc-lyd-usd'),usdCnyRate:n('admin-calc-usd-cny'),commissionType:$('admin-calc-commission-type').value,defaultCommission:0,minimumAmount:n('admin-calc-transfer-min'),maximumAmount:n('admin-calc-transfer-max'),rounding:n('admin-calc-transfer-rounding')},pricingTiers:old.transfer?.pricingTiers||[],paymentMethods:{alipay:{enabled:$('admin-calc-alipay').checked,fee:n('admin-calc-alipay-fee')},wechat:{enabled:$('admin-calc-wechat').checked,fee:n('admin-calc-wechat-fee')},chineseBank:{enabled:$('admin-calc-bank').checked,fee:n('admin-calc-bank-fee')}}}};try{await Promise.all([set(ref(db,'calculators/shipping'),cfg.shipping),set(ref(db,'calculators/transfer'),cfg.transfer)]);showToast('تم حفظ التعديلات وتطبيقها على الحسابات الجديدة ✓','success')}catch(e){console.error('[SANAD] save calculator settings:',e);showToast('فشل حفظ التعديلات: '+(e?.message||'تحقق من صلاحيات المدير والاتصال'),'error')}};
 let adminShippingCodeRows=[];
 function adminCodeEscape(value){const el=document.createElement('div');el.textContent=String(value??'');return el.innerHTML}
 function adminCodeDate(value){return value?new Date(Number(value)).toLocaleString('ar-LY',{dateStyle:'short',timeStyle:'short'}):'—'}

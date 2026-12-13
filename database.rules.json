@@ -77,6 +77,11 @@
         ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
         ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['rateLYD','rateCNY']) && newData.child('rateLYD').isNumber() && newData.child('rateLYD').val() > 0 && newData.child('rateCNY').isNumber() && newData.child('rateCNY').val() > 0)"
       },
+      "store1688": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "newData.hasChildren(['commissionPercent','updatedAt']) && newData.child('commissionPercent').isNumber() && newData.child('commissionPercent').val() >= 0 && newData.child('commissionPercent').val() <= 100 && newData.child('updatedAt').isNumber() && (!newData.child('updatedBy').exists() || newData.child('updatedBy').isString())"
+      },
       "shipping": {
         ".read": "auth != null",
         ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
