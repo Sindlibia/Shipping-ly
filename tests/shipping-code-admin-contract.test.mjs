@@ -45,6 +45,14 @@ test('admin code deletion is authenticated, removes the index, and retains custo
   assert.match(backend, /historyPreserved: true/);
 });
 
+test('admin can unlink a customer code without deleting the account or related records', () => {
+  assert.match(html, /إزالة ارتباط المستخدم/);
+  assert.match(html, /window\.unlinkShippingCodeFromUser=async function\(uid,code\)/);
+  assert.match(html, /سيبقى حسابه والطلبات وسجلات التتبع محفوظة/);
+  assert.match(backend, /if \(action === 'unlink'\)[\s\S]*retirementReason: 'admin-unlink'[\s\S]*historical-unlinked[\s\S]*accountPreserved: true/);
+  assert.match(backend, /users\/\$\{uid\}\/shippingCodeHistory/);
+});
+
 test('admin rules protect the code index and tracking packages', () => {
   assert.equal(rules.rules.shippingCodes['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
   assert.equal(rules.rules.shippingCodes['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
