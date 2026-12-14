@@ -528,6 +528,11 @@ body.dark-mode .company-location-card .location-subtitle{color:var(--text-muted)
 .checkout-policy-images{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.checkout-policy-images a{display:block;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}.checkout-policy-images img{display:block;width:100%;height:150px;object-fit:cover;object-position:center top}.checkout-policy-images a:last-child img{object-position:center center}
 .checkout-consent{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:10px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:10px;font-weight:800;cursor:pointer}.checkout-consent input{accent-color:var(--accent);margin-top:4px;flex:0 0 auto}
 @media(max-width:360px){.checkout-policy-images img{height:125px}.checkout-policy-card{padding:11px;font-size:.74rem}}
+body.dark-mode .checkout-policy-card{background:linear-gradient(180deg,#5A1727,#4A101D);border-color:#853648;color:var(--text-main)}
+body.dark-mode .checkout-policy-heading,body.dark-mode .checkout-policy-details summary{color:#FFB4BE}
+body.dark-mode .checkout-policy-warning{background:#5B202C;color:#FFD1D7}
+body.dark-mode .checkout-consent{background:#56351B;border-color:#9A6B32;color:#FFF5E6}
+body.dark-mode .checkout-policy-images a{background:#4A101D;border-color:#853648}
 .payment-account-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid #F2C6CA}
 .payment-account-row>span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .copy-account-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 10px;border:1px solid #D99AA1;border-radius:9px;background:#fff;color:#8B1520;font:inherit;font-size:.76rem;font-weight:800;cursor:pointer;white-space:nowrap}
@@ -945,7 +950,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="menu-list">
 <div class="menu-item" onclick="showScreen('screen-wishlist')"><div class="menu-icon" style="color:var(--red);background:#FFF1F2"><i class="fas fa-heart"></i></div><div class="menu-text">المفضلة</div><span id="wishlist-count" style="background:var(--red);color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:800">0</span></div>
 </div>
-<div class="menu-list" id="admin-access-menu-list">
+<div class="menu-list hidden" id="admin-access-menu-list">
 <div class="menu-item install-menu-item" id="install-menu-item" onclick="installPWA()"><div class="menu-icon" style="background:#E0F2FE;color:#0284C7"><i class="fas fa-download"></i></div><div class="menu-text">تثبيت تطبيق سند</div><span id="install-status" style="font-size:.75rem;color:var(--text-muted)">إضافة للهاتف</span></div>
 <div class="menu-item" onclick="openNotifications()"><div class="menu-icon" style="background:#DBEAFE;color:#2563EB"><i class="fas fa-bell"></i></div><div class="menu-text">إشعارات التطبيق</div><span style="font-size:.75rem;color:var(--text-muted)">داخل التطبيق</span></div>
 <div class="menu-item"><div class="menu-icon"><i class="fas fa-moon"></i></div><div class="menu-text">الوضع الليلي</div><div class="toggle-switch" id="dark-toggle" onclick="toggleDarkMode()"></div></div>
@@ -1387,7 +1392,7 @@ const cachedRates = readCachedRates();
 let productLoadStatus = cachedProducts.length ? 'cached' : 'loading';
 const DEFAULT_CHINA_WAREHOUSE = Object.freeze({address:'佛山市南海区里水镇里和路得胜段99号 B1号仓库',phone1:'+8617620978040',phone2:'+8613268383710'});
 const state = {
-	user: null, userData: null, isAdmin: false,
+	user: null, userData: null, isAdmin: false, adminPermissionResolved: false,
 	rateLYD: cachedRates.rateLYD, rateCNY: cachedRates.rateCNY,
 	darkMode: localStorage.getItem('dark_mode') === 'true',
 	wishlist: [], products: cachedProducts, banners: {}, chinaWarehouse: {...DEFAULT_CHINA_WAREHOUSE},
@@ -1706,6 +1711,8 @@ cart = [];updateBadge();renderCart();
 $('login-screen').classList.remove('hidden');$('app-container').classList.add('hidden');hideSplash();return;
 }
 state.user = user;
+state.adminPermissionResolved = false;
+state.isAdmin = localStorage.getItem('sanad_admin_uid') === user.uid;
 startUserPresence(user.uid);
 appNotificationUnsubscribe=attachAppNotificationListener();
 cart = loadCart(user.uid);updateBadge();renderCart();
@@ -1719,7 +1726,7 @@ const ownTrackingQuery = query(ref(db, 'trackingPackages'), orderByChild('uid'),
 state.listeners.push(onValue(ownTrackingQuery, snap => {state.customerTracking = snap.exists() ? Object.entries(snap.val()).map(([id, record]) => ({packageId:id, ...record})).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)) : [];renderCustomerTracking()}, error => {console.warn('[SANAD] tracking listener:',error);renderCustomerTracking([])}));
 const ownShipmentRecordsQuery = query(ref(db, 'shipmentRecords'), orderByChild('uid'), equalTo(user.uid));
 state.listeners.push(onValue(ownShipmentRecordsQuery, snap => {state.customerShipmentRecords = snap.exists() ? Object.entries(snap.val()).map(([id, record]) => ({shipmentId:id, ...record})).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)) : [];renderCustomerShipmentRecords()}, error => {console.warn('[SANAD] shipment records listener:',error);renderCustomerShipmentRecords([])}));
-try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;updateAdminUI()}catch(e){state.isAdmin=false;updateAdminUI();console.warn('[SANAD] admin check:',e)}
+	try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;state.adminPermissionResolved = true;if(state.isAdmin)localStorage.setItem('sanad_admin_uid',user.uid);else if(localStorage.getItem('sanad_admin_uid')===user.uid)localStorage.removeItem('sanad_admin_uid');updateAdminUI()}catch(e){state.adminPermissionResolved = false;updateAdminUI();console.warn('[SANAD] admin check delayed; keeping verified UI state:',e)}
 	await productLoadPromise;attachRealtimeListeners();loadOrders();
 // إشعارات التطبيق تصل من Realtime Database؛ لا تعتمد على FCM أو خدمة خلفية مدفوعة.
 });
@@ -1735,7 +1742,7 @@ const avatar = $('profile-avatar');
 if(state.user.photoURL){avatar.innerHTML = `<img src="${state.user.photoURL}" alt="">`}
 else{avatar.innerHTML = `<span style="font-weight:900;font-size:1.3rem">${name.charAt(0).toUpperCase()}</span>`}
 }
-function updateAdminUI(){const badge = $('admin-badge'),adminMenu=$('admin-access-menu-list');if(state.isAdmin){badge?.classList.remove('hidden');adminMenu?.classList.remove('hidden')}else{badge?.classList.add('hidden');adminMenu?.classList.add('hidden');if($('admin-screen')?.classList.contains('show')) $('admin-screen').classList.remove('show')}}
+function updateAdminUI(){const badge = $('admin-badge'),adminMenu=$('admin-access-menu-list');if(state.isAdmin){badge?.classList.remove('hidden');adminMenu?.classList.remove('hidden')}else if(state.adminPermissionResolved){badge?.classList.add('hidden');adminMenu?.classList.add('hidden');if($('admin-screen')?.classList.contains('show')) $('admin-screen').classList.remove('show')}}
 function trackingMethodLabel(method){return method==='air'?'جوي':method==='sea'?'بحري':'غير محددة'}
 function renderCustomerTracking(records=state.customerTracking||[]){const list=$('customer-tracking-list'),count=$('customer-tracking-count');if(!list)return;const items=Array.isArray(records)?records:[];if(count)count.textContent=items.length?`${items.length} رقم تتبع`:'';if(!items.length){list.innerHTML='<div class="empty-state" style="padding:16px"><i class="fas fa-box-open"></i><h3>لا توجد أرقام تتبع حالياً</h3></div>';return}list.innerHTML='';items.forEach(item=>{const card=document.createElement('div');card.style.cssText='background:var(--bg-alt);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:9px';const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';const number=document.createElement('strong');number.dir='ltr';number.textContent=item.trackingNumber||'—';const copy=document.createElement('button');copy.className='admin-action-btn secondary';copy.type='button';copy.innerHTML='<i class="far fa-copy"></i> نسخ';copy.onclick=()=>copyText(item.trackingNumber||'', 'تم نسخ رقم التتبع ✓');head.append(number,copy);card.appendChild(head);const meta=document.createElement('p');meta.style.cssText='font-size:.76rem;color:var(--text-muted);line-height:1.8;margin:7px 0';meta.textContent=`المورد: ${item.supplierName||'غير متوفر'} • الشحن: ${trackingMethodLabel(item.shippingMethod)} • آخر تحديث: ${item.updatedAt?new Date(item.updatedAt).toLocaleString('ar-LY'):'—'}`;card.appendChild(meta);const status=document.createElement('div');status.style.cssText='font-weight:800;color:var(--accent);font-size:.8rem';status.textContent=item.status||'—';card.appendChild(status);if(item.customerNote){const note=document.createElement('p');note.style.cssText='font-size:.78rem;margin:8px 0 0;line-height:1.7';note.textContent=item.customerNote;card.appendChild(note)}list.appendChild(card)})}
 function shipmentDate(value){return value?new Date(value).toLocaleString('ar-LY',{dateStyle:'medium',timeStyle:'short'}):'—'}
