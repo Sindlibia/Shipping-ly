@@ -1,34 +1,69 @@
-export function buildAdminShippingCodeRows(users = {}, codes = {}) {
-  const userEntries = Object.entries(users || {}).filter(([, user]) => user && typeof user === 'object');
-  const codeEntries = Object.entries(codes || {}).filter(([, record]) => record && typeof record === 'object');
-  const currentCodeByUid = new Map();
-  for (const [code, record] of codeEntries) {
-    if (!record.uid || record.active === false || record.status === 'historical-unlinked') continue;
-    const existing = currentCodeByUid.get(record.uid);
-    if (!existing || Number(record.updatedAt || record.createdAt || 0) > Number(existing.record.updatedAt || existing.record.createdAt || 0)) {
-      currentCodeByUid.set(record.uid, { code, record });
+function firstText(...values) {
+  return values.find(value => typeof value === 'string' && value.trim())?.trim() || '';
+}
+
+function latestLinkedCodes(codes = {}) {
+  const result = new Map();
+  for (const [code, record] of Object.entries(codes || {})) {
+    if (!record || typeof record !== 'object' || !record.uid || record.active === false || record.status === 'historical-unlinked') continue;
+    const current = result.get(record.uid);
+    const timestamp = Number(record.updatedAt || record.createdAt || 0);
+    const currentTimestamp = Number(current?.record.updatedAt || current?.record.createdAt || 0);
+    if (!current || timestamp > currentTimestamp) result.set(record.uid, { code, record });
+  }
+  return result;
+}
+
+export function buildAdminCustomerLookup(users = {}, codes = {}) {
+  const linkedCodes = latestLinkedCodes(codes);
+  const lookup = {};
+  for (const [uid, user] of Object.entries(users || {})) {
+    if (!user || typeof user !== 'object') continue;
+    const indexed = linkedCodes.get(uid);
+    const codeRecord = indexed?.record || null;
+    lookup[uid] = {
+      uid,
+      fullName: firstText(user.fullName, user.displayName, user.name, user.customerName, user.userName, user.profile?.fullName, codeRecord?.fullName, codeRecord?.displayName, codeRecord?.label) || '—',
+      phone: firstText(user.whatsapp, user.phone, user.phoneNumber, user.mobile, user.mobileNumber, user.profile?.phone, codeRecord?.whatsapp, codeRecord?.phone) || '—',
+      shippingCode: firstText(user.shippingCode, user.personalShippingCode, indexed?.code) || '—'
+    };
+  }
+  for (const [uid, indexed] of linkedCodes) {
+    const codeRecord = indexed.record;
+    if (!lookup[uid]) {
+      lookup[uid] = {
+        uid,
+        fullName: firstText(codeRecord.fullName, codeRecord.displayName, codeRecord.label) || '—',
+        phone: firstText(codeRecord.whatsapp, codeRecord.phone) || '—',
+        shippingCode: indexed.code
+      };
+    } else {
+      if (lookup[uid].fullName === '—') lookup[uid].fullName = firstText(codeRecord.fullName, codeRecord.displayName, codeRecord.label) || '—';
+      if (lookup[uid].phone === '—') lookup[uid].phone = firstText(codeRecord.whatsapp, codeRecord.phone) || '—';
+      if (lookup[uid].shippingCode === '—') lookup[uid].shippingCode = indexed.code;
     }
   }
+  return lookup;
+}
 
-  const rows = userEntries.map(([uid, user]) => {
-    const assignedCode = String(user.shippingCode || user.personalShippingCode || '').trim();
-    const indexed = assignedCode ? codes[assignedCode] : null;
-    const indexedCurrent = currentCodeByUid.get(uid);
-    const codeRecord = indexed && indexed.uid === uid ? indexed : indexedCurrent?.record || null;
-    const code = assignedCode || indexedCurrent?.code || '—';
+export function buildAdminShippingCodeRows(users = {}, codes = {}) {
+  const customerLookup = buildAdminCustomerLookup(users, codes);
+  const codeEntries = Object.entries(codes || {}).filter(([, record]) => record && typeof record === 'object');
+  const rows = Object.entries(customerLookup).map(([uid, customer]) => {
+    const user = users?.[uid] && typeof users[uid] === 'object' ? users[uid] : null;
+    const codeRecord = customer.shippingCode !== '—' ? codes?.[customer.shippingCode] : null;
     return {
       uid,
       user,
-      fullName: user.fullName || user.displayName || user.name || user.profile?.fullName || codeRecord?.fullName || codeRecord?.displayName || codeRecord?.label || '—',
-      whatsapp: user.whatsapp || user.phone || codeRecord?.whatsapp || '—',
-      code,
-      createdAt: user.createdAt || user.registeredAt || null,
-      codeCreatedAt: user.shippingCodeAssignedAt || codeRecord?.createdAt || null,
-      updatedAt: user.shippingCodeUpdatedAt || codeRecord?.updatedAt || null,
-      status: code !== '—' ? 'نشط' : 'بدون كود'
+      fullName: customer.fullName,
+      whatsapp: customer.phone,
+      code: customer.shippingCode,
+      createdAt: user?.createdAt || user?.registeredAt || null,
+      codeCreatedAt: user?.shippingCodeAssignedAt || codeRecord?.createdAt || null,
+      updatedAt: user?.shippingCodeUpdatedAt || codeRecord?.updatedAt || null,
+      status: customer.shippingCode !== '—' ? 'نشط' : 'بدون كود'
     };
   });
-
   const rowByUid = new Map(rows.map(row => [row.uid, row]));
   const seenCodes = new Set(rows.map(row => row.code).filter(code => code !== '—'));
   for (const [code, record] of codeEntries) {
@@ -38,8 +73,8 @@ export function buildAdminShippingCodeRows(users = {}, codes = {}) {
         row = {
           uid: record.uid,
           user: null,
-          fullName: record.fullName || record.displayName || record.label || '—',
-          whatsapp: record.whatsapp || '—',
+          fullName: firstText(record.fullName, record.displayName, record.label) || '—',
+          whatsapp: firstText(record.whatsapp, record.phone) || '—',
           code,
           createdAt: record.createdAt || null,
           codeCreatedAt: record.createdAt || null,
@@ -55,8 +90,8 @@ export function buildAdminShippingCodeRows(users = {}, codes = {}) {
           row.updatedAt ||= record.updatedAt || null;
           row.status = 'نشط';
         }
-        if (row.fullName === '—') row.fullName = record.fullName || record.displayName || record.label || '—';
-        if (row.whatsapp === '—') row.whatsapp = record.whatsapp || '—';
+        if (row.fullName === '—') row.fullName = firstText(record.fullName, record.displayName, record.label) || '—';
+        if (row.whatsapp === '—') row.whatsapp = firstText(record.whatsapp, record.phone) || '—';
       }
       seenCodes.add(code);
       continue;
@@ -65,8 +100,8 @@ export function buildAdminShippingCodeRows(users = {}, codes = {}) {
       rows.push({
         uid: '',
         user: null,
-        fullName: record.label || record.fullName || 'كود تاريخي غير مربوط',
-        whatsapp: record.whatsapp || '—',
+        fullName: firstText(record.label, record.fullName) || 'كود تاريخي غير مربوط',
+        whatsapp: firstText(record.whatsapp, record.phone) || '—',
         code,
         createdAt: record.createdAt || null,
         codeCreatedAt: record.createdAt || null,
