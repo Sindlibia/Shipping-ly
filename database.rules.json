@@ -184,6 +184,16 @@
         ".validate": "newData.hasChildren(['title','body','audience','status','createdAt','sentBy']) && newData.child('title').isString() && newData.child('title').val().length <= 60 && newData.child('body').isString() && newData.child('body').val().length <= 500 && (newData.child('audience').val() === 'all' || newData.child('audience').val() === 'targeted') && newData.child('status').val() === 'published' && newData.child('createdAt').isNumber() && newData.child('createdAt').val() > 0 && newData.child('sentBy').val() === auth.uid && (!newData.child('targetUids').exists() || newData.child('targetUids').hasChildren()) && (!newData.child('url').exists() || (newData.child('url').isString() && newData.child('url').val().length <= 2000))"
       }
     },
+    "app-notification-views": {
+      "$noticeId": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('app-notifications').child($noticeId).child('status').val() === 'published' && root.child('app-notifications').child($noticeId).child('viewsEnabledAt').isNumber() && (root.child('app-notifications').child($noticeId).child('audience').val() === 'all' || root.child('app-notifications').child($noticeId).child('targetUid').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['viewedAt']) && newData.child('viewedAt').isNumber() && newData.child('viewedAt').val() > 0"
+        }
+      }
+    },
     "shippingInvoices": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || (query.orderByChild === 'customerUid' && query.equalTo === auth.uid))",
       ".indexOn": ["customerUid", "createdAt"],

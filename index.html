@@ -1361,7 +1361,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
       refreshedForWorker = true;
       window.location.reload();
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=17', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=18', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1536,6 +1536,7 @@ import { buildAdminCustomerLookup, buildAdminShippingCodeRows } from "./shipping
 import { calculateRemittance } from "./remittance-calculator-core.mjs";
 import { DEFAULT_KNOWLEDGE_BASE, matchKnowledge, contextualQuestion, normalizeArabic, createConversationContext, updateConversationContext, SMART_RESPONSE_TEMPLATES } from "./sanad-bot-core.mjs";
 import { createSoundController } from "./ui-sound-core.mjs";
+import { countUniqueNotificationViews, isNotificationForUser } from "./notification-core.mjs";
 
 const firebaseConfig = {apiKey:"AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98",authDomain:"air-and-sea-freight-bill.firebaseapp.com",databaseURL:"https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"air-and-sea-freight-bill",storageBucket:"air-and-sea-freight-bill.firebasestorage.app",messagingSenderId:"3581671525",appId:"1:3581671525:web:f173f79443c4020a0c6e8c",measurementId:"G-ES2E3BP3E8"};
 const PURCHASES_WHATSAPP = '218914114181'; // 0914114181 (قسم المشتريات)
@@ -2839,15 +2840,37 @@ document.querySelector('main').scrollTop = 0;
 window.toggleDarkMode = function(){state.darkMode = !state.darkMode;document.body.classList.toggle('dark-mode', state.darkMode);$('dark-toggle')?.classList.toggle('on', state.darkMode);localStorage.setItem('dark_mode', state.darkMode);showToast(state.darkMode ? 'الوضع الليلي 🌙' : 'النهاري ☀️','info')};
 
 // ============ NOTIFICATIONS UI ============
-window.openNotifications = function(){$('notif-panel').classList.add('show');$('notif-overlay').classList.add('show')};
+const notificationViewWrites=new Set();
+let notificationViewObserver=null;
+function markAppNotificationSeen(noticeId,viewsEnabled=false){
+const uid=state.user?.uid;if(!uid||!noticeId||!viewsEnabled||document.visibilityState==='hidden')return;
+const key=`${uid}/${noticeId}`;if(notificationViewWrites.has(key))return;notificationViewWrites.add(key);
+set(ref(db,`app-notification-views/${noticeId}/${uid}`),{viewedAt:Date.now()}).catch(error=>{notificationViewWrites.delete(key);console.warn('[SANAD] notification view receipt:',error)});
+}
+function refreshNotificationViewObservation(){
+const panel=$('notif-panel'),list=$('notif-list');if(!panel||!list)return;
+if(notificationViewObserver)notificationViewObserver.disconnect();
+const items=[...list.querySelectorAll('.notif-item[data-notice-id][data-views-enabled="true"]')];if(!items.length)return;
+if(typeof IntersectionObserver==='undefined'){
+if(panel.classList.contains('show')&&document.visibilityState!=='hidden')items.forEach(item=>markAppNotificationSeen(item.dataset.noticeId,true));
+return;
+}
+notificationViewObserver=new IntersectionObserver(entries=>{
+for(const entry of entries){if(entry.isIntersecting&&entry.intersectionRatio>=0.6&&panel.classList.contains('show'))markAppNotificationSeen(entry.target.dataset.noticeId,true)}
+},{root:panel,threshold:0.6});
+items.forEach(item=>notificationViewObserver.observe(item));
+}
+window.openNotifications = function(){$('notif-panel').classList.add('show');$('notif-overlay').classList.add('show');refreshNotificationViewObservation()};
 window.closeNotifications = function(){$('notif-panel').classList.remove('show');$('notif-overlay').classList.remove('show')};
 
 function safeNotificationUrl(raw){
 if(!raw)return '';
 try{const url=new URL(String(raw),location.href);return url.protocol==='https:'||url.protocol==='http:'?url.href:''}catch(_){return ''}
 }
-function makeNotificationItem(title,body,createdAt,url=''){
+function makeNotificationItem(title,body,createdAt,url='',noticeId='',viewsEnabled=false){
 const item=document.createElement('div');item.className='notif-item';
+if(noticeId)item.dataset.noticeId=noticeId;
+if(viewsEnabled)item.dataset.viewsEnabled='true';
 const icon=document.createElement('div');icon.className='notif-icon';icon.innerHTML='<i class="fas fa-bell"></i>';
 const content=document.createElement('div');content.className='notif-content';
 const heading=document.createElement('h4');heading.textContent=String(title||'سند');
@@ -2860,16 +2883,17 @@ item.append(icon,content);return item;
 }
 function showInAppNotification(payload,addToList=true){
 window.playSanadSound?.(payload.soundCue==='shipmentUpdate'?'shipmentUpdate':payload.soundCue==='newOrder'?'newOrder':'notification');
+if(payload.noticeId)markAppNotificationSeen(payload.noticeId,Number(payload.viewsEnabledAt)>0);
 const title=payload.notification?.title||payload.title||'سند';
 const body=payload.notification?.body||payload.body||'';
 const notif=document.createElement('div');notif.className='fcm-notification';
 notif.style.cssText='position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-100px);width:calc(100% - 30px);max-width:440px;background:var(--card-bg);border-radius:16px;padding:14px;box-shadow:0 15px 40px rgba(0,0,0,.15);z-index:9999;transition:transform .4s cubic-bezier(.34,1.56,.64,1);border:1px solid var(--border)';
-const item=makeNotificationItem(title,body,payload.createdAt,payload.url);item.style.margin='0';
+const item=makeNotificationItem(title,body,payload.createdAt,payload.url,payload.noticeId,Number(payload.viewsEnabledAt)>0);item.style.margin='0';
 const close=document.createElement('button');close.type='button';close.setAttribute('aria-label','إغلاق');close.textContent='×';close.style.cssText='position:absolute;top:7px;left:9px;border:0;background:transparent;color:var(--text-muted);font-size:1.2rem;cursor:pointer';close.onclick=()=>notif.remove();
 notif.append(item,close);document.body.appendChild(notif);
 requestAnimationFrame(()=>{notif.style.transform='translateX(-50%) translateY(0)'});
 setTimeout(()=>{if(!notif.isConnected)return;notif.style.transform='translateX(-50%) translateY(-100px)';setTimeout(()=>notif.remove(),400)},5000);
-const list=$('notif-list');if(addToList&&list){list.querySelector('.empty-state')?.remove();list.prepend(makeNotificationItem(title,body,payload.createdAt,payload.url))}
+const list=$('notif-list');if(addToList&&list){list.querySelector('.empty-state')?.remove();list.prepend(makeNotificationItem(title,body,payload.createdAt,payload.url,payload.noticeId,Number(payload.viewsEnabledAt)>0));refreshNotificationViewObservation()}
 }
 function attachAppNotificationListener(){
 const list=$('notif-list');
@@ -2877,10 +2901,11 @@ const noticesQuery=query(ref(db,'app-notifications'),orderByChild('createdAt'),l
 let initial=true;let knownIds=new Set();
 return onValue(noticesQuery,snap=>{
 const records=snap.exists()?Object.entries(snap.val()).sort((a,b)=>(b[1]?.createdAt||0)-(a[1]?.createdAt||0)):[];
-if(list){list.replaceChildren();if(!records.length){const empty=document.createElement('div');empty.className='empty-state';empty.textContent='لا توجد إشعارات حالياً';list.appendChild(empty)}else records.forEach(([,notice])=>list.appendChild(makeNotificationItem(notice.title,notice.body,notice.createdAt,notice.url)))}
 const uid=state.user?.uid;
-if(!initial&&uid){for(const [id,notice] of records){if(!knownIds.has(id)&&(!Array.isArray(notice.targetUids)||notice.targetUids.includes(uid)))showInAppNotification(notice,false)}}
-knownIds=new Set(records.map(([id])=>id));initial=false;
+const visibleRecords=records.filter(([,notice])=>isNotificationForUser(notice,uid));
+if(list){list.replaceChildren();if(!visibleRecords.length){const empty=document.createElement('div');empty.className='empty-state';empty.textContent='لا توجد إشعارات حالياً';list.appendChild(empty)}else visibleRecords.forEach(([id,notice])=>list.appendChild(makeNotificationItem(notice.title,notice.body,notice.createdAt,notice.url,id,Number(notice.viewsEnabledAt)>0)));refreshNotificationViewObservation()}
+if(!initial&&uid){for(const [id,notice] of visibleRecords){if(!knownIds.has(id))showInAppNotification({...notice,noticeId:id},false)}}
+knownIds=new Set(visibleRecords.map(([id])=>id));initial=false;
 },err=>console.warn('[SANAD] app notifications:',err));
 }
 
@@ -3088,7 +3113,7 @@ finally{window.__sanadBulkPublishing=false;persistBulkImport();renderBulkImportQ
 
 // ============ ADMIN ============
 function requireAdmin(){if(state.user&&state.isAdmin)return true;showToast('غير مصرح: هذه العملية للمشرف فقط.','error');return false}
-async function notifyCustomer(uid,title,body){if(!uid)return false;try{await set(push(ref(db,'app-notifications')),{title,body,targetUids:[uid],audience:'targeted',status:'published',createdAt:Date.now(),sentBy:state.user?.uid||null});return true}catch(e){console.error('[SANAD] customer notification:',e);return false}}
+async function notifyCustomer(uid,title,body){if(!uid)return false;try{const now=Date.now();await set(push(ref(db,'app-notifications')),{title,body,targetUid:uid,targetUids:[uid],audience:'targeted',status:'published',createdAt:now,viewsEnabledAt:now,sentBy:state.user?.uid||null});return true}catch(e){console.error('[SANAD] customer notification:',e);return false}}
 function invoiceMoney(v){return Number(v||0).toLocaleString('ar-LY',{minimumFractionDigits:2,maximumFractionDigits:2})}
 window.createShippingInvoice=async function(){if(!requireAdmin())return;const uid=$('invoice-uid').value.trim(),code=$('invoice-code').value.trim(),method=$('invoice-method').value,weight=Number($('invoice-weight').value)||0,volume=Number($('invoice-volume').value)||0,rate=Number($('invoice-rate').value)||0,totalUSD=Number($('invoice-usd').value)||0,exchangeRate=Number($('invoice-exchange').value)||state.rateLYD;if(!uid||!code||totalUSD<=0||exchangeRate<=0)return showToast('أكمل بيانات الفاتورة والتكلفة','error');const invoice={customerUid:uid,shippingCode:code,method,weight,volume,rate,totalUSD,exchangeRate,totalLYD:totalUSD*exchangeRate,status:'estimated',paymentStatus:'unpaid',createdAt:Date.now(),history:[{status:'estimated',createdAt:Date.now(),by:state.user.uid}]};try{await set(push(ref(db,'shippingInvoices')),invoice);const notified=await notifyCustomer(uid,'فاتورة شحن تقديرية',`تم إنشاء فاتورة تقديرية للكود ${code}: ${invoiceMoney(invoice.totalLYD)} د.ل. لا يتم الدفع قبل اعتماد الفاتورة النهائية ووصول الشحنة.`);showToast(notified?'تم حفظ الفاتورة وإرسال الإشعار ✓':'تم حفظ الفاتورة؛ تعذر إرسال الإشعار','success');loadAdminInvoices()}catch(e){showToast('فشل إنشاء الفاتورة: '+e.message,'error')}};
 window.approveShippingInvoice=async function(id,uid){if(!requireAdmin())return;try{const snap=await get(ref(db,`shippingInvoices/${id}`));if(!snap.exists())return showToast('الفاتورة غير موجودة','error');const old=snap.val();const now=Date.now(),history=[...(old.history||[]),{status:'approved',createdAt:now,by:state.user.uid}];await update(ref(db,`shippingInvoices/${id}`),{status:'approved',approvedAt:now,approvedBy:state.user.uid,history});const notified=await notifyCustomer(uid,'تم اعتماد فاتورة الشحن',`تم اعتماد الفاتورة النهائية للكود ${old.shippingCode}: ${invoiceMoney(old.totalLYD)} د.ل. الدفع متاح الآن بعد تأكيدك.`);showToast(notified?'تم اعتماد الفاتورة وإرسال الإشعار ✓':'تم اعتماد الفاتورة؛ تعذر إرسال الإشعار','success');loadAdminInvoices()}catch(e){showToast('فشل اعتماد الفاتورة: '+e.message,'error')}};
@@ -3651,8 +3676,10 @@ try{
 const snap=await get(query(ref(db,'app-notifications'),orderByChild('createdAt'),limitToLast(50)));
 if(!snap.exists()){container.innerHTML='<div class="empty-state" style="padding:30px"><i class="fas fa-bell-slash"></i><h3 style="font-size:.9rem">لا توجد إشعارات منشورة</h3></div>';return}
 const entries=Object.entries(snap.val()).sort((a,b)=>(b[1]?.createdAt||0)-(a[1]?.createdAt||0)).slice(0,20);
+const receipts=await Promise.all(entries.map(async([id])=>{try{const viewSnap=await get(ref(db,`app-notification-views/${id}`));return[id,viewSnap.exists()?viewSnap.val():{}]}catch(error){console.warn('[SANAD] notification view count unavailable:',id,error);return[id,null]}}));
+const viewsById=new Map(receipts);
 container.replaceChildren();
-entries.forEach(([,n])=>{
+entries.forEach(([id,n])=>{
 const el=document.createElement('div');el.className='admin-item';el.style.flexDirection='column';el.style.alignItems='stretch';
 const top=document.createElement('div');top.style.cssText='display:flex;justify-content:space-between;margin-bottom:6px';
 const title=document.createElement('strong');title.style.fontSize='.9rem';title.textContent=String(n.title||'إشعار');
@@ -3660,12 +3687,25 @@ const status=document.createElement('span');status.style.cssText='font-size:.7re
 top.append(title,status);
 const body=document.createElement('p');body.style.cssText='font-size:.8rem;color:var(--text-muted);margin-bottom:6px';body.textContent=String(n.body||'');
 const meta=document.createElement('div');meta.style.cssText='display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-muted)';
-const audience=document.createElement('span');audience.innerHTML='<i class="fas fa-users"></i> كل مستخدمي التطبيق';
+const audience=document.createElement('span');audience.innerHTML=n.audience==='targeted'?'<i class="fas fa-user"></i> إشعار موجّه':'<i class="fas fa-users"></i> كل مستخدمي التطبيق';
 const date=document.createElement('span');date.textContent=n.createdAt?new Date(n.createdAt).toLocaleString('ar'):'';
-meta.append(audience,date);el.append(top,body,meta);container.appendChild(el);
+meta.append(audience,date);
+const footer=document.createElement('div');footer.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px';
+const viewCount=document.createElement('span');viewCount.style.cssText='font-size:.76rem;color:var(--text-muted)';const viewData=viewsById.get(id);viewCount.innerHTML='<i class="fas fa-eye"></i> شاهده <strong></strong> مستخدم';const countLabel=viewCount.querySelector('strong');countLabel.textContent=viewData===null?'—':String(countUniqueNotificationViews(viewData));viewCount.title='عدد المشاهدات الفريدة فقط؛ لا تُعرض أسماء أو معرفات المستخدمين';
+const deleteButton=document.createElement('button');deleteButton.type='button';deleteButton.className='admin-action-btn danger';deleteButton.style.cssText='padding:7px 11px;font-size:.75rem';deleteButton.innerHTML='<i class="fas fa-trash-alt"></i> حذف الإشعار';deleteButton.addEventListener('click',()=>window.deleteAdminNotification(id,n.title,deleteButton));
+footer.append(viewCount,deleteButton);el.append(top,body,meta,footer);container.appendChild(el);
 });
 }catch(err){console.error('[SANAD] load app notifications:',err);container.innerHTML='<div class="empty-state" style="padding:24px">تعذر قراءة سجل الإشعارات؛ تحقق من قواعد Firebase.</div>'}
 }
+
+window.deleteAdminNotification=async function(id,title,button){
+if(!requireAdmin())return;
+if(!id)return showToast('تعذر تحديد الإشعار','error');
+if(!confirm(`حذف الإشعار «${String(title||'إشعار')}» نهائياً؟ سيُحذف معه سجل عدد المشاهدات.`))return;
+const original=button?.innerHTML;if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري الحذف…'}
+try{await update(ref(db),{[`app-notifications/${id}`]:null,[`app-notification-views/${id}`]:null});showToast('تم حذف الإشعار وإيصالات مشاهدته ✓','success');await loadAdminNotifications()}
+catch(err){console.error('[SANAD] delete app notification:',err);if(button){button.disabled=false;button.innerHTML=original}showToast('تعذر حذف الإشعار: '+(err?.message||'تحقق من قواعد Firebase والاتصال'),'error')}
+};
 
 window.sendAdminNotification=async function(){
 if(!requireAdmin())return;
@@ -3676,8 +3716,8 @@ if(url&&!safeNotificationUrl(url))return showToast('الرابط يجب أن ي�
 const button=document.querySelector('#admin-panel-notifications .admin-action-btn.success'),original=button?.innerHTML;
 if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري النشر…'}
 try{
-const newRef=push(ref(db,'app-notifications'));
-await set(newRef,{title,body,url:url||'',audience:'all',status:'published',createdAt:Date.now(),sentBy:state.user.uid});
+const newRef=push(ref(db,'app-notifications')),now=Date.now();
+await set(newRef,{title,body,url:url||'',audience:'all',status:'published',createdAt:now,viewsEnabledAt:now,sentBy:state.user.uid});
 showToast('نُشر الإشعار داخل التطبيق. سيظهر للمستخدمين عند اتصالهم بالتطبيق.','success');
 $('notif-title').value='';$('notif-body').value='';$('notif-url').value='';
 loadAdminNotifications();
