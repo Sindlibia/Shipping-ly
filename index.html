@@ -609,27 +609,13 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
  #admin-screen{max-width:1180px;border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:0 0 70px rgba(0,0,0,.16)}
  .admin-header{padding:20px 34px}
  .admin-body{width:100%;max-width:1180px;margin:0 auto;padding:28px 34px 100px}
- .admin-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .admin-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
  .admin-tabs{flex-wrap:wrap}
 }
 @media(max-width:480px){.cart-item{gap:10px;padding:12px}.cart-item-img{width:68px;height:68px}.cart-item-title{font-size:.82rem}.cart-item-bottom{gap:8px}.cart-item-price{font-size:.95rem}.quantity-selector button{width:28px;height:28px}.admin-toolbar .admin-action-btn{min-height:42px}.admin-item-actions{width:100%;justify-content:flex-end}}
 @media(max-width:380px){.login-card{padding:24px 18px}.login-logo{height:150px}.login-logo img{height:150px}.header-emblem{width:42px;height:38px}.header-actions{gap:8px}.quantity-selector button{width:26px;height:26px}.cart-item-bottom{align-items:center}}
 
-#legal-consent-screen{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(135deg,#971326,#C8102E 58%,#E74759);overflow-y:auto}
-.legal-consent-card{width:min(100%,460px);max-height:calc(100dvh - 36px);overflow-y:auto;background:#fff;border:1px solid #F0C8CE;border-radius:22px;padding:22px;box-shadow:0 22px 60px rgba(92,8,22,.25);color:#4A101A}
-.legal-consent-logo{display:block;width:74px;height:74px;object-fit:contain;padding:4px;background:#FFF1F3;border-radius:16px;margin:0 auto 12px}
-.legal-consent-card h1{text-align:center;color:#941225;font-size:1.22rem;margin-bottom:8px}
-.legal-consent-card p{font-size:.84rem;line-height:1.7;color:#795A60;margin:8px 0}
-.legal-disclosure{padding:12px 14px;border:1px solid #F0C8CE;background:#FFF7F8;border-radius:13px;margin:14px 0}
-.legal-consent-label{display:flex;align-items:flex-start;gap:10px;margin:16px 0;font-size:.85rem;line-height:1.7;font-weight:800;cursor:pointer}
-.legal-consent-label input{width:20px;height:20px;accent-color:#C8102E;flex:none;margin-top:3px}
-.legal-consent-links{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:8px 0 14px;font-size:.82rem;font-weight:800}
-.legal-consent-links a{color:#A11227}
-.legal-policy-frame-wrap{height:min(34dvh,300px);min-height:190px;margin:10px 0;border:1px solid #E2C8CC;border-radius:12px;overflow:hidden;background:#fff}
-.legal-policy-frame-wrap iframe{display:block;width:100%;height:100%;border:0;background:#fff}
-#legal-policy-read-status{font-weight:800;color:#7A4B52}
-#legal-continue-btn{width:100%;min-height:48px;border:0;border-radius:13px;background:linear-gradient(135deg,#C8102E,#A80E19);color:#fff;font:inherit;font-size:.94rem;font-weight:900;cursor:pointer}
-#legal-continue-btn:disabled{background:#9E1427;cursor:not-allowed}
+.login-legal-consent{margin:12px 0 15px;padding:11px 12px;border:1px solid #E7C6CB;border-radius:12px;background:#FFF7F8;color:#5B2730;font-size:.78rem;line-height:1.65}.login-legal-consent label{display:flex;align-items:flex-start;gap:9px;font-weight:800;cursor:pointer}.login-legal-consent input{width:19px;height:19px;accent-color:#C8102E;flex:none;margin-top:2px}.login-legal-consent a{display:inline-block;margin:4px 0 0 28px;color:#A11227;font-weight:900;text-decoration:underline;text-underline-offset:3px}#login-screen .auth-btn:disabled{opacity:.52;cursor:not-allowed}
 .legal-account-links{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0;font-size:.78rem;font-weight:800}
 .legal-account-links a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:380px){.legal-consent-card{padding:17px;border-radius:18px}}
@@ -643,19 +629,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </head>
 <body>
 
-<div id="legal-consent-screen" role="dialog" aria-modal="true" aria-labelledby="legal-consent-title">
-  <div class="legal-consent-card">
-    <img class="legal-consent-logo" src="./assets/sanad-emblem.webp" alt="شعار سند" width="74" height="74">
-    <h1 id="legal-consent-title">قبل ما تبدأ مع سند</h1>
-    <p>نستخدم بيانات الحساب ومعلومات الشحن والطلب لتسجيل الدخول وتنفيذ طلبك. تُحفظ بيانات الحساب والطلبات لدى Firebase. عند اختيارك WhatsApp، تراجع ملخص الطلب وترسله بنفسك.</p>
-    <div class="legal-disclosure"><p><strong>بخصوص وصل التحويل:</strong> لا يرفع التطبيق صورة الوصل إلى قاعدة بيانات سند في هذا الإصدار. اخترها وأرسلها بنفسك في WhatsApp عند تأكيد الطلب.</p></div>
-    <p id="legal-policy-read-status" role="status">اقرأ سياسة الخصوصية كاملة داخل الإطار أدناه؛ سيتاح زر الموافقة بعد الوصول إلى نهاية الصفحة.</p>
-    <div class="legal-policy-frame-wrap"><iframe id="legal-policy-frame" title="سياسة الخصوصية وشروط الاستخدام" src="./privacy.html"></iframe></div>
-    <label class="legal-consent-label"><input type="checkbox" id="legal-accept-checkbox" disabled onchange="toggleLegalConsentButton()"><span>اطلعت على سياسة الخصوصية وشروط الاستخدام وأوافق عليهما.</span></label>
-    <div class="legal-consent-links"><a href="./privacy.html#terms" target="_blank" rel="noopener">شروط الاستخدام</a><a href="./privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a></div>
-    <button type="button" id="legal-continue-btn" disabled onclick="acceptLegalConsent()">أوافق وأتابع</button>
-  </div>
-</div>
+
 
 <div id="splash"><img class="splash-brand" src="./assets/sanad-brand.webp" alt="سند للشحن الجوي والبحري"><div class="splash-tagline">تسوّق من الصين • شحن جوي وبحري إلى ليبيا</div><div class="splash-status" id="splash-status"><i class="fas fa-circle-notch fa-spin"></i><span>جاري التحميل...</span></div></div>
 
@@ -663,6 +637,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="login-card">
 <div class="login-logo"><img src="./assets/sanad-brand.webp" alt="سند للشحن والتسوق" width="190" height="181" fetchpriority="high"></div>
 <div class="login-subtitle">تسوق من الصين والشحن الجوي والبحري إلى ليبيا</div>
+<div class="login-legal-consent" id="login-legal-consent"><label><input type="checkbox" id="login-legal-accept" onchange="handleLegalConsentChange()"><span>أوافق على سياسة الخصوصية وشروط الاستخدام لتطبيق سند.</span></label><a href="./privacy.html" target="_blank" rel="noopener">قراءة سياسة الخصوصية وشروط الاستخدام</a></div>
 <div class="login-error" id="login-error"></div>
 
 <div class="login-step active" id="login-step-main">
@@ -1019,6 +994,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="stat-card stat-green"><div class="stat-icon"><i class="fas fa-dollar-sign"></i></div><div class="stat-value" id="stat-revenue">0</div><div class="stat-label">الإيرادات</div><button type="button" class="admin-action-btn danger" style="margin-top:8px;font-size:.68rem;padding:6px 9px" onclick="resetRevenue()"><i class="fas fa-eraser"></i> تصفير</button></div>
 <div class="stat-card stat-orange"><div class="stat-icon"><i class="fas fa-cube"></i></div><div class="stat-value" id="stat-products">0</div><div class="stat-label">المنتجات</div></div>
 <div class="stat-card stat-purple"><div class="stat-icon"><i class="fas fa-clock"></i></div><div class="stat-value" id="stat-pending">0</div><div class="stat-label">قيد الانتظار</div></div>
+<div class="stat-card stat-blue"><div class="stat-icon"><i class="fas fa-users"></i></div><div class="stat-value" id="stat-online-users">—</div><div class="stat-label">المستخدمون المتصلون الآن</div></div>
 </div>
 
 <div class="admin-overview"><h3><i class="fas fa-chart-line"></i> مركز إدارة سند</h3><p>تابع الطلبات والمنتجات واضبط سعر الدولار مقابل الدينار الليبي. الأسعار في التطبيق تُعاد حسابها تلقائياً بعد الحفظ.</p></div>
@@ -1044,13 +1020,14 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <h4 id="shipping-code-form-title" style="margin-bottom:12px">إنشاء أو تعيين كود</h4><div class="form-group"><label for="shipping-code-form-uid">حساب العميل UID</label><input id="shipping-code-form-uid" class="form-control" dir="ltr" placeholder="الصق UID الحساب الفعلي"></div><div class="form-group"><label for="shipping-code-form-code">الكود الشخصي</label><input id="shipping-code-form-code" class="form-control" dir="ltr" placeholder="MMT_MW0151" maxlength="8"></div><div class="form-group"><label for="shipping-code-form-reason">سبب التعديل</label><input id="shipping-code-form-reason" class="form-control" placeholder="تعيين يدوي أو ربط كود تاريخي"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-action-btn success" onclick="saveShippingCodeForm()"><i class="fas fa-save"></i> حفظ الكود</button><button type="button" class="admin-action-btn secondary" onclick="closeShippingCodeForm()">إلغاء</button></div>
 </div>
 <div class="shipping-code-admin-toolbar" style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:12px"><input id="admin-shipping-code-search" class="form-control" placeholder="ابحث بالاسم أو واتساب أو الكود أو UID" oninput="filterAdminShippingCodes()"><button class="admin-action-btn secondary" onclick="$('admin-shipping-code-search').value='';filterAdminShippingCodes()"><i class="fas fa-eraser"></i> مسح</button></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="admin-action-btn secondary" onclick="openShippingCodeImport()"><i class="fas fa-file-import"></i> استيراد أكواد تاريخية</button><span id="admin-shipping-code-count" style="font-size:.75rem;color:var(--text-muted);align-self:center"></span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="admin-action-btn secondary" onclick="openShippingCodeImport()"><i class="fas fa-file-import"></i> استيراد أكواد تاريخية</button><span id="admin-shipping-code-count" style="font-size:.75rem;color:var(--text-muted);align-self:center"></span></div><div id="admin-shipping-code-load-status" role="status" style="display:none;margin:0 0 10px;padding:9px 11px;border-radius:9px;background:#FFF7ED;color:#9A3412;font-size:.78rem;line-height:1.6"></div>
 <div id="admin-shipping-codes-list"><div class="empty-state"><i class="fas fa-circle-notch fa-spin"></i><h3>جاري التحميل...</h3></div></div>
 </div>
 
 <div class="admin-panel" id="admin-panel-tracking">
 <div class="admin-toolbar"><h3><i class="fas fa-location-dot" style="color:var(--accent)"></i> إدارة أرقام الموردين</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-action-btn secondary" onclick="loadAdminTracking()"><i class="fas fa-sync-alt"></i> تحديث</button><button class="admin-action-btn secondary" onclick="openTrackingBulkForm()"><i class="fas fa-layer-group"></i> إضافة عدة أرقام</button><button class="admin-action-btn" onclick="openTrackingForm()"><i class="fas fa-plus"></i> إضافة رقم تتبع</button></div></div>
 <div class="shipping-code-admin-toolbar" style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:12px"><input id="admin-tracking-search" class="form-control" placeholder="ابحث بالرقم أو المورد أو الكود أو UID" oninput="filterAdminTracking()"><button class="admin-action-btn secondary" onclick="$('admin-tracking-search').value='';filterAdminTracking()"><i class="fas fa-eraser"></i> مسح</button></div>
+<div id="admin-tracking-load-status" role="status" style="display:none;margin-bottom:10px;padding:9px 11px;border-radius:9px;background:#FFF7ED;color:#9A3412;font-size:.78rem;line-height:1.6"></div>
 <div id="admin-tracking-list"><div class="empty-state"><i class="fas fa-circle-notch fa-spin"></i><h3>جاري التحميل...</h3></div></div>
 </div>
 
@@ -1289,7 +1266,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
       refreshedForWorker = true;
       window.location.reload();
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=14', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=15', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1304,28 +1281,40 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <script>
 window.__sanadAuthResolved = false;
 window.__sanadAuthUser = null;
-// Consent must remain usable even if Firebase/module loading is delayed.
+// Consent is recorded from the login card and remains available if Firebase loads slowly.
 (function(){
-  const consentVersion='privacy-terms-v2-2026-12-14';
-  window.__sanadPrivacyReadComplete=false;
-  window.bindSanadPrivacyFrame=function(frame){
-    const checkbox=document.getElementById('legal-accept-checkbox'),status=document.getElementById('legal-policy-read-status');
-    if(checkbox){checkbox.disabled=true;checkbox.checked=false}
-    window.__sanadPrivacyReadComplete=false;
-    try{
-      const doc=frame.contentDocument,view=frame.contentWindow,scroller=doc?.scrollingElement||doc?.documentElement;
-      if(!doc||!view||!scroller)return;
-      const checkEnd=()=>{if(scroller.scrollTop+view.innerHeight>=scroller.scrollHeight-24){window.__sanadPrivacyReadComplete=true;if(checkbox)checkbox.disabled=false;if(status)status.textContent='وصلت إلى نهاية سياسة الخصوصية. يمكنك الآن تحديد الموافقة للمتابعة.';window.toggleLegalConsentButton?.()}};
-      doc.addEventListener('scroll',checkEnd,{passive:true});view.addEventListener('scroll',checkEnd,{passive:true});view.setTimeout(checkEnd,150);
-    }catch(error){console.warn('[SANAD] privacy frame could not be inspected:',error);if(status)status.textContent='تعذر التحقق من عرض السياسة. أعد تحميل الصفحة للمتابعة.'}
+  const legalVersion='privacy-terms-v2-2026-12-14';
+  const hasConsent=()=>{try{return localStorage.getItem('sanad_legal_consent_version')===legalVersion}catch(_){return false}};
+  window.sanadHasLegalConsent=hasConsent;
+  window.refreshLoginConsentControls=function(){
+    const checkbox=document.getElementById('login-legal-accept');
+    const allowed=!!checkbox?.checked&&hasConsent();
+    document.querySelectorAll('#login-screen .auth-btn').forEach(button=>{button.disabled=!allowed});
   };
-  const policyFrame=document.getElementById('legal-policy-frame');
-  policyFrame?.addEventListener('load',()=>window.bindSanadPrivacyFrame(policyFrame));
-  if(policyFrame?.contentDocument?.URL&&policyFrame.contentDocument.URL===new URL(policyFrame.src,location.href).href)window.bindSanadPrivacyFrame(policyFrame);
-  const syncConsentButton=()=>{const checkbox=document.getElementById('legal-accept-checkbox'),button=document.getElementById('legal-continue-btn');if(button)button.disabled=!(window.__sanadPrivacyReadComplete&&checkbox?.checked)};
-  window.toggleLegalConsentButton=syncConsentButton;
-  window.acceptLegalConsent=function(){const checkbox=document.getElementById('legal-accept-checkbox'),screen=document.getElementById('legal-consent-screen');if(!window.__sanadPrivacyReadComplete||!checkbox?.checked){syncConsentButton();return}try{localStorage.setItem('sanad_legal_consent_version',consentVersion);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString())}catch(_){ }screen?.classList.add('hidden');if(window.__sanadAuthResolved&&window.__sanadAuthUser){window.location.reload();return}if(window.__sanadAuthResolved&&!window.__sanadAuthUser){document.getElementById('login-screen')?.classList.remove('hidden');document.getElementById('app-container')?.classList.add('hidden')}};
-  document.addEventListener('DOMContentLoaded',syncConsentButton,{once:true});
+  window.handleLegalConsentChange=function(){
+    const checkbox=document.getElementById('login-legal-accept');
+    if(!checkbox)return;
+    try{
+      if(checkbox.checked){localStorage.setItem('sanad_legal_consent_version',legalVersion);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString())}
+      else{localStorage.removeItem('sanad_legal_consent_version');localStorage.removeItem('sanad_legal_consent_time')}
+    }catch(error){
+      if(checkbox.checked){checkbox.checked=false;const message=document.getElementById('login-error');if(message){message.textContent='تعذر حفظ الموافقة على هذا الجهاز. تحقق من إعدادات المتصفح وحاول مرة أخرى.';message.classList.add('show')}}
+    }
+    window.refreshLoginConsentControls();
+    if(checkbox.checked&&hasConsent()&&window.__sanadAuthResolved&&window.__sanadAuthUser)window.location.reload();
+  };
+  window.requireLegalConsent=function(){
+    const checkbox=document.getElementById('login-legal-accept');
+    if(checkbox?.checked&&hasConsent())return true;
+    const message=document.getElementById('login-error');
+    if(message){message.textContent='للمتابعة، وافق أولاً على سياسة الخصوصية وشروط الاستخدام.';message.classList.add('show')}
+    checkbox?.focus();
+    return false;
+  };
+  const checkbox=document.getElementById('login-legal-accept');
+  if(checkbox)checkbox.checked=hasConsent();
+  window.refreshLoginConsentControls();
+  document.addEventListener('DOMContentLoaded',window.refreshLoginConsentControls,{once:true});
 })();
 // Emergency startup fallback: Firebase modules must never trap the user on the splash screen.
 window.setTimeout(function(){
@@ -1347,11 +1336,11 @@ window.setTimeout(function(){
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-import { getDatabase, ref, get, set, push, onValue, remove, update, query, orderByChild, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
+import { getDatabase, ref, get, set, push, onValue, onDisconnect, remove, update, query, orderByChild, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, EmailAuthProvider, PhoneAuthProvider, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js";
 import { extractBulkProductData, hasChineseText, isBulkProductReady, normalizeBulkImageUrl } from "./bulk-import-core.mjs";
-import { buildAdminShippingCodeRows } from "./shipping-code-admin-core.mjs";
+import { buildAdminCustomerLookup, buildAdminShippingCodeRows } from "./shipping-code-admin-core.mjs";
 
 const firebaseConfig = {apiKey:"AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98",authDomain:"air-and-sea-freight-bill.firebaseapp.com",databaseURL:"https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"air-and-sea-freight-bill",storageBucket:"air-and-sea-freight-bill.firebasestorage.app",messagingSenderId:"3581671525",appId:"1:3581671525:web:f173f79443c4020a0c6e8c",measurementId:"G-ES2E3BP3E8"};
 const PURCHASES_WHATSAPP = '218914114181'; // 0914114181 (قسم المشتريات)
@@ -1419,10 +1408,7 @@ let searchDebounceTimer = null;
 
 const $ = id => document.getElementById(id);
 const LEGAL_CONSENT_VERSION='privacy-terms-v2-2026-12-14';
-const hasLegalConsent=()=>{try{return localStorage.getItem('sanad_legal_consent_version')===LEGAL_CONSENT_VERSION}catch(_){return false}};
-if(hasLegalConsent()) $('legal-consent-screen')?.classList.add('hidden');
-window.toggleLegalConsentButton=function(){const checkbox=$('legal-accept-checkbox'),button=$('legal-continue-btn');if(button)button.disabled=!(window.__sanadPrivacyReadComplete&&checkbox?.checked)};
-window.acceptLegalConsent=function(){const checkbox=$('legal-accept-checkbox'),screen=$('legal-consent-screen');if(!window.__sanadPrivacyReadComplete||!checkbox?.checked)return;try{localStorage.setItem('sanad_legal_consent_version',LEGAL_CONSENT_VERSION);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString())}catch(_){ }screen?.classList.add('hidden');if(window.__sanadAuthResolved&&window.__sanadAuthUser){window.location.reload();return}if(window.__sanadAuthResolved&&!window.__sanadAuthUser){$('login-screen')?.classList.remove('hidden');$('app-container')?.classList.add('hidden')}};
+const hasLegalConsent=()=>Boolean(window.sanadHasLegalConsent?.());
 
 const DEMO_PRODUCTS = [
 {id:1,name:"حقيبة ظهر عصرية مقاومة للماء",priceCNY:85,image:"https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80",store:"1688",badge:"الأكثر مبيعاً",category:"أزياء",rating:4.8,reviews:124,viewers:15,stock:8,images:["https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80"],url:null},
@@ -1511,6 +1497,44 @@ function hideSplash(){const s=$('splash');if(s){s.classList.add('hide');setTimeo
 function withTimeout(promise, ms, label='العملية'){
 return Promise.race([promise,new Promise((_, reject)=>setTimeout(()=>reject(new Error(`${label} انتهت مهلة الانتظار`)),ms))]);
 }
+let userPresenceConnectionUnsubscribe=null;
+let userPresenceSessionRef=null;
+let userPresenceUid=null;
+let adminPresenceUnsubscribe=null;
+function stopUserPresence(){
+  if(userPresenceConnectionUnsubscribe){userPresenceConnectionUnsubscribe();userPresenceConnectionUnsubscribe=null}
+  userPresenceUid=null;
+  const sessionRef=userPresenceSessionRef;userPresenceSessionRef=null;
+  if(sessionRef)onDisconnect(sessionRef).cancel().catch(()=>{}).finally(()=>remove(sessionRef).catch(error=>console.warn('[SANAD] presence cleanup:',error)));
+}
+function startUserPresence(uid){
+  if(userPresenceUid===uid&&userPresenceConnectionUnsubscribe)return;
+  stopUserPresence();userPresenceUid=uid;
+  userPresenceConnectionUnsubscribe=onValue(ref(db,'.info/connected'),snapshot=>{
+    if(snapshot.val()!==true)return;
+    const sessionRef=push(ref(db,`presence/${uid}`));
+    (async()=>{
+      try{
+        await onDisconnect(sessionRef).remove();
+        if(userPresenceUid!==uid||auth.currentUser?.uid!==uid){await onDisconnect(sessionRef).cancel().catch(()=>{});await remove(sessionRef).catch(()=>{});return}
+        userPresenceSessionRef=sessionRef;
+        await set(sessionRef,{connectedAt:Date.now()});
+      }catch(error){console.warn('[SANAD] presence registration:',error)}
+    })();
+  },error=>console.warn('[SANAD] presence connection listener:',error));
+}
+function stopAdminPresenceCount(){
+  if(adminPresenceUnsubscribe){adminPresenceUnsubscribe();adminPresenceUnsubscribe=null}
+}
+function startAdminPresenceCount(){
+  if(!state.isAdmin||adminPresenceUnsubscribe)return;
+  const value=$('stat-online-users');if(value)value.textContent='…';
+  adminPresenceUnsubscribe=onValue(ref(db,'presence'),snapshot=>{
+    const presence=snapshot.exists()?snapshot.val():{};
+    const count=Object.values(presence||{}).filter(sessions=>sessions&&typeof sessions==='object'&&Object.keys(sessions).length>0).length;
+    if(value)value.textContent=count.toLocaleString('ar');
+  },error=>{if(value)value.textContent='—';console.warn('[SANAD] admin presence count:',error)});
+}
 
 function setPersonalShippingCode(code){
 const valid=typeof code==='string' && /^MMT_MW\d{4}$/.test(code);
@@ -1531,10 +1555,11 @@ updateProfileDisplay();renderPersonalShippingCode();return data;
 }
 
 // ============ AUTH ============
-function showLoginStep(step){document.querySelectorAll('.login-step').forEach(s=>s.classList.remove('active'));$('login-step-'+step).classList.add('active');$('login-error').classList.remove('show');if(step==='main'&&auth.currentUser?.isAnonymous){$('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden')}}
+function showLoginStep(step){if(step!=='main'&&!window.requireLegalConsent())return;document.querySelectorAll('.login-step').forEach(s=>s.classList.remove('active'));$('login-step-'+step).classList.add('active');$('login-error').classList.remove('show');if(step==='main'&&auth.currentUser?.isAnonymous&&window.requireLegalConsent()){$('login-screen').classList.add('hidden');$('app-container').classList.remove('hidden')}}
 function showLoginError(msg){const el=$('login-error');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),5000)}
 window.showLoginStep = showLoginStep;
 window.loginAsGuest = async function(){
+if(!window.requireLegalConsent())return;
 const button=$('guest-login-btn');
 try{
 if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري الدخول…'}
@@ -1552,6 +1577,7 @@ if(method==='email'){if(emailMode==='login')window.toggleEmailMode();showLoginSt
 };
 
 window.submitEmailAuth = async function(){
+if(!window.requireLegalConsent())return;
 const email=$('email-input').value.trim(),password=$('password-input').value,confirm=$('password-confirm').value;
 const fullName=$('signup-full-name').value.trim(),whatsapp=$('signup-whatsapp').value.trim();
 if(!email||!password)return showLoginError('املأ الحقول');
@@ -1575,6 +1601,7 @@ showLoginError(msgs[err.code]||err.message);
 };
 
 window.toggleEmailMode = function(){
+if(!window.requireLegalConsent())return;
 emailMode = emailMode === 'login' ? 'signup' : 'login';
 $('email-title').textContent = emailMode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب';
 $('email-submit-btn').innerHTML = emailMode === 'login' ? '<i class="fas fa-sign-in-alt"></i> دخول' : '<i class="fas fa-user-plus"></i> إنشاء حساب';
@@ -1595,6 +1622,7 @@ return /^\+[1-9]\d{7,14}$/.test(phone)?phone:'';
 }
 
 window.loginWithPhone = async function(){
+if(!window.requireLegalConsent())return;
 const phone=normalizePhoneNumber($('phone-input').value);
 if(!phone)return showLoginError('تأكد من الرقم؛ اكتب رقم ليبيا مثل 0912345678 أو رقم دولي مع +');
 const button=$('phone-send-btn');
@@ -1615,6 +1643,7 @@ phoneRecaptchaVerifier=null;
 };
 
 window.confirmPhoneCode = async function(){
+if(!window.requireLegalConsent())return;
 const code=$('sms-code-input').value.replace(/\D/g,'');
 if(!phoneConfirmation)return showLoginError('اطلب رمز تحقق جديد أولاً.');
 if(!/^\d{6}$/.test(code))return showLoginError('اكتب رمز التحقق المكوّن من 6 أرقام.');
@@ -1640,7 +1669,7 @@ showLoginError(msgs[err.code]||'تعذر تأكيد الرمز: '+err.message);
 
 window.doLogout = async function(){
 if(!confirm('تسجيل الخروج؟'))return;
-try{await signOut(auth);cart=[];updateBadge();state.listeners.forEach(fn=>fn&&fn());state.listeners=[]}
+try{stopUserPresence();stopAdminPresenceCount();await signOut(auth);cart=[];updateBadge();state.listeners.forEach(fn=>fn&&fn());state.listeners=[]}
 catch(err){console.error(err)}
 };
 
@@ -1650,13 +1679,15 @@ document.getElementById('sms-code-input')?.addEventListener('input', e => {e.tar
 const shipmentStatusSelect=$('shipment-record-status');if(shipmentStatusSelect)shipmentStatusSelect.innerHTML=SHIPMENT_STAGES.map(x=>`<option value="${x}">${x}</option>`).join('');
 onAuthStateChanged(auth, async (user) =>{window.__sanadAuthUser = user || null;window.__sanadAuthResolved = true;
 if(appNotificationUnsubscribe){appNotificationUnsubscribe();appNotificationUnsubscribe=null}
-if(!hasLegalConsent()){state.user=null;state.userData=null;state.isAdmin=false;$('login-screen')?.classList.add('hidden');$('app-container')?.classList.add('hidden');hideSplash();return}
+state.listeners.forEach(unsubscribe=>unsubscribe&&unsubscribe());state.listeners=[];stopUserPresence();stopAdminPresenceCount();
+if(!hasLegalConsent()){state.user=null;state.userData=null;state.isAdmin=false;$('login-screen')?.classList.remove('hidden');$('app-container')?.classList.add('hidden');hideSplash();return}
 if(!user){
 state.user = null;state.userData = null;state.isAdmin = false;
 cart = [];updateBadge();renderCart();
 $('login-screen').classList.remove('hidden');$('app-container').classList.add('hidden');hideSplash();return;
 }
 state.user = user;
+startUserPresence(user.uid);
 appNotificationUnsubscribe=attachAppNotificationListener();
 cart = loadCart(user.uid);updateBadge();renderCart();
 // افتح التطبيق فوراً؛ لا تجعل قراءة Firebase أو الإشعارات تحجب الواجهة.
@@ -2729,9 +2760,10 @@ showToast('هذا الحساب ليس مديراً. يجب تعيين صلاحي
 window.openAdmin = function(){
 if(!state.isAdmin) return showToast('غير مصرح','error');
 $('admin-screen').classList.add('show');
+startAdminPresenceCount();
 loadAdminData();
 };
-window.closeAdmin = function(){$('admin-screen').classList.remove('show')};
+window.closeAdmin = function(){$('admin-screen').classList.remove('show');stopAdminPresenceCount()};
 
 async function loadAdminData(){
 try{
@@ -2822,7 +2854,34 @@ if(!rows.length){container.innerHTML='<div class="empty-state"><i class="fas fa-
 container.innerHTML=rows.map(row=>{const packages=adminShippingCodePackages(row.code);const history=row.user?adminCodeHistory(row.user):'كود تاريخي غير مربوط بحساب';const formCode=row.code==='—'?'':row.code;const codeArg=adminCodeEscape(row.code);const uidArg=adminCodeEscape(row.uid);const canDelete=row.code!=='—';const confirmDelete=pendingShippingCodeDelete===row.code;const unlinkKey=row.uid&&canDelete?`${row.uid}::${row.code}`:'';const confirmUnlink=!!unlinkKey&&pendingShippingCodeUnlink===unlinkKey;return `<div class="admin-item" style="display:block;margin-bottom:10px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:start"><div><small style="color:var(--text-muted)">الاسم</small><strong style="display:block">${adminCodeEscape(row.fullName||'—')}</strong></div><div><small style="color:var(--text-muted)">واتساب</small><span style="display:block;direction:ltr;text-align:right">${adminCodeEscape(row.whatsapp||'—')}</span></div><div><small style="color:var(--text-muted)">UID الحساب</small><code dir="ltr" style="display:block;word-break:break-all">${uidArg||'—'}</code></div><div><small style="color:var(--text-muted)">الكود</small><strong dir="ltr" style="display:block;color:var(--accent)">${codeArg}</strong></div><div><small style="color:var(--text-muted)">التسجيل</small><span style="display:block">${adminCodeDate(row.createdAt)}</span></div><div><small style="color:var(--text-muted)">إنشاء/تحديث الكود</small><span style="display:block">${adminCodeDate(row.codeCreatedAt||row.updatedAt)}</span></div><div><small style="color:var(--text-muted)">الحالة</small><span style="display:block;color:${row.status==='نشط'?'#059669':'#B45309'};font-weight:800">${adminCodeEscape(row.status)}</span></div><div><small style="color:var(--text-muted)">أرقام التتبع المرتبطة</small><strong style="display:block">${packages.length}</strong></div></div><div style="margin-top:9px;padding-top:8px;border-top:1px dashed var(--border);font-size:.74rem;color:var(--text-muted)"><strong>الأكواد السابقة:</strong> ${adminCodeEscape(history)}</div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"><button class="admin-action-btn secondary" onclick="openShippingCodeForm('${uidArg}','${adminCodeEscape(formCode)}')"><i class="fas fa-edit"></i> تعديل/تعيين</button><button class="admin-action-btn secondary" onclick="viewShippingCodePackages('${codeArg}')"><i class="fas fa-boxes-stacked"></i> عرض الحزم (${packages.length})</button>${row.uid&&canDelete?`<button class="admin-action-btn danger" onclick="requestShippingCodeUnlink('${uidArg}','${codeArg}')"><i class="fas fa-user-minus"></i> إزالة ارتباط المستخدم</button>`:''}${canDelete?`<button class="admin-action-btn danger" onclick="requestShippingCodeDelete('${codeArg}')"><i class="fas fa-trash"></i> حذف الكود</button>`:''}</div>${confirmDelete?`<div style="margin-top:10px;padding:12px;border:1px solid #FCA5A5;border-radius:10px;background:#FEF2F2;color:#7F1D1D"><p style="font-size:.8rem;line-height:1.6;margin-bottom:8px">تأكيد حذف الكود؟ سيُزال من الحساب إن كان مرتبطاً به، مع الاحتفاظ بسجل التتبع والطلبات وعدم حذفهما.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-action-btn danger" onclick="deleteShippingCode('${codeArg}')"><i class="fas fa-trash"></i> نعم، احذف الكود</button><button class="admin-action-btn secondary" onclick="cancelShippingCodeDelete()">إلغاء</button></div></div>`:''}${confirmUnlink?`<div style="margin-top:10px;padding:12px;border:1px solid #FCA5A5;border-radius:10px;background:#FEF2F2;color:#7F1D1D"><p style="font-size:.8rem;line-height:1.6;margin-bottom:8px">إزالة ارتباط هذا المستخدم بالكود فقط؟ سيبقى حسابه والطلبات وسجلات التتبع محفوظة، وسيُحفظ الكود في التاريخ كغير مربوط.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-action-btn danger" onclick="unlinkShippingCodeFromUser('${uidArg}','${codeArg}')"><i class="fas fa-user-minus"></i> نعم، أزل الارتباط</button><button class="admin-action-btn secondary" onclick="cancelShippingCodeUnlink()">إلغاء</button></div></div>`:''}</div>`}).join('')
 }
 window.filterAdminShippingCodes=renderAdminShippingCodes;
-window.loadAdminShippingCodes=async function(){if(!requireAdmin())return;const container=$('admin-shipping-codes-list');if(container)container.innerHTML='<div class="empty-state"><i class="fas fa-circle-notch fa-spin"></i><h3>جاري تحميل العملاء والأكواد...</h3></div>';try{const [usersSnap,codesSnap,ordersSnap,packagesSnap]=await Promise.all([get(ref(db,'users')),get(ref(db,'shippingCodes')),get(ref(db,'orders')),get(ref(db,'trackingPackages'))]);const users=usersSnap.exists()?usersSnap.val():{};const codes=codesSnap.exists()?codesSnap.val():{};window.__adminOrders=ordersSnap.exists()?Object.values(ordersSnap.val()):[];window.__adminTrackingPackages=packagesSnap.exists()?packagesSnap.val():{};adminShippingCodeRows=buildAdminShippingCodeRows(users,codes);renderAdminShippingCodes()}catch(error){console.error('[SANAD] shipping codes:',error);if(container)container.innerHTML='<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><h3>تعذر تحميل أكواد التتبع</h3><p>تحقق من صلاحيات المدير وقواعد Firebase.</p></div>'}};
+window.loadAdminShippingCodes=async function(){
+  if(!requireAdmin())return;
+  const container=$('admin-shipping-codes-list'),status=$('admin-shipping-code-load-status');
+  if(container)container.innerHTML='<div class="empty-state"><i class="fas fa-circle-notch fa-spin"></i><h3>جاري تحميل العملاء والأكواد...</h3></div>';
+  if(status){status.style.display='none';status.textContent=''}
+  try{
+    const [usersResult,codesResult,ordersResult,packagesResult]=await Promise.allSettled([
+      get(ref(db,'users')),get(ref(db,'shippingCodes')),get(ref(db,'orders')),get(ref(db,'trackingPackages'))
+    ]);
+    const coreFailures=[usersResult,codesResult].filter(result=>result.status==='rejected');
+    if(coreFailures.length===2)throw new Error(`users: ${coreFailures[0].reason?.code||coreFailures[0].reason?.message||'تعذر القراءة'}; shippingCodes: ${coreFailures[1].reason?.code||coreFailures[1].reason?.message||'تعذر القراءة'}`);
+    const valueOf=result=>result.status==='fulfilled'&&result.value.exists()?result.value.val():{};
+    const users=valueOf(usersResult),codes=valueOf(codesResult);
+    window.__adminOrders=Object.values(valueOf(ordersResult)||{});window.__adminTrackingPackages=valueOf(packagesResult);
+    adminShippingCodeRows=buildAdminShippingCodeRows(users,codes);
+    const warnings=[];
+    if(usersResult.status==='rejected')warnings.push(`المستخدمون (${usersResult.reason?.code||'خطأ قراءة'})`);
+    if(codesResult.status==='rejected')warnings.push(`فهرس الأكواد (${codesResult.reason?.code||'خطأ قراءة'})`);
+    if(ordersResult.status==='rejected')warnings.push(`الطلبات (${ordersResult.reason?.code||'خطأ قراءة'})`);
+    if(packagesResult.status==='rejected')warnings.push(`الحزم (${packagesResult.reason?.code||'خطأ قراءة'})`);
+    if(status&&warnings.length){status.textContent=`عرض البيانات المتاحة؛ تعذر تحميل: ${warnings.join('، ')}. تحقق من اتصال Firebase وصلاحية المدير.`;status.style.display='block'}
+    renderAdminShippingCodes();
+  }catch(error){
+    console.error('[SANAD] shipping codes:',error);
+    if(status){status.textContent=`تعذر تحميل بيانات العملاء والأكواد: ${error?.message||error?.code||'خطأ اتصال أو صلاحيات'}`;status.style.display='block'}
+    if(container)container.innerHTML='<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><h3>تعذر تحميل أكواد التتبع</h3><p>تحقق من صلاحية المدير وقواعد Firebase ثم اضغط تحديث.</p></div>';
+  }
+};
 window.openShippingCodeForm=function(uid='',code=''){if(!requireAdmin())return;const editor=$('shipping-code-inline-editor');if(!editor)return;$('shipping-code-form-title').textContent=uid?'تعديل كود العميل':'إنشاء أو تعيين كود';$('shipping-code-form-uid').value=uid;$('shipping-code-form-code').value=code;$('shipping-code-form-reason').value='';editor.classList.remove('hidden');editor.scrollIntoView({behavior:'smooth',block:'nearest'})};
 window.closeShippingCodeForm=function(){$('shipping-code-inline-editor')?.classList.add('hidden')};
 window.saveShippingCodeForm=async function(){if(!requireAdmin())return;const uid=$('shipping-code-form-uid').value.trim(),code=$('shipping-code-form-code').value.trim().toUpperCase(),reason=$('shipping-code-form-reason').value.trim()||'admin-edit';if(!/^MMT_MW\d{4}$/.test(code))return showToast('اكتب الكود بصيغة MMT_MW0000','error');const button=$('shipping-code-inline-editor')?.querySelector('.admin-action-btn.success');try{if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري الحفظ…'}await adminManageShippingCodeCallable({action:uid?'edit':'create',uid,code,reason});closeShippingCodeForm();showToast(uid?'تم تحديث كود العميل وحفظ السابق في السجل ✓':'تم إنشاء كود غير مربوط؛ اربطه بحساب فعلي لاحقاً ✓','success');await loadAdminShippingCodes()}catch(error){showToast(error?.message||'تعذر حفظ الكود','error')}finally{if(button){button.disabled=false;button.innerHTML='<i class="fas fa-save"></i> حفظ الكود'}}};
@@ -2839,14 +2898,48 @@ window.importShippingCodes=async function(){if(!requireAdmin())return;let record
 window.viewShippingCodePackages=function(code){if(!requireAdmin())return;const packages=adminShippingCodePackages(code);let modal=$('shipping-packages-modal');if(!modal){modal=document.createElement('div');modal.id='shipping-packages-modal';modal.className='modal-overlay';document.body.appendChild(modal)}modal.innerHTML=`<div class="modal-card" style="max-width:680px"><div class="modal-header"><h3>الحزم المرتبطة بـ ${adminCodeEscape(code)}</h3><button class="modal-close" onclick="$('shipping-packages-modal').classList.remove('active')"><i class="fas fa-times"></i></button></div>${packages.length?packages.map(item=>`<div class="admin-item"><strong dir="ltr">${adminCodeEscape(item.trackingNumber||item.trackingNo||item.packageId||'—')}</strong><span>${adminCodeEscape(item.status||'—')}</span><small>${adminCodeDate(item.createdAt)}</small></div>`).join(''):'<div class="empty-state"><i class="fas fa-box-open"></i><h3>لا توجد حزم مرتبطة بهذا الكود</h3></div>'}</div>`;modal.classList.add('active')};
 
 let adminTrackingRows=[];
-function renderAdminTracking(){const container=$('admin-tracking-list');if(!container)return;const term=String($('admin-tracking-search')?.value||'').trim().toLowerCase();const rows=adminTrackingRows.filter(item=>!term||[item.trackingNumber,item.supplierName,item.shippingCode,item.uid,item.status].some(v=>String(v||'').toLowerCase().includes(term)));if(!rows.length){container.innerHTML='<div class="empty-state"><i class="fas fa-location-dot"></i><h3>لا توجد سجلات تتبع مطابقة</h3></div>';return}container.innerHTML=rows.map(item=>`<div class="admin-item" style="display:block;margin-bottom:10px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"><div><small>رقم التتبع</small><strong dir="ltr" style="display:block">${adminCodeEscape(item.trackingNumber)}</strong></div><div><small>العميل</small><strong style="display:block">${adminCodeEscape(item.customerName||'—')}</strong></div><div><small>المورد</small><span style="display:block">${adminCodeEscape(item.supplierName||'—')}</span></div><div><small>الكود</small><strong dir="ltr" style="display:block;color:var(--accent)">${adminCodeEscape(item.shippingCode||'—')}</strong></div><div><small>طريقة الشحن</small><span style="display:block">${trackingMethodLabel(item.shippingMethod)}</span></div><div><small>الحالة</small><span style="display:block;color:var(--accent);font-weight:800">${adminCodeEscape(item.status||'—')}</span></div><div><small>آخر تحديث</small><span style="display:block">${adminCodeDate(item.updatedAt)}</span></div></div>${item.customerNote?`<p style="font-size:.75rem;color:var(--text-muted);margin:8px 0 0">ملاحظة العميل: ${adminCodeEscape(item.customerNote)}</p>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"><button class="admin-action-btn secondary" onclick="openTrackingForm('${adminCodeEscape(item.packageId)}')"><i class="fas fa-edit"></i> تعديل</button><button class="admin-action-btn secondary" onclick="viewTrackingHistory('${adminCodeEscape(item.packageId)}')"><i class="fas fa-history"></i> سجل الحالات (${Object.keys(item.statusHistory||{}).length})</button><button class="admin-action-btn danger" onclick="deleteTrackingRecord('${adminCodeEscape(item.packageId)}')"><i class="fas fa-trash"></i> حذف</button></div></div>`).join('')}
+let pendingTrackingRecordDelete='';
+function renderAdminTracking(){
+  const container=$('admin-tracking-list');if(!container)return;
+  const term=String($('admin-tracking-search')?.value||'').trim().toLowerCase();
+  const rows=adminTrackingRows.filter(item=>[item.trackingNumber,item.customerName,item.customerPhone,item.supplierName,item.shippingCode,item.uid,item.status].some(value=>String(value||'').toLowerCase().includes(term)));
+  if(!rows.length){container.innerHTML='<div class="empty-state"><i class="fas fa-location-dot"></i><h3>لا توجد سجلات تتبع مطابقة</h3></div>';return}
+  container.innerHTML=rows.map(item=>{
+    const id=adminCodeEscape(item.packageId),confirmDelete=pendingTrackingRecordDelete===item.packageId;
+    return `<div class="admin-item" style="display:block;margin-bottom:10px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"><div><small>رقم التتبع</small><strong dir="ltr" style="display:block">${adminCodeEscape(item.trackingNumber||'—')}</strong></div><div><small>العميل</small><strong style="display:block">${adminCodeEscape(item.customerName||'—')}</strong></div><div><small>هاتف العميل</small><span dir="ltr" style="display:block">${adminCodeEscape(item.customerPhone||'—')}</span></div><div><small>المورد</small><span style="display:block">${adminCodeEscape(item.supplierName||'—')}</span></div><div><small>الكود</small><strong dir="ltr" style="display:block;color:var(--accent)">${adminCodeEscape(item.shippingCode||'—')}</strong></div><div><small>طريقة الشحن</small><span style="display:block">${trackingMethodLabel(item.shippingMethod)}</span></div><div><small>الحالة</small><span style="display:block;color:var(--accent);font-weight:800">${adminCodeEscape(item.status||'—')}</span></div><div><small>آخر تحديث</small><span style="display:block">${adminCodeDate(item.updatedAt)}</span></div></div>${item.customerNote?`<p style="font-size:.75rem;color:var(--text-muted);margin:8px 0 0">ملاحظة العميل: ${adminCodeEscape(item.customerNote)}</p>`:''}<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"><button class="admin-action-btn secondary" onclick="openTrackingForm('${id}')"><i class="fas fa-edit"></i> تعديل</button><button class="admin-action-btn secondary" onclick="viewTrackingHistory('${id}')"><i class="fas fa-history"></i> سجل الحالات (${Object.keys(item.statusHistory||{}).length})</button>${confirmDelete?'':`<button class="admin-action-btn danger" onclick="requestTrackingRecordDelete('${id}')"><i class="fas fa-trash"></i> حذف</button>`}</div>${confirmDelete?`<div style="margin-top:10px;padding:12px;border:1px solid #FCA5A5;border-radius:10px;background:#FEF2F2;color:#7F1D1D"><p style="font-size:.8rem;line-height:1.6;margin-bottom:8px">تأكيد حذف رقم التتبع ${adminCodeEscape(item.trackingNumber||'')} فقط؟ لن يتأثر كود الشحن الشخصي أو حساب العميل.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="admin-action-btn danger" onclick="deleteTrackingRecord('${id}')"><i class="fas fa-trash"></i> نعم، احذف رقم التتبع</button><button class="admin-action-btn secondary" onclick="cancelTrackingRecordDelete()">إلغاء</button></div></div>`:''}</div>`;
+  }).join('');
+}
 window.filterAdminTracking=renderAdminTracking;
-window.loadAdminTracking=async function(){if(!requireAdmin())return;try{const [usersSnap,packagesSnap]=await Promise.all([get(ref(db,'users')),get(ref(db,'trackingPackages'))]);const users=usersSnap.exists()?usersSnap.val():{};adminTrackingRows=packagesSnap.exists()?Object.entries(packagesSnap.val()).map(([id,item])=>({packageId:id,...item,customerName:users[item.uid]?.fullName||users[item.uid]?.displayName||item.uid})):[];adminTrackingRows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));renderAdminTracking()}catch(error){console.error('[SANAD] admin tracking:',error);showToast('تعذر تحميل سجلات التتبع: '+(error?.message||'تحقق من الصلاحيات'),'error')}};
+window.loadAdminTracking=async function(){
+  if(!requireAdmin())return;
+  const status=$('admin-tracking-load-status');if(status){status.style.display='none';status.textContent=''}
+  try{
+    const [packagesResult,usersResult,codesResult]=await Promise.allSettled([get(ref(db,'trackingPackages')),get(ref(db,'users')),get(ref(db,'shippingCodes'))]);
+    if(packagesResult.status==='rejected')throw packagesResult.reason;
+    const valueOf=result=>result.status==='fulfilled'&&result.value.exists()?result.value.val():{};
+    const users=valueOf(usersResult),codes=valueOf(codesResult),customers=buildAdminCustomerLookup(users,codes);
+    const packages=valueOf(packagesResult);
+    adminTrackingRows=Object.entries(packages).filter(([,item])=>item&&typeof item==='object').map(([id,item])=>{
+      const customer=customers[item.uid]||{};
+      return {packageId:id,...item,customerName:customer.fullName&&customer.fullName!=='—'?customer.fullName:(item.customerName||item.fullName||item.name||item.uid||'—'),customerPhone:customer.phone&&customer.phone!=='—'?customer.phone:(item.customerPhone||item.whatsapp||item.phone||'—'),shippingCode:item.shippingCode||item.personalShippingCode||customer.shippingCode||item.code||'—'};
+    });
+    adminTrackingRows.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    const warnings=[];if(usersResult.status==='rejected')warnings.push('تعذر تحميل أسماء وأرقام المستخدمين');if(codesResult.status==='rejected')warnings.push('تعذر تحميل فهرس الأكواد');
+    if(status&&warnings.length){status.textContent=`تم تحميل أرقام التتبع، لكن ${warnings.join(' كما ')}. قد تظهر بيانات العميل من سجل التتبع إن كانت محفوظة فيه.`;status.style.display='block'}
+    renderAdminTracking();
+  }catch(error){
+    console.error('[SANAD] admin tracking:',error);
+    if(status){status.textContent=`تعذر تحميل سجلات التتبع: ${error?.code||error?.message||'تحقق من صلاحية المدير والاتصال'}`;status.style.display='block'}
+    adminTrackingRows=[];renderAdminTracking();
+  }
+};
 window.openTrackingForm=function(packageId=''){if(!requireAdmin())return;const item=adminTrackingRows.find(row=>row.packageId===packageId);$('tracking-form-id').value=packageId;$('tracking-form-title').textContent=item?'تعديل رقم التتبع':'إضافة رقم تتبع';$('tracking-form-uid').value=item?.uid||'';$('tracking-form-code').value=item?.shippingCode||'';$('tracking-form-number').value=item?.trackingNumber||'';$('tracking-form-supplier').value=item?.supplierName||'';$('tracking-form-method').value=item?.shippingMethod||'unknown';$('tracking-form-status').value=item?.status||'تم تجهيز الطلب لدى المورد.';$('tracking-form-customer-note').value=item?.customerNote||'';$('tracking-form-admin-note').value=item?.administratorNotes||'';$('tracking-form-modal').classList.add('active')};
 window.closeTrackingForm=function(){$('tracking-form-modal')?.classList.remove('active')};
 window.saveTrackingForm=async function(){if(!requireAdmin())return;const id=$('tracking-form-id').value.trim(),payload={uid:$('tracking-form-uid').value.trim(),shippingCode:$('tracking-form-code').value.trim().toUpperCase(),trackingNumber:$('tracking-form-number').value.trim(),supplierName:$('tracking-form-supplier').value.trim(),shippingMethod:$('tracking-form-method').value,status:$('tracking-form-status').value,customerNote:$('tracking-form-customer-note').value.trim(),administratorNotes:$('tracking-form-admin-note').value.trim()};if(!payload.uid||!payload.shippingCode||!payload.trackingNumber)return showToast('أكمل UID والكود ورقم التتبع','error');try{await adminManageTrackingCallable({action:id?'update':'add',...(id?{packageId:id}:{}),...payload});closeTrackingForm();showToast(id?'تم تحديث سجل التتبع وحفظ سجل الحالة ✓':'تمت إضافة رقم التتبع ✓','success');await loadAdminTracking();await loadAdminShippingCodes()}catch(error){showToast(error?.message||'تعذر حفظ سجل التتبع','error')}};
 window.openTrackingBulkForm=async function(){if(!requireAdmin())return;const uid=prompt('أدخل UID العميل الفعلي');if(!uid)return;const code=prompt('أدخل كود الشحن الشخصي');if(!code)return;const raw=prompt('أدخل أرقام التتبع مفصولة بفواصل أو أسطر');if(!raw)return;const numbers=raw.split(/[\s,]+/).map(v=>v.trim()).filter(Boolean);try{await adminManageTrackingCallable({action:'addMultiple',uid:uid.trim(),shippingCode:code.trim().toUpperCase(),records:numbers.map(trackingNumber=>({uid:uid.trim(),shippingCode:code.trim().toUpperCase(),trackingNumber}))});showToast(`تمت إضافة ${numbers.length} أرقام تتبع ✓`,'success');await loadAdminTracking();await loadAdminShippingCodes()}catch(error){showToast(error?.message||'تعذر إضافة الأرقام','error')}};
-window.deleteTrackingRecord=async function(packageId){if(!requireAdmin()||!packageId)return;if(!confirm('حذف رقم التتبع فقط؟ لن يتأثر كود العميل أو أي سجل آخر.'))return;try{await adminManageTrackingCallable({action:'delete',packageId});showToast('تم حذف رقم التتبع فقط ✓','success');await loadAdminTracking();await loadAdminShippingCodes()}catch(error){showToast(error?.message||'تعذر حذف السجل','error')}};
+window.requestTrackingRecordDelete=function(packageId){if(!requireAdmin()||!packageId)return;pendingTrackingRecordDelete=String(packageId);renderAdminTracking()};
+window.cancelTrackingRecordDelete=function(){pendingTrackingRecordDelete='';renderAdminTracking()};
+window.deleteTrackingRecord=async function(packageId){if(!requireAdmin()||!packageId||pendingTrackingRecordDelete!==String(packageId))return;try{await adminManageTrackingCallable({action:'delete',packageId});pendingTrackingRecordDelete='';showToast('تم حذف رقم التتبع فقط ✓','success');await loadAdminTracking();await loadAdminShippingCodes()}catch(error){console.error('[SANAD] delete tracking record:',error);pendingTrackingRecordDelete='';showToast(error?.message||error?.code||'تعذر حذف السجل؛ تحقق من صلاحية المدير واتصال Firebase','error');renderAdminTracking()}};
 window.viewTrackingHistory=function(packageId){if(!requireAdmin())return;const item=adminTrackingRows.find(row=>row.packageId===packageId);const history=Object.values(item?.statusHistory||{}).sort((a,b)=>(b.changedAt||0)-(a.changedAt||0));let modal=$('tracking-history-modal');if(!modal){modal=document.createElement('div');modal.id='tracking-history-modal';modal.className='modal-overlay';document.body.appendChild(modal)}modal.innerHTML=`<div class="modal-card"><div class="modal-header"><h3>سجل حالات ${adminCodeEscape(item?.trackingNumber||'')}</h3><button class="modal-close" onclick="$('${'tracking-history-modal'}').classList.remove('active')"><i class="fas fa-times"></i></button></div>${history.length?history.map(entry=>`<div class="admin-item"><strong>${adminCodeEscape(entry.status)}</strong><small>${adminCodeDate(entry.changedAt)}</small></div>`).join(''):'<div class="empty-state">لا يوجد سجل حالات</div>'}</div>`;modal.classList.add('active')};
 
 let adminShipmentRows=[];

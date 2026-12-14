@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { buildAdminShippingCodeRows } from '../shipping-code-admin-core.mjs';
+import { buildAdminCustomerLookup, buildAdminShippingCodeRows } from '../shipping-code-admin-core.mjs';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const privacy = await readFile(new URL('../privacy.html', import.meta.url), 'utf8');
@@ -90,6 +90,12 @@ test('calculator settings expose activation controls and save real form fields',
   assert.match(html, /transfer:\{enabled:transferEnabled/);
 });
 
+test('shipping code list loads customer data even when ancillary order or package reads fail', () => {
+  assert.match(html, /Promise\.allSettled\(\[\s*get\(ref\(db,'users'\)\),get\(ref\(db,'shippingCodes'\)\),get\(ref\(db,'orders'\)\),get\(ref\(db,'trackingPackages'\)\)/);
+  assert.match(html, /adminShippingCodeRows=buildAdminShippingCodeRows\(users,codes\)/);
+  assert.match(html, /window\.__adminOrders=Object\.values\(valueOf\(ordersResult\)\|\|\{\}\)/);
+});
+
 test('admin merges linked shipping-code index records with user profiles', () => {
   const rows = buildAdminShippingCodeRows(
     { uid1: { displayName: 'مريم علي', phone: '0912345678' }, uid2: { fullName: 'سالم محمد', shippingCode: 'MMT_MW0002' } },
@@ -117,14 +123,42 @@ test('admin can still show an indexed customer when the profile read omits that 
   assert.equal(rows[0].uid, 'missing-user');
 });
 
-test('previous users must view the current privacy policy before consenting', () => {
-  assert.match(html, /privacy-terms-v2-2026-12-14/);
-  assert.match(html, /id="legal-policy-frame"[^>]+src="\.\/privacy\.html"/);
-  assert.match(html, /id="legal-accept-checkbox" disabled/);
-  assert.match(html, /__sanadPrivacyReadComplete&&checkbox\?\.checked/);
-  assert.match(html, /!window\.__sanadPrivacyReadComplete\|\|!checkbox\?\.checked/);
-  assert.match(html, /window\.__sanadAuthResolved&&window\.__sanadAuthUser\)\{window\.location\.reload\(\)/);
-  assert.match(html, /if\(!hasLegalConsent\(\)\).*?return/s);
-  assert.match(html, /service-worker\.js\?v=14/);
+test('privacy agreement is an inline login requirement with a direct policy link, not a startup introduction', () => {
+  assert.match(html, /id="login-legal-accept"[^>]+onchange="handleLegalConsentChange\(\)"/);
+  assert.match(html, /href="\.\/privacy\.html" target="_blank"/);
+  assert.doesNotMatch(html, /id="legal-consent-screen"|id="legal-policy-frame"/);
+  assert.match(html, /window\.requireLegalConsent=function/);
+  assert.match(html, /if\(!window\.requireLegalConsent\(\)\)return/);
+  assert.match(html, /if\(!hasLegalConsent\(\)\).*?login-screen.*?classList\.remove/s);
+  assert.match(html, /service-worker\.js\?v=15/);
   assert.match(privacy, /https:\/\/sindlibia\.github\.io\/Shipping-ly\//);
+});
+
+test('admin tracking list uses resilient sources and displays customer name, phone, and code', () => {
+  assert.match(html, /Promise\.allSettled\(\[get\(ref\(db,'trackingPackages'\)\),get\(ref\(db,'users'\)\),get\(ref\(db,'shippingCodes'\)\)\]/);
+  assert.match(html, /customerPhone:customer\.phone/);
+  assert.match(html, /<small>هاتف العميل<\/small>/);
+  assert.match(html, /item\.shippingCode\|\|item\.personalShippingCode\|\|customer\.shippingCode/);
+});
+
+test('tracking record deletion uses an in-panel confirmation instead of native confirm', () => {
+  assert.match(html, /requestTrackingRecordDelete/);
+  assert.match(html, /cancelTrackingRecordDelete/);
+  assert.match(html, /pendingTrackingRecordDelete!==String\(packageId\)/);
+  assert.doesNotMatch(html, /deleteTrackingRecord=function\(packageId\)\{[^}]*confirm\(/);
+  assert.match(backend, /if \(action === 'delete'\)[\s\S]*trackingPackages\/\$\{packageId\}[\s\S]*await packageRef\.remove\(\)/);
+});
+
+test('online user presence is self-writable and administrator-readable only', () => {
+  assert.match(html, /onDisconnect\(sessionRef\)\.remove\(\)/);
+  assert.match(html, /startAdminPresenceCount/);
+  assert.match(html, /المستخدمون المتصلون الآن/);
+  assert.equal(rules.rules.presence['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assert.equal(rules.rules.presence['$uid']['.write'], "auth != null && auth.uid === $uid");
+  assert.match(rules.rules.presence['$uid']['.read'], /auth.uid === \$uid/);
+});
+
+test('customer lookup supports historical name and phone fields with an indexed shipping code', () => {
+  const lookup = buildAdminCustomerLookup({ uid3: { customerName: 'خالد علي', phoneNumber: '0911111111' } }, { MMT_MW0033: { uid: 'uid3', active: true } });
+  assert.deepEqual(lookup.uid3, { uid: 'uid3', fullName: 'خالد علي', phone: '0911111111', shippingCode: 'MMT_MW0033' });
 });
