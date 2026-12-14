@@ -61,7 +61,7 @@ export function buildAdminShippingCodeRows(users = {}, codes = {}) {
       createdAt: user?.createdAt || user?.registeredAt || null,
       codeCreatedAt: user?.shippingCodeAssignedAt || codeRecord?.createdAt || null,
       updatedAt: user?.shippingCodeUpdatedAt || codeRecord?.updatedAt || null,
-      status: customer.shippingCode !== '—' ? 'نشط' : 'بدون كود'
+      status: user?.accountStatus === 'disabled' || user?.disabledAt ? 'معطل بلا كود' : (customer.shippingCode !== '—' ? 'نشط' : 'بدون كود')
     };
   });
   const rowByUid = new Map(rows.map(row => [row.uid, row]));
