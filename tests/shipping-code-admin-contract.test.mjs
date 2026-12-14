@@ -86,8 +86,11 @@ test('calculator settings expose activation controls and save real form fields',
   }
   assert.doesNotMatch(html, /id="admin-calc-(?:divisor|weight-rounding|min-weight|min-cbm)"/);
   assert.doesNotMatch(html, /admin-calc-default-commission/);
-  assert.match(html, /shipping:\{enabled:shippingEnabled/);
-  assert.match(html, /transfer:\{enabled:transferEnabled/);
+  assert.match(html, /const shippingEnabled=\$\('admin-shipping-enabled'\)\?\.checked===true/);
+  assert.match(html, /await set\(ref\(db,'calculators\/shipping'\),cfg\)/);
+  assert.match(html, /const remittanceEnabled=\$\('admin-transfer-enabled'\)\?\.checked===true/);
+  assert.match(html, /set\(ref\(db,'calculators\/remittance'\),cfg\)/);
+  assert.doesNotMatch(html, /set\(ref\(db,'calculators\/transfer',cfg/);
 });
 
 test('shipping code list loads customer data even when ancillary order or package reads fail', () => {
@@ -130,7 +133,7 @@ test('privacy agreement is an inline login requirement with a direct policy link
   assert.match(html, /window\.requireLegalConsent=function/);
   assert.match(html, /if\(!window\.requireLegalConsent\(\)\)return/);
   assert.match(html, /if\(!hasLegalConsent\(\)\).*?login-screen.*?classList\.remove/s);
-  assert.match(html, /service-worker\.js\?v=15/);
+  assert.match(html, /service-worker\.js\?v=16/);
   assert.match(privacy, /https:\/\/sindlibia\.github\.io\/Shipping-ly\//);
 });
 

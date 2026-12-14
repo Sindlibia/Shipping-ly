@@ -15,11 +15,13 @@ test('image search lets the user choose the camera or gallery', () => {
   assert.doesNotMatch(html, /id="image-search-input"[^>]*capture=/);
 });
 
-test('calculator reads and saves target only the authorized shipping and transfer nodes', () => {
+test('calculator reads shipping and legacy transfer while saving shipping and remittance independently', () => {
   assert.match(html, /ref\(db,'calculators\/shipping'\)/);
   assert.match(html, /ref\(db,'calculators\/transfer'\)/);
-  assert.match(html, /set\(ref\(db,'calculators\/shipping'\),cfg\.shipping\)/);
-  assert.match(html, /set\(ref\(db,'calculators\/transfer'\),cfg\.transfer\)/);
+  assert.match(html, /ref\(db,'calculators\/remittance'\)/);
+  assert.match(html, /set\(ref\(db,'calculators\/shipping'\),cfg\)/);
+  assert.match(html, /set\(ref\(db,'calculators\/remittance'\),cfg\)/);
+  assert.doesNotMatch(html, /set\(ref\(db,'calculators\/transfer'/);
   assert.doesNotMatch(html, /set\(ref\(db,'calculators'\),cfg\)/);
   assert.doesNotMatch(html, /onValue\(ref\(db,'calculators'\)/);
 });
@@ -27,7 +29,7 @@ test('calculator reads and saves target only the authorized shipping and transfe
 test('calculator pricing remains administrator-write-only without a parent read grant', () => {
   assert.equal(rules.calculators['.read'], undefined, 'do not expose all calculator history through a parent read rule');
   assert.equal(rules.calculators['.write'], undefined, 'avoid widening writes at the parent node');
-  for (const path of ['shipping', 'transfer']) {
+  for (const path of ['shipping', 'transfer', 'remittance']) {
     assert.equal(rules.calculators[path]['.read'], 'auth != null');
     assert.equal(rules.calculators[path]['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
   }
