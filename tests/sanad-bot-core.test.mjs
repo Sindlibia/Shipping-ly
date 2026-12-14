@@ -20,3 +20,20 @@ test('SANAD BOT refuses weak or ambiguous matches', () => {
 test('SANAD BOT keeps short follow-up context', () => {
   assert.equal(contextualQuestion('والبحري؟', 'كم سعر الشحن'), 'كم سعر الشحن والبحري');
 });
+
+test('SANAD BOT answers company, service, warehouse, ordering, payment, timing, and customer-code questions', () => {
+  for (const [question, expected] of [
+    ['من نحن في شركة سند؟', 'about'],
+    ['شنو خدمات سند؟', 'services'],
+    ['ما مدة الشحن الجوي والبحري؟', 'shipping-time'],
+    ['شنو عنوان مستودع الصين؟', 'warehouse'],
+    ['كيف نطلب من 1688 وتاوباو؟', 'ordering'],
+    ['كيف ندفع ونرسل وصل الحوالة؟', 'payment'],
+    ['وين نلقى كودي؟', 'personal-code'],
+    ['كيف نحسب تكلفة الشحن؟', 'calculator'],
+    ['كيف نتابع طلبي وشحنتي؟', 'orders']
+  ]) {
+    const result = matchKnowledge(question, DEFAULT_KNOWLEDGE_BASE);
+    assert.equal(result.match?.id, expected, `unexpected match for: ${question}`);
+  }
+});

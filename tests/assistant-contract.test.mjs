@@ -42,3 +42,18 @@ test('assistant keeps the existing shopping, cart, orders, and account surfaces'
     assert.ok(html.includes(marker), `existing feature missing: ${marker}`);
   }
 });
+
+test('prohibited image zoom layer stays above both assistant surfaces with a light backdrop', () => {
+  assert.match(html, /\.zoom-overlay\{[^}]*background:rgba\(255,248,249,\.97\)[^}]*z-index:4000/);
+  assert.match(html, /window\.openZoom\?\.\('\.\/assets\/prohibited-items-bot\.png'\)/);
+  assert.ok(html.includes('button.innerHTML=\'<i class="fas fa-expand"></i> تكبير صورة المواد المحظورة\''));
+});
+
+test('assistant exposes broader company and service quick questions', () => {
+  for (const marker of ['من نحن في شركة سند؟', 'شنو خدمات سند؟', 'شنو مدة الشحن الجوي والبحري؟', 'كيف ندفع ونرسل وصل الحوالة؟', 'كيف نتابع طلبي وشحنتي؟']) {
+    assert.ok(html.includes(marker), `missing expanded assistant question: ${marker}`);
+  }
+  for (const marker of ['من نحن؟', 'خدمات سند تشمل:', 'المدة الظاهرة في التطبيق:', 'استخدم بيانات الدفع المعروضة', 'افتح «طلباتي»']) {
+    assert.ok(html.includes(marker), `missing expanded assistant answer: ${marker}`);
+  }
+});
