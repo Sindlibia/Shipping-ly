@@ -139,6 +139,30 @@ function requireAdmin(request) {
   });
 }
 
+// Some accounts created before profile completion was introduced have an Auth
+// record but no complete users/{uid} profile. This is an admin-only read used
+// to enrich the dashboard; it never changes or deletes customer data.
+exports.adminListCustomerAccounts = onCall({ region: 'europe-west1' }, async (request) => {
+  await requireAdmin(request);
+  const accounts = [];
+  let pageToken;
+  do {
+    const page = await getAuth().listUsers(1000, pageToken);
+    for (const user of page.users) {
+      accounts.push({
+        uid: user.uid,
+        email: user.email || '',
+        fullName: user.displayName || '',
+        whatsapp: user.phoneNumber || '',
+        createdAt: user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : null,
+        disabled: user.disabled === true
+      });
+    }
+    pageToken = page.pageToken;
+  } while (pageToken);
+  return { accounts };
+});
+
 function cleanManualCode(value) {
   const code = String(value || '').trim().toUpperCase();
   if (!isValidShippingCode(code)) throw new HttpsError('invalid-argument', 'الكود يجب أن يكون بصيغة MMT_MW0000.');

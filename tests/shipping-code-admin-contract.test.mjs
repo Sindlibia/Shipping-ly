@@ -140,7 +140,7 @@ test('privacy agreement requires the current policy to be read and accepted befo
 });
 
 test('admin tracking list uses resilient sources and displays customer name, phone, and code', () => {
-  assert.match(html, /Promise\.allSettled\(\[get\(ref\(db,'trackingPackages'\)\),get\(ref\(db,'users'\)\),get\(ref\(db,'shippingCodes'\)\)\]/);
+  assert.match(html, /Promise\.allSettled\(\[get\(ref\(db,'trackingPackages'\)\),get\(ref\(db,'users'\)\),get\(ref\(db,'shippingCodes'\)\),adminListCustomerAccountsCallable\(\)\]\)/);
   assert.match(html, /customerPhone:customer\.phone/);
   assert.match(html, /<small>هاتف العميل<\/small>/);
   assert.match(html, /item\.shippingCode\|\|item\.personalShippingCode\|\|customer\.shippingCode/);
