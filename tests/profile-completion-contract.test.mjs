@@ -20,3 +20,9 @@ test('new email-account registration still requires name and WhatsApp', () => {
   assert.match(html, /if\(!normalizePhoneNumber\(whatsapp\)\)return showLoginError\('أدخل رقم واتساب ليبي صحيحاً\.'\)/);
   assert.match(html, /await completeCustomerProfile\(fullName,whatsapp\)/);
 });
+
+
+test('local account archive does not force a Firebase sign-out during login', () => {
+  assert.match(html, /local account archive flag found/);
+  assert.doesNotMatch(html, /if\(state\.userData\.accountStatus==='disabled'\)\{[\s\S]*?await signOut\(auth\)/);
+});
