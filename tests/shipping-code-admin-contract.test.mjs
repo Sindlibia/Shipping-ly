@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { buildAdminShippingCodeRows } from '../shipping-code-admin-core.mjs';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const privacy = await readFile(new URL('../privacy.html', import.meta.url), 'utf8');
 const backend = await readFile(new URL('../functions/index.js', import.meta.url), 'utf8');
 const rules = JSON.parse(await readFile(new URL('../database.rules.json', import.meta.url), 'utf8'));
 
@@ -86,4 +88,43 @@ test('calculator settings expose activation controls and save real form fields',
   assert.doesNotMatch(html, /admin-calc-default-commission/);
   assert.match(html, /shipping:\{enabled:shippingEnabled/);
   assert.match(html, /transfer:\{enabled:transferEnabled/);
+});
+
+test('admin merges linked shipping-code index records with user profiles', () => {
+  const rows = buildAdminShippingCodeRows(
+    { uid1: { displayName: 'مريم علي', phone: '0912345678' }, uid2: { fullName: 'سالم محمد', shippingCode: 'MMT_MW0002' } },
+    {
+      MMT_MW0001: { uid: 'uid1', fullName: 'مريم علي', active: true, createdAt: 100 },
+      MMT_MW0002: { uid: 'uid2', active: true, createdAt: 200 }
+    }
+  );
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows.map(({ fullName, code }) => [fullName, code]), [
+    ['مريم علي', 'MMT_MW0001'],
+    ['سالم محمد', 'MMT_MW0002']
+  ]);
+  assert.equal(rows[0].whatsapp, '0912345678');
+  assert.ok(html.includes('buildAdminShippingCodeRows(users,codes)'));
+});
+
+test('admin can still show an indexed customer when the profile read omits that user', () => {
+  const rows = buildAdminShippingCodeRows({}, {
+    MMT_MW0042: { uid: 'missing-user', displayName: 'ليلى سالم', whatsapp: '0922222222', active: true }
+  });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].fullName, 'ليلى سالم');
+  assert.equal(rows[0].code, 'MMT_MW0042');
+  assert.equal(rows[0].uid, 'missing-user');
+});
+
+test('previous users must view the current privacy policy before consenting', () => {
+  assert.match(html, /privacy-terms-v2-2026-12-14/);
+  assert.match(html, /id="legal-policy-frame"[^>]+src="\.\/privacy\.html"/);
+  assert.match(html, /id="legal-accept-checkbox" disabled/);
+  assert.match(html, /__sanadPrivacyReadComplete&&checkbox\?\.checked/);
+  assert.match(html, /!window\.__sanadPrivacyReadComplete\|\|!checkbox\?\.checked/);
+  assert.match(html, /window\.__sanadAuthResolved&&window\.__sanadAuthUser\)\{window\.location\.reload\(\)/);
+  assert.match(html, /if\(!hasLegalConsent\(\)\).*?return/s);
+  assert.match(html, /service-worker\.js\?v=14/);
+  assert.match(privacy, /https:\/\/sindlibia\.github\.io\/Shipping-ly\//);
 });
