@@ -109,6 +109,13 @@ function firstLineValue(text, patterns) {
   return '';
 }
 
+function isUsableProductTitle(value) {
+  const title = String(value ?? '').trim();
+  if (!title || /^\[?\s*\]?\s*\(/.test(title) || /\]\s*\(/.test(title)) return false;
+  if (/(?:淘宝网|登录|注册|首页|请插入插件|robot check|captcha|verify you are human)/i.test(title)) return false;
+  return title.length >= 2;
+}
+
 function extractSpecifications(text) {
   const lines = String(text ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const keys = /^(?:品牌|型号|货号|材质|材料|面料|成分|风格|功能|特点|产品参数|商品参数|规格参数|规格|重量|尺寸|适用|工艺|品牌名称|model|material|features?|specifications?)\s*[:：]/i;
@@ -117,13 +124,13 @@ function extractSpecifications(text) {
 
 export function extractBulkProductData(markdown, item = {}) {
   const text = decodeEntities(markdown);
-  const title = firstLineValue(text, [
+  const title = [
     /^\s*#\s+(.+)$/m,
     /^\s*Title:\s*(.+)$/im,
     /^\s*(?:商品名称|产品名称|标题)\s*[:：]\s*(.+)$/im,
     /<title[^>]*>([^<]+)<\/title>/i,
     /"(?:title|name|subject|subjectTrans)"\s*:\s*"([^"\n]{2,200})"/i
-  ]);
+  ].map(pattern => firstLineValue(text, [pattern])).find(isUsableProductTitle) || '';
   const images = extractImageCandidates(text);
   const prices = parseBulkPrice(text);
   const paragraphs = text.split(/\n\s*\n/).map(value => value.replace(/[#*_>`]/g, '').trim()).filter(value => value.length > 35 && !/^https?:\/\//i.test(value) && !/^title[:：]/i.test(value));
