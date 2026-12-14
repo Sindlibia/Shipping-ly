@@ -179,3 +179,20 @@ test('admin can delete only a selected no-code customer account and retains hist
   assert.equal(rules.rules.adminDeletedCustomerAccounts['.write'], false);
   assert.match(rules.rules.adminDeletedCustomerAccounts['.read'], /root\.child\('admins'\)/);
 });
+
+
+test('active customer list hides archived codes by default and supports explicit history view', () => {
+  assert.match(html, /admin-shipping-code-show-archived/);
+  assert.match(html, /showArchived/);
+  assert.match(html, /visibleRows=adminShippingCodeRows\.filter/);
+});
+
+test('customer identity and tracking count are keyed to the account, not regenerated at login', () => {
+  assert.match(html, /buildAdminShippingCodeRows\(users,codes\)/);
+  assert.match(html, /shipping-code-admin-core\.mjs/);
+  assert.match(html, /trackingCounts\[row\.uid\]\|\|0/);
+  assert.match(html, /row\.trackingCount \?\? packages\.length/);
+  assert.match(backend, /Idempotent: never generate a new code/);
+  assert.match(backend, /retiredAt/);
+  assert.match(backend, /profile-recovery/);
+});

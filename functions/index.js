@@ -37,6 +37,21 @@ exports.completeCustomerProfile = onCall({ region: 'europe-west1' }, async (requ
     return { shippingCode: existing.shippingCode, fullName: existing.fullName || existing.displayName || profile.fullName, whatsapp: existing.whatsapp || profile.whatsapp, alreadyAssigned: true };
   }
 
+  // Recover a previously assigned, non-retired code if a partial profile write
+  // removed only the current pointer. Explicitly unlinked/deleted codes carry
+  // retiredAt and must never be silently assigned again on login.
+  const historyEntries = Object.entries(existing.shippingCodeHistory || {})
+    .filter(([code, entry]) => isValidShippingCode(code) && entry && !entry.retiredAt)
+    .sort((a, b) => (b[1].assignedAt || 0) - (a[1].assignedAt || 0));
+  if (historyEntries.length) {
+    const recoveredCode = historyEntries[0][0];
+    const recoveredAt = historyEntries[0][1].assignedAt || Date.now();
+    const recoveredUser = { ...existing, fullName: existing.fullName || profile.fullName, displayName: existing.displayName || existing.fullName || profile.fullName, whatsapp: existing.whatsapp || profile.whatsapp, shippingCode: recoveredCode, shippingCodeAssignedAt: recoveredAt };
+    await userRef.set(recoveredUser);
+    await db.ref(`shippingCodes/${recoveredCode}`).update({ uid, code: recoveredCode, active: true, status: 'active', createdAt: recoveredAt, fullName: recoveredUser.fullName || '', whatsapp: recoveredUser.whatsapp || '', updatedAt: Date.now(), updatedBy: 'profile-recovery' });
+    return { shippingCode: recoveredCode, fullName: recoveredUser.fullName, whatsapp: recoveredUser.whatsapp, alreadyAssigned: true, recovered: true };
+  }
+
   // Read current users once to protect initialization from inventing historical assignments.
   const usersSnapshot = await db.ref('users').once('value');
   const highestExisting = getHighestExistingCodeNumber(usersSnapshot.val() || {});
@@ -75,6 +90,11 @@ exports.completeCustomerProfile = onCall({ region: 'europe-west1' }, async (requ
     const finalSnapshot = await userRef.once('value');
     const finalUser = finalSnapshot.val() || {};
     if (!finalUser.shippingCode) throw new Error('Profile write was not committed');
+    await db.ref(`shippingCodes/${finalUser.shippingCode}`).set({
+      code: finalUser.shippingCode, uid, active: true, status: 'active',
+      createdAt: finalUser.shippingCodeAssignedAt || now, updatedAt: Date.now(),
+      updatedBy: 'automatic-registration', fullName: finalUser.fullName || '', whatsapp: finalUser.whatsapp || ''
+    });
     return { shippingCode: finalUser.shippingCode, fullName: finalUser.fullName, whatsapp: finalUser.whatsapp, alreadyAssigned: finalUser.shippingCode !== shippingCode };
   } catch (error) {
     // The number remains reserved rather than being reused, preventing duplicates after a partial failure.
