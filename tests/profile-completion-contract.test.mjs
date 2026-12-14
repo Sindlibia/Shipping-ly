@@ -13,12 +13,15 @@ test('profile completion modal and all post-login entry points are removed', () 
   assert.match(html, /const code=state\.userData\?\.shippingCode;if\(!code\)\{showToast\(/);
 });
 
-test('new email-account registration still requires name and WhatsApp', () => {
+test('email/password registration does not require name or phone', () => {
   assert.match(html, /id="signup-full-name"/);
   assert.match(html, /id="signup-whatsapp"/);
-  assert.match(html, /if\(emailMode==='signup'\)\{\s*if\(fullName\.split\(\/\\s\+\/u\)\.filter\(Boolean\)\.length<3\)/);
-  assert.match(html, /if\(!normalizePhoneNumber\(whatsapp\)\)return showLoginError\('أدخل رقم واتساب ليبي صحيحاً\.'\)/);
+  assert.match(html, /Boolean\(fullName\)!==Boolean\(whatsapp\)/);
+  assert.match(html, /if\(fullName&&fullName\.split\(\/\\s\+\/u\)\.filter\(Boolean\)\.length<3\)/);
+  assert.match(html, /if\(whatsapp&&!normalizePhoneNumber\(whatsapp\)\)/);
   assert.match(html, /await completeCustomerProfile\(fullName,whatsapp\)/);
+  assert.match(html, /\}else showToast\('تم إنشاء الحساب بالبريد وكلمة المرور/);
+  assert.match(html, /signInWithPhoneNumber\(auth,phone,phoneRecaptchaVerifier\)/);
 });
 
 

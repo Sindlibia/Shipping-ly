@@ -96,6 +96,7 @@
     <article class="card">
       <div class="intro">
         <p><strong>باستخدام تطبيق سند أو إنشاء حساب، فأنت توافق على شروط الاستخدام وتقرّ باطلاعك على سياسة الخصوصية أدناه.</strong> يمكنك قراءة كل قسم قبل الموافقة. إذا لم توافق، لا تتابع استخدام التطبيق.</p>
+        <p style="margin-top:9px;font-size:.86rem;font-weight:800">لإكمال الموافقة من شاشة الدخول، اقرأ الصفحة حتى نهايتها ثم استخدم زر العودة إلى التطبيق.</p>
       </div>
       <nav class="toc" aria-label="أقسام الصفحة">
         <a href="#privacy">سياسة الخصوصية</a>
@@ -219,9 +220,10 @@
         <div class="contact">
           <a class="button" href="https://wa.me/218914114181" target="_blank" rel="noopener">قسم المشتريات: 0914114181</a>
           <a class="button secondary" href="tel:+218928573343">هاتف الإدارة: 0928573343</a>
-          <a class="button secondary" href="https://sindlibia.github.io/Shipping-ly/">العودة إلى تطبيق سند</a>
+          <a class="button secondary" href="https://sindlibia.github.io/Shipping-ly/" target="_top" rel="noopener">العودة إلى تطبيق سند</a>
         </div>
       </section>
+      <p class="notice" id="policy-read-status" role="status" aria-live="polite">مرّر إلى نهاية الصفحة لتسجيل الاطلاع الكامل على السياسة.</p>
     </article>
     <footer>شركة سند للشحن الجوي والبحري · ليبيا</footer>
   </main>
@@ -238,6 +240,31 @@
     </div>
     <p class="lightbox-hint">استخدم + و− للتكبير، واسحب الصورة بعد تكبيرها — اضغط خارج الصورة للإغلاق</p>
   </div>
+  <script>
+    (() => {
+      const legalVersion = 'privacy-terms-v2-2026-12-14';
+      const status = document.getElementById('policy-read-status');
+      let recorded = false;
+      function recordPolicyReadAtEnd() {
+        if (recorded) return;
+        const root = document.documentElement;
+        const body = document.body;
+        const scrollTop = Math.max(window.scrollY || 0, root.scrollTop || 0, body?.scrollTop || 0);
+        const pageHeight = Math.max(root.scrollHeight || 0, body?.scrollHeight || 0);
+        if (scrollTop + window.innerHeight < pageHeight - 48) return;
+        try {
+          localStorage.setItem('sanad_privacy_policy_read_version', legalVersion);
+          recorded = true;
+          if (status) status.textContent = 'تم تسجيل الاطلاع على السياسة. استخدم زر «العودة إلى تطبيق سند».';
+        } catch (_) {
+          if (status) status.textContent = 'تعذر حفظ حالة القراءة على هذا الجهاز؛ تحقق من إعدادات المتصفح ثم أعد المحاولة.';
+        }
+      }
+      window.addEventListener('scroll', recordPolicyReadAtEnd, { passive: true });
+      window.addEventListener('resize', recordPolicyReadAtEnd, { passive: true });
+      window.addEventListener('load', () => setTimeout(recordPolicyReadAtEnd, 100), { once: true });
+    })();
+  </script>
   <script>
     (() => {
       const overlay = document.getElementById('prohibited-lightbox');

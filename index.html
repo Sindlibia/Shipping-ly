@@ -676,7 +676,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="login-card">
 <div class="login-logo"><img src="./assets/sanad-brand.webp" alt="سند للشحن والتسوق" width="190" height="181" fetchpriority="high"></div>
 <div class="login-subtitle">تسوق من الصين والشحن الجوي والبحري إلى ليبيا</div>
-<div class="login-legal-consent" id="login-legal-consent"><label><input type="checkbox" id="login-legal-accept" onchange="handleLegalConsentChange()"><span>أوافق على سياسة الخصوصية وشروط الاستخدام لتطبيق سند.</span></label><a href="./privacy.html" target="_blank" rel="noopener">قراءة سياسة الخصوصية وشروط الاستخدام</a></div>
+<div class="login-legal-consent" id="login-legal-consent"><label><input type="checkbox" id="login-legal-accept" onchange="handleLegalConsentChange()"><span>أوافق على سياسة الخصوصية وشروط الاستخدام بعد الاطلاع عليها كاملة.</span></label><a href="./privacy.html">قراءة السياسة كاملة ثم العودة للتطبيق</a></div>
 <div class="login-error" id="login-error"></div>
 
 <div class="login-step active" id="login-step-main">
@@ -1010,7 +1010,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </div>
 <div class="social-links"><a href="#" onclick="openConfiguredWhatsApp();return false" class="channel-link"><i class="fab fa-whatsapp"></i> تواصل عبر واتساب</a><a href="https://www.facebook.com/profile.php?id=61591250896634" target="_blank" rel="noopener" class="facebook-link"><i class="fab fa-facebook-f"></i> صفحة فيسبوك سند</a><a href="https://whatsapp.com/channel/0029VbDJYT7BvvsXabxq1h1J" target="_blank" rel="noopener" class="channel-link"><i class="fas fa-bullhorn"></i> قناة واتساب</a></div>
 <div class="legal-account-links"><a href="./privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a><a href="./privacy.html#terms" target="_blank" rel="noopener">شروط الاستخدام</a><a href="./privacy.html#account-deletion" target="_blank" rel="noopener">طلب حذف الحساب</a></div>
-<button class="btn-outline" style="margin-top:10px" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</button>
+<button class="btn-outline" style="margin-top:10px" onclick="doLogout(this)"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</button>
 </div>
 </div>
 </section>
@@ -1357,7 +1357,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
       refreshedForWorker = true;
       window.location.reload();
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=16', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=17', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1376,15 +1376,26 @@ window.__sanadAuthUser = null;
 (function(){
   const legalVersion='privacy-terms-v2-2026-12-14';
   const hasConsent=()=>{try{return localStorage.getItem('sanad_legal_consent_version')===legalVersion}catch(_){return false}};
-  window.sanadHasLegalConsent=hasConsent;
+  const hasReadPolicy=()=>{try{return localStorage.getItem('sanad_privacy_policy_read_version')===legalVersion}catch(_){return false}};
+  window.sanadHasLegalConsent=()=>hasConsent()&&hasReadPolicy();
   window.refreshLoginConsentControls=function(){
     const checkbox=document.getElementById('login-legal-accept');
-    const allowed=!!checkbox?.checked&&hasConsent();
-    document.querySelectorAll('#login-screen .auth-btn').forEach(button=>{button.disabled=!allowed});
+    const allowed=!!checkbox?.checked&&window.sanadHasLegalConsent();
+    document.querySelectorAll('#login-screen .auth-btn').forEach(button=>{
+      button.dataset.consentReady=allowed?'true':'false';
+      if(button.dataset.authBusy!=='true')button.disabled=false;
+    });
   };
   window.handleLegalConsentChange=function(){
     const checkbox=document.getElementById('login-legal-accept');
     if(!checkbox)return;
+    if(checkbox.checked&&!hasReadPolicy()){
+      checkbox.checked=false;
+      const message=document.getElementById('login-error');
+      if(message){message.textContent='افتح سياسة الخصوصية واقرأها حتى النهاية، ثم عد وفعّل الموافقة.';message.classList.add('show')}
+      window.refreshLoginConsentControls();
+      return;
+    }
     try{
       if(checkbox.checked){localStorage.setItem('sanad_legal_consent_version',legalVersion);localStorage.setItem('sanad_legal_consent_time',new Date().toISOString())}
       else{localStorage.removeItem('sanad_legal_consent_version');localStorage.removeItem('sanad_legal_consent_time')}
@@ -1396,14 +1407,35 @@ window.__sanadAuthUser = null;
   };
   window.requireLegalConsent=function(){
     const checkbox=document.getElementById('login-legal-accept');
+    if(!hasReadPolicy()){
+      const message=document.getElementById('login-error');
+      if(message){message.textContent='للدخول، اقرأ سياسة الخصوصية كاملة من الرابط أعلاه ثم ارجع إلى التطبيق.';message.classList.add('show')}
+      return false;
+    }
     if(checkbox?.checked&&hasConsent())return true;
     const message=document.getElementById('login-error');
     if(message){message.textContent='للمتابعة، وافق أولاً على سياسة الخصوصية وشروط الاستخدام.';message.classList.add('show')}
     checkbox?.focus();
     return false;
   };
+  window.showEarlyLoginError=function(message){
+    const error=document.getElementById('login-error');
+    if(error){error.textContent=message;error.classList.add('show')}
+  };
+  window.showLoginStep=window.showLoginStep||function(step){
+    if(step!=='main'&&!window.requireLegalConsent())return;
+    const target=document.getElementById(`login-step-${step}`);
+    if(!target){window.showEarlyLoginError('تعذر فتح شاشة الدخول. أعد تحميل التطبيق وحاول مرة أخرى.');return}
+    document.querySelectorAll('.login-step').forEach(panel=>panel.classList.remove('active'));
+    target.classList.add('active');
+    document.getElementById('login-error')?.classList.remove('show');
+  };
+  const authModuleUnavailable=()=>window.showEarlyLoginError('تعذر تهيئة تسجيل الدخول. تحقق من اتصال الإنترنت ثم أعد تحميل التطبيق.');
+  window.submitEmailAuth=window.submitEmailAuth||authModuleUnavailable;
+  window.loginWithPhone=window.loginWithPhone||authModuleUnavailable;
+  window.confirmPhoneCode=window.confirmPhoneCode||authModuleUnavailable;
   const checkbox=document.getElementById('login-legal-accept');
-  if(checkbox)checkbox.checked=hasConsent();
+  if(checkbox)checkbox.checked=hasConsent()&&hasReadPolicy();
   window.refreshLoginConsentControls();
   document.addEventListener('DOMContentLoaded',window.refreshLoginConsentControls,{once:true});
 })();
@@ -1744,20 +1776,27 @@ const fullName=$('signup-full-name').value.trim(),whatsapp=$('signup-whatsapp').
 if(!email||!password)return showLoginError('املأ الحقول');
 if(password.length<6)return showLoginError('كلمة المرور 6+ أحرف');
 if(emailMode==='signup'){
-if(fullName.split(/\s+/u).filter(Boolean).length<3)return showLoginError('اكتب الاسم الثلاثي على الأقل.');
-if(!normalizePhoneNumber(whatsapp))return showLoginError('أدخل رقم واتساب ليبي صحيحاً.');
+if(Boolean(fullName)!==Boolean(whatsapp))return showLoginError('الاسم ورقم الهاتف اختياريان؛ أدخل الاثنين أو اتركهما فارغين.');
+if(fullName&&fullName.split(/\s+/u).filter(Boolean).length<3)return showLoginError('إذا أضفت الاسم، اكتب الاسم الثلاثي.');
+if(whatsapp&&!normalizePhoneNumber(whatsapp))return showLoginError('إذا أضفت الهاتف، اكتب رقم واتساب ليبي صحيحاً.');
 if(password!==confirm)return showLoginError('كلمتا المرور غير متطابقتين');
 }
+const submitButton=$('email-submit-btn');
+const originalButtonHtml=submitButton?.innerHTML;
 try{
+if(submitButton){submitButton.disabled=true;submitButton.dataset.authBusy='true';submitButton.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري التحقق…'}
 if(emailMode==='signup'){
-let result;
-if(auth.currentUser?.isAnonymous){result=await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(email,password))}else{result=await createUserWithEmailAndPassword(auth,email,password)}
-await completeCustomerProfile(fullName,whatsapp);
-showToast('تم إنشاء الحساب وإصدار كود الشحن ✓','success');
+if(auth.currentUser?.isAnonymous){await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(email,password))}else{await createUserWithEmailAndPassword(auth,email,password)}
+if(fullName&&whatsapp){
+try{await completeCustomerProfile(fullName,whatsapp);showToast('تم إنشاء الحساب وإصدار كود الشحن ✓','success')}
+catch(profileError){console.warn('[SANAD] optional profile completion:',profileError);showToast('تم إنشاء الحساب، لكن تعذر حفظ بيانات الملف الشخصي أو كود الشحن.','info')}
+}else showToast('تم إنشاء الحساب بالبريد وكلمة المرور ✓','success');
 }else await signInWithEmailAndPassword(auth,email,password);
 }catch(err){
 const msgs={'auth/invalid-email':'بريد غير صحيح','auth/user-not-found':'لا يوجد حساب','auth/wrong-password':'كلمة المرور خاطئة','auth/invalid-credential':'بيانات الدخول غير صحيحة','auth/email-already-in-use':'البريد مستخدم','auth/weak-password':'كلمة المرور ضعيفة','auth/too-many-requests':'محاولات كثيرة'};
 showLoginError(msgs[err.code]||err.message);
+}finally{
+if(submitButton){submitButton.disabled=false;delete submitButton.dataset.authBusy;if(originalButtonHtml)submitButton.innerHTML=originalButtonHtml}
 }
 };
 
@@ -1788,7 +1827,7 @@ const phone=normalizePhoneNumber($('phone-input').value);
 if(!phone)return showLoginError('تأكد من الرقم؛ اكتب رقم ليبيا مثل 0912345678 أو رقم دولي مع +');
 const button=$('phone-send-btn');
 try{
-button.disabled=true;
+button.disabled=true;button.dataset.authBusy='true';
 auth.languageCode='ar';
 if(!phoneRecaptchaVerifier) phoneRecaptchaVerifier=new RecaptchaVerifier(auth,'phone-recaptcha-container',{});
 phoneConfirmation=await signInWithPhoneNumber(auth,phone,phoneRecaptchaVerifier);
@@ -1800,7 +1839,7 @@ const msgs={'auth/invalid-phone-number':'رقم الهاتف غير صالح.','
 showLoginError(msgs[err.code]||'تعذر إرسال رمز التحقق: '+err.message);
 try{phoneRecaptchaVerifier?.clear()}catch(_){}
 phoneRecaptchaVerifier=null;
-}finally{button.disabled=false}
+}finally{button.disabled=false;delete button.dataset.authBusy}
 };
 
 window.confirmPhoneCode = async function(){
@@ -1828,10 +1867,30 @@ showLoginError(msgs[err.code]||'تعذر تأكيد الرمز: '+err.message);
 }
 };
 
-window.doLogout = async function(){
-if(!confirm('تسجيل الخروج؟'))return;
-try{stopUserPresence();stopAdminPresenceCount();await signOut(auth);cart=[];updateBadge();state.listeners.forEach(fn=>fn&&fn());state.listeners=[]}
-catch(err){console.error(err)}
+let logoutInProgress=false;
+window.doLogout = async function(button){
+if(logoutInProgress)return;
+logoutInProgress=true;
+const originalButtonHtml=button?.innerHTML;
+try{
+if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري تسجيل الخروج…'}
+if(!auth.currentUser){
+state.user=null;state.userData=null;state.isAdmin=false;cart=[];updateBadge();renderCart();
+document.querySelectorAll('.login-step').forEach(step=>step.classList.remove('active'));
+$('login-step-main')?.classList.add('active');$('login-screen')?.classList.remove('hidden');$('app-container')?.classList.add('hidden');hideSplash();
+showToast('تم تسجيل الخروج.','success');
+return;
+}
+await signOut(auth);
+cart=[];updateBadge();renderCart();
+showToast('تم تسجيل الخروج بنجاح.','success');
+}catch(err){
+console.error('[SANAD] logout failed:',err);
+showToast('تعذر تسجيل الخروج. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.','error');
+}finally{
+logoutInProgress=false;
+if(button){button.disabled=false;if(originalButtonHtml)button.innerHTML=originalButtonHtml}
+}
 };
 
 document.getElementById('phone-input')?.addEventListener('input', e => {e.target.value=e.target.value.replace(/[^\d+]/g,'').replace(/(?!^)\+/g,'')});
@@ -1839,8 +1898,10 @@ document.getElementById('sms-code-input')?.addEventListener('input', e => {e.tar
 
 const shipmentStatusSelect=$('shipment-record-status');if(shipmentStatusSelect)shipmentStatusSelect.innerHTML=SHIPMENT_STAGES.map(x=>`<option value="${x}">${x}</option>`).join('');
 onAuthStateChanged(auth, async (user) =>{window.__sanadAuthUser = user || null;window.__sanadAuthResolved = true;
-if(appNotificationUnsubscribe){appNotificationUnsubscribe();appNotificationUnsubscribe=null}
-state.listeners.forEach(unsubscribe=>unsubscribe&&unsubscribe());state.listeners=[];stopUserPresence();stopAdminPresenceCount();
+if(appNotificationUnsubscribe){const unsubscribe=appNotificationUnsubscribe;appNotificationUnsubscribe=null;try{unsubscribe()}catch(error){console.warn('[SANAD] notification cleanup:',error)}}
+for(const unsubscribe of state.listeners.splice(0)){try{unsubscribe&&unsubscribe()}catch(error){console.warn('[SANAD] auth listener cleanup:',error)}}
+try{stopUserPresence()}catch(error){console.warn('[SANAD] user presence cleanup:',error)}
+try{stopAdminPresenceCount()}catch(error){console.warn('[SANAD] admin presence cleanup:',error)}
 if(!hasLegalConsent()){state.user=null;state.userData=null;state.isAdmin=false;$('login-screen')?.classList.remove('hidden');$('app-container')?.classList.add('hidden');hideSplash();return}
 if(!user){
 state.user = null;state.userData = null;state.isAdmin = false;

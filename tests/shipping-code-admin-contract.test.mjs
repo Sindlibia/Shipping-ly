@@ -126,14 +126,16 @@ test('admin can still show an indexed customer when the profile read omits that 
   assert.equal(rows[0].uid, 'missing-user');
 });
 
-test('privacy agreement is an inline login requirement with a direct policy link, not a startup introduction', () => {
+test('privacy agreement requires the current policy to be read and accepted before login', () => {
   assert.match(html, /id="login-legal-accept"[^>]+onchange="handleLegalConsentChange\(\)"/);
-  assert.match(html, /href="\.\/privacy\.html" target="_blank"/);
+  assert.match(html, /href="\.\/privacy\.html">قراءة السياسة كاملة ثم العودة للتطبيق/);
   assert.doesNotMatch(html, /id="legal-consent-screen"|id="legal-policy-frame"/);
   assert.match(html, /window\.requireLegalConsent=function/);
   assert.match(html, /if\(!window\.requireLegalConsent\(\)\)return/);
   assert.match(html, /if\(!hasLegalConsent\(\)\).*?login-screen.*?classList\.remove/s);
-  assert.match(html, /service-worker\.js\?v=16/);
+  assert.match(html, /sanad_privacy_policy_read_version/);
+  assert.match(privacy, /recordPolicyReadAtEnd/);
+  assert.match(html, /service-worker\.js\?v=17/);
   assert.match(privacy, /https:\/\/sindlibia\.github\.io\/Shipping-ly\//);
 });
 
