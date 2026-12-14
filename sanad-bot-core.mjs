@@ -2,14 +2,67 @@ const ARABIC_DIACRITICS=/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g;
 const PUNCTUATION=/[؟?!،,:;؛.\-_/\\()[\]{}"'`~@#$%^&*+=|<>…]/g;
 const ARABIC_VARIANTS=/[إأآٱ]/g;
 const TATWEEL=/ـ/g;
-const STOP_WORDS=new Set('شنو شنوّة شن كيف ماذا ما هل في من عن على إلى الي هذا هذه هذي هو هي أنا نبي نبي نعرف ممكن لو سمحت عندكم عندكن كم وين متى علاش ليش و أو يا مع هل يوجد يوجد اريد أريد نقدر تقدر نقدروا شركة سند'.split(/\s+/));
+export const NEGATION_WORDS=new Set(['مش','موش','ما','لا','لن','مافيش','مفيش','مافيش','ماه‍وش','ماهوش','مشش']);
+export const LIBYAN_DIALECT_DICTIONARY=Object.freeze({
+  'نبي':'اريد','نبو':'نريد','تبي':'تريد','تبو':'تريدون','يبي':'يريد',
+  'توا':'الان','توه':'الان','هلبة':'كثير','هلبا':'كثير','واجد':'كثير',
+  'شوي':'قليل','شوية':'قليل','مش':'مش','موش':'موش','مافيش':'مافيش','مفيش':'مفيش',
+  'شن':'ماذا','شنو':'ماذا','شنه':'ماذا','منو':'من','وين':'اين','فين':'اين',
+  'قداش':'كم','قديش':'كم','بكم':'كم','علاش':'لماذا','ليش':'لماذا','امتى':'متى',
+  'باهي':'جيد','كويس':'جيد','يعطيك الصحة':'شكرا','مشكور':'شكرا','تسلم':'شكرا',
+  'شن ندير':'ماذا افعل','كيف ندير':'كيف افعل','وريني':'ارني','فهمني':'اشرح لي','وضحلي':'وضح لي',
+  'ابعتلي':'ارسل لي','عطيني':'اعطني','نقدروا':'نستطيع','خلاص':'انتهى'
+});
+const STOP_WORDS=new Set('شنو شنوّة شن كيف ماذا هل في من عن على إلى الي هذا هذه هذي هو هي أنا نبي نعرف ممكن لو سمحت عندكم عندكن كم وين متى علاش ليش و أو يا مع يوجد اريد نقدر نقدروا شركة سند'.split(/\s+/).filter(word=>!NEGATION_WORDS.has(word)));
+const DIALECT_PATTERNS=Object.entries(LIBYAN_DIALECT_DICTIONARY).sort((a,b)=>b[0].length-a[0].length);
+const INTENT_PATTERNS=[
+  ['GREETING',/^(هلا|اهلا|السلام عليكم|صباح الخير|مساء الخير|شن حالك|شخبارك|يعطيك الصحه|تمام|باهي|كويس)/],
+  ['THANK_YOU',/شكرا|مشكور|تسلم|يعطيك الصحه|بارك الله/],
+  ['GOODBYE',/مع السلامه|سلام|نشوفك|تصبح على خير/],
+  ['COMPANY_INFORMATION',/من نحن|ماذا هي سند|شن هي سند|شركة سند|عن سند|تعريف/],
+  ['COMPANY_SERVICES',/خدمات سند|ماذا تقدم سند|شن تقدم سند|ماذا توفروا|شن توفروا|ماذا نقدر افعل في التطبيق|شن نقدر ندير في التطبيق/],
+  ['PROHIBITED_ITEMS',/ممنوع|ممنوعات|محظور|حظر|خطره|مواد خطرة|الممنوع/],
+  ['ORDER_TRACKING',/تتبع|وين.*(طلبي|شحنتي|بضاعتي)|شحنتي|شحناتي|وصل.*(طلبي|ليبيا)|طلبي.*(وين|تاخر)/],
+  ['ORDER_STATUS',/حاله الطلب|حالة الطلب|تم الشحن|تحت الفحص|رقم طلبي|طلبي/],
+  ['SHIPPING_DURATION',/مده|مدة|كم يوم|متى.*(تشحن|تطلع|توصل)|تستغرق|اسبوع/],
+  ['SHIPPING_PRICE',/سعر|قداش|قديش|بكم|يكلف|الكيلو/],
+  ['AIR_SHIPPING',/جوي|طيران|طائره|بالطائره/],
+  ['SEA_SHIPPING',/بحري|بحر|سفينه|سفينة/],
+  ['WAREHOUSE',/مستودع|مخزن|الصين|عنوان/],
+  ['TAOBAO',/تاوباو|taobao/],
+  ['PLATFORM_1688',/1688|المنصة الصينية/],
+  ['PRODUCT_INSPECTION',/فحص.*(منتج|بضاعة)|تفتيش|صور.*المنتج|معاينة/],
+  ['PRODUCT_CONSOLIDATION',/تجميع|تجمعوا|دمج.*(شحن|طرود)|طرود.*مع بعض/],
+  ['PURCHASING',/نشتري|نشري|نطلب|بضاعه|سلعه|منتج|شراء|رابط|لينك/],
+  ['ALIPAY',/علي باي|alipay/],
+  ['CURRENCY_CONVERSION',/حول|تحويل|يوان|دولار|دينار/],
+  ['FINANCIAL_TRANSFER',/حواله|نحول|فلوس|ندفع|تحويل للمورد/],
+  ['PAYMENT',/دفع|ندفع|طريقة الدفع|وصل الدفع|إيصال/],
+  ['CONTACT_INFORMATION',/تواصل|واتساب|رقم|اتصل|مشتريات|اداره/],
+  ['COMPLAINT',/شكوى|زعلان|مشكله|سيئ|تأخر|ما وصلش/],
+  ['HUMAN_SUPPORT',/موظف|بشر|انسان|دعم|مسؤول/]
+];
 
 export function normalizeArabic(value=''){
-  return String(value??'').toLowerCase().normalize('NFKC').replace(ARABIC_DIACRITICS,'').replace(ARABIC_VARIANTS,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(TATWEEL,'').replace(PUNCTUATION,' ').replace(/\s+/g,' ').trim();
+  let text=String(value??'').toLowerCase().normalize('NFKC').replace(ARABIC_DIACRITICS,'').replace(ARABIC_VARIANTS,'ا').replace(/ى/g,'ي').replace(TATWEEL,'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(PUNCTUATION,' ');
+  for(const [variant,canonical] of DIALECT_PATTERNS) text=text.replace(new RegExp(`(^|\\s)${variant.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')}(?=\\s|$)`,'gu'),`$1${canonical}`);
+  text=text.replace(/(.)\1{2,}/gu,'$1$1').replace(/\s+/g,' ').trim();
+  return text;
 }
 
 export function tokenize(value=''){
   return normalizeArabic(value).split(' ').map(token=>token.trim()).filter(token=>token.length>1&&!STOP_WORDS.has(token));
+}
+
+export function classifyIntent(value=''){
+  const normalized=normalizeArabic(value);
+  for(const [intent,pattern] of INTENT_PATTERNS) if(pattern.test(normalized)) return intent;
+  return 'UNKNOWN';
+}
+
+export function hasNegation(value=''){
+  const normalized=String(value??'').toLowerCase().replace(/[؟?!،,.]/g,' ');
+  return normalized.split(/\s+/).some(token=>NEGATION_WORDS.has(token));
 }
 
 function textFields(entry){return [entry.question,entry.answer,...(entry.alternatives||[]),...(entry.keywords||[]),...(entry.synonyms||[])].filter(Boolean).join(' ')}
@@ -22,7 +75,8 @@ export function scoreEntry(question,entry={}){
   const direct=overlap(queryTokens,entryTokens);
   const keywordTokens=tokenize([...(entry.keywords||[]),...(entry.synonyms||[])].join(' '));
   const keywordScore=overlap(queryTokens,keywordTokens);
-  const score=Math.min(1,0.55*direct+0.3*keywordScore+phraseBonus(query,entry)+Math.min(0.1,(Number(entry.priority)||0)/1000));
+  const intentBonus=entry.intent&&entry.intent===classifyIntent(query)?0.12:0;
+  const score=Math.min(1,0.55*direct+0.3*keywordScore+phraseBonus(query,entry)+intentBonus+Math.min(0.1,(Number(entry.priority)||0)/1000));
   return Number(score.toFixed(4));
 }
 
@@ -30,10 +84,13 @@ export function matchKnowledge(question,entries=[],options={}){
   const threshold=Number(options.threshold)||0.38;
   const ranked=(entries||[]).filter(entry=>entry&&entry.active!==false).map(entry=>({...entry,confidence:scoreEntry(question,entry)})).sort((a,b)=>b.confidence-a.confidence);
   const best=ranked[0]||null, second=ranked[1]||null;
-  if(!best||best.confidence<threshold)return {match:null,confidence:best?.confidence||0,ambiguous:false,ranked:ranked.slice(0,3)};
+  const confidence=best?.confidence||0;
+  const confidenceLevel=confidence>=0.72?'high':confidence>=threshold?'medium':'low';
+  const intent=classifyIntent(question), negated=hasNegation(question);
+  if(!best||confidence<threshold)return {match:null,confidence,confidenceLevel,intent,negated,ambiguous:false,ranked:ranked.slice(0,3)};
   const exactPhrase=best&&phraseBonus(normalizeArabic(question),best)>=0.35;
   const ambiguous=!exactPhrase&&second&&second.confidence>=threshold&&best.confidence-second.confidence<0.08;
-  return {match:ambiguous?null:best,confidence:best.confidence,ambiguous:Boolean(ambiguous),ranked:ranked.slice(0,3)};
+  return {match:ambiguous?null:best,confidence,confidenceLevel,ambiguous:Boolean(ambiguous),intent,negated,ranked:ranked.slice(0,3)};
 }
 
 export function contextualQuestion(question,lastTopic=''){
@@ -41,6 +98,20 @@ export function contextualQuestion(question,lastTopic=''){
   if(lastTopic&&/^(وال|و|شن|كيف|كم|وين|وماذا|وهل)/.test(normalized))return `${lastTopic} ${normalized}`;
   return normalized;
 }
+
+export function createConversationContext(){return {lastTopic:'',lastIntent:'UNKNOWN',lastQuestion:'',turns:[]};}
+export function updateConversationContext(context={},question='',result={}){
+  const next={...createConversationContext(),...context};
+  next.lastQuestion=String(question||''); next.lastIntent=result.intent||classifyIntent(question); next.lastTopic=result.match?.category||result.match?.question||next.lastTopic;
+  next.turns=[...(Array.isArray(next.turns)?next.turns:[]),{question:String(question||''),intent:next.lastIntent}].slice(-8); return next;
+}
+
+export const SMART_RESPONSE_TEMPLATES=Object.freeze({
+  GREETING:'وعليكم السلام ورحمة الله وبركاته، أهلاً بيك في سند. كيف نقدر نساعدك؟',
+  THANK_YOU:'الله يسلمك، في خدمتك دائماً.',
+  GOODBYE:'في أمان الله، وأهلاً بك في أي وقت.',
+  UNKNOWN:'عذراً، ما قدرتش نحدد إجابة دقيقة. وضحلي سؤالك أو تواصل مع فريق سند.'
+});
 
 export const DEFAULT_KNOWLEDGE_BASE=[
   {id:'shipping-air',category:'الشحن الجوي',question:'كم سعر الشحن الجوي؟',alternatives:['سعر الطيران','بكم الجوي','نبي نعرف سعر الشحن الجوي'],keywords:['جوي','طيران','سعر','شحن'],synonyms:['جويه','جوية'],answer:'أسعار الشحن الجوي الحالية تظهر في حاسبة «احسبها» حسب نوع البضاعة والوزن. افتح الحاسبة للحصول على السعر المحدث.',priority:90,active:true},
