@@ -521,6 +521,13 @@ body.dark-mode .company-location-card .location-subtitle{color:var(--text-muted)
 .payment-details strong{color:var(--accent)}
 .payment-details code{direction:ltr;unicode-bidi:plaintext;font-family:inherit;font-weight:900;color:#4A101A!important;background:#FFECEF!important;border:1px solid #F2C6CA;border-radius:6px;padding:2px 6px;white-space:nowrap}
 .payment-details span{color:#575757!important}
+.checkout-policy-card{margin:14px 0;padding:14px;background:linear-gradient(180deg,#FFF8F8,#fff);border:1px solid #F2C6CA;border-right:4px solid var(--accent);border-radius:14px;text-align:right;color:var(--text-main);font-size:.78rem;line-height:1.75}
+.checkout-policy-heading{display:flex;align-items:center;gap:8px;color:var(--accent);font-size:.9rem;margin-bottom:5px}
+.checkout-policy-intro{color:var(--text-muted);margin:0 0 8px}
+.checkout-policy-details{border-top:1px solid var(--border);padding:8px 0}.checkout-policy-details summary{cursor:pointer;font-weight:900;color:var(--text-main)}.checkout-policy-details ul{padding-right:20px;margin:7px 0}.checkout-policy-details p{margin:7px 0}.checkout-policy-warning{color:#991B1B;font-weight:800;background:#FEF2F2;border-radius:8px;padding:7px}
+.checkout-policy-images{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.checkout-policy-images a{display:block;border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff}.checkout-policy-images img{display:block;width:100%;height:150px;object-fit:cover;object-position:center top}.checkout-policy-images a:last-child img{object-position:center center}
+.checkout-consent{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:10px;background:#FFF7ED;border:1px solid #FED7AA;border-radius:10px;font-weight:800;cursor:pointer}.checkout-consent input{accent-color:var(--accent);margin-top:4px;flex:0 0 auto}
+@media(max-width:360px){.checkout-policy-images img{height:125px}.checkout-policy-card{padding:11px;font-size:.74rem}}
 .payment-account-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid #F2C6CA}
 .payment-account-row>span{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .copy-account-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 10px;border:1px solid #D99AA1;border-radius:9px;background:#fff;color:#8B1520;font:inherit;font-size:.76rem;font-weight:800;cursor:pointer;white-space:nowrap}
@@ -876,6 +883,14 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="shipping-condition" style="margin-top:15px"><div class="form-group"><label for="home-shipping-method">طريقة الشحن</label><select id="home-shipping-method" class="form-control" onchange="toggleShippingInputs()"><option value="air">الشحن الجوي ✈️</option><option value="sea">الشحن البحري 🚢</option></select></div></div>
 <div class="form-group" style="margin-top:15px"><label for="payment-method">طريقة الدفع</label><select id="payment-method" class="form-control" onchange="togglePaymentMethod()"><option value="bank_transfer">حوالة بنكية</option><option value="office_payment">الدفع في مقر الشركة</option></select></div>
 <div class="payment-details" id="cart-bank-payment-details" data-bank-payment="true" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
+<div class="checkout-policy-card" id="checkout-policy-card">
+<div class="checkout-policy-heading"><i class="fas fa-file-signature"></i><strong>اقرأ البنود والمواد المحظورة قبل الطلب</strong></div>
+<p class="checkout-policy-intro">حتى لا يُلغى طلبك، راجع البنود التالية وتأكد أن مشترياتك لا تحتوي على مواد ممنوعة في الشحن الجوي أو البحري.</p>
+<details class="checkout-policy-details" open><summary>بنود عقد الشراء</summary><ul><li>دور شركة سند يقتصر على الوساطة والشراء نيابةً عن الزبون وشحن البضائع إلى العنوان المحدد.</li><li>شركة الشحن ليست مسؤولة عن أخطاء أو عيوب أو تأخير ناتج عن المورد، مثل اختلاف الوصف أو نقص الكمية أو تأخر التجهيز.</li><li>مسؤولية التحقق من جودة المنتج ومطابقته للوصف تقع على الزبون، وقد تتوفر خدمة فحص إضافية بمقابل مالي.</li><li>تساعد الشركة في حل النزاعات مع المورد، ولا تلتزم برد المبلغ إلا إذا كان الخطأ ناتجاً عن الشركة نفسها.</li><li>تتحمل الشركة مسؤولية الشحن من تاريخ استلام البضاعة من المورد حتى تسليمها للزبون إذا كانت البضاعة سليمة عند الاستلام.</li><li>بإتمام الشراء يقر الزبون بأنه قرأ ووافق على هذه البنود.</li></ul></details>
+<details class="checkout-policy-details"><summary>المواد المحظورة في الشحن الجوي والبحري</summary><p><strong>جواً:</strong> المواد الغذائية، أجهزة التقدين، عائشة/المعادن، الأجهزة البلاستيكية، الطائرات المسيرة، الأسلحة الإلكترونية وأسلحة العود، الطائرات/الموزينك، الحب والذري والأقلام، المعدات الحضرية والأسلحة، الأسلحة والأدوات الحادة، المواد الكيميائية الخطرة أو القابلة للاشتعال، المواد السامة أو ذات الرائحة النفاذة، المعادن النادرة والعناصر الثقيلة، المقص والأدوات الخاصة بالتقصيب الطبي والحرفي، العطور والزيوت، المنشورات ذات التركيب الكيميائي، المنظفات ومواد التجميل وما شابهها.</p><p><strong>بحراً:</strong> المواد الغذائية، أجهزة التقدين، عائشة/المعادن، الأجهزة البلاستيكية، المواد المسيرة، المعادن الإلكترونية، المنض والصواعق الكهربائية، المواد المشغلة والقابلة للاشتعال، الحرب والذخيرة أو العناصر المرخصة، المبيدات الحشرية والسمّية والمواد المماثلة، المواد الكيميائية والغازات، المعادن الطبية الجراحية أو الطبية، المواد الزراعية أو الزراعية المكثفة والحبوب والبذور، المعادن العنيفة وكيماوياتها، المنظفات ومواد التأمين، المواد الكيميائية الصناعية، المواد المصنفة ذات التأثير الكيميائي والخطيرة.</p><p class="checkout-policy-warning"><i class="fas fa-triangle-exclamation"></i> يمنع نقل أي مادة محظورة بموجب اللوائح والقوانين المحلية والدولية. يجب مراجعة القائمة مع الشركة قبل الإرسال.</p></details>
+<div class="checkout-policy-images"><a href="./assets/purchase-terms.jpg" target="_blank" rel="noopener"><img src="./assets/purchase-terms.jpg" alt="صورة بنود عقد الشراء"></a><a href="./assets/prohibited-items.png" target="_blank" rel="noopener"><img src="./assets/prohibited-items.png" alt="صورة قائمة المواد المحظورة"></a></div>
+<label class="checkout-consent"><input type="checkbox" id="checkout-policy-consent"> <span>قرأت بنود الشراء وقائمة المواد المحظورة، وأقرّ بأن مشترياتي لا تحتوي على مواد ممنوعة، وأوافق على الشروط.</span></label>
+</div>
 <div id="office-payment-note" style="display:none;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;border-radius:12px;padding:12px;font-size:.8rem;line-height:1.6;text-align:center"><i class="fas fa-building"></i> ستدفع قيمة المنتجات عند استلامها في مقر شركة سند، وتُحدد تكلفة الشحن لاحقاً بعد القياس.</div>
 <div class="company-location-card" id="cart-company-location" style="display:none" data-location-card>
 <h4><i class="fas fa-building"></i> شركة سند للشحن الجوي والبحري</h4>
@@ -2213,6 +2228,7 @@ finally{if(button){button.disabled=false;button.innerHTML=original}}
 };
 window.openShippingForm = function(){
 if(cart.length === 0) return showToast('السلة فارغة','error');
+if(!$('checkout-policy-consent')?.checked){$('checkout-policy-consent')?.focus();return showToast('اقرأ البنود وقائمة المواد المحظورة ثم وافق قبل إتمام الطلب','error')}
 const savedPaymentMethod = localStorage.getItem('sanad_payment_method') || 'bank_transfer';
 if($('payment-method')) $('payment-method').value = savedPaymentMethod;
 togglePaymentMethod();
@@ -2238,6 +2254,7 @@ const paymentMethod = $('payment-method')?.value || localStorage.getItem('sanad_
 if(!name || !phone || !city || !address) return showToast('املأ الحقول المطلوبة','error');
 if(phone.length < 9) return showToast('رقم هاتف غير صحيح','error');
 if(cart.length === 0) return showToast('السلة فارغة','error');
+if(!$('checkout-policy-consent')?.checked) return showToast('يجب الموافقة على بنود الشراء والمواد المحظورة قبل إرسال الطلب','error');
 if(!getPurchasesWhatsAppNumber()) return showToast('رقم واتساب قسم المشتريات غير مضبوط؛ تواصل مع الإدارة','error');
 localStorage.setItem('shipping_info', JSON.stringify({name, phone, city, address}));
 const subCNY = cart.reduce((s, i) => s + i.priceCNY * i.qty, 0);
@@ -2275,6 +2292,8 @@ customer: {name, phone, city, address, notes},
 customerPhone: phone,
 paymentMethod,
 paymentReceiptName: paymentMethod === 'bank_transfer' ? (receiptFile?.name || null) : null,
+termsAcceptedAt: Date.now(),
+prohibitedGoodsAcknowledged: true,
 exchangeRates: {rateLYD: state.rateLYD, rateCNY: state.rateCNY}
 };
 if(has1688Order)orderData.store1688Pricing={commissionPercent:store1688CommissionPercent,exchangeRates:{rateLYD:state.rateLYD,rateCNY:state.rateCNY}};
