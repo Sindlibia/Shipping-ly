@@ -16,6 +16,7 @@ initializeApp({
 });
 
 const db = getDatabase();
+const PROTECTED_ADMIN_EMAIL = 'waleedabodia1994@gmail.com';
 
 exports.completeCustomerProfile = onCall({ region: 'europe-west1' }, async (request) => {
   if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
@@ -282,6 +283,9 @@ exports.adminDeleteCustomerWithoutCode = onCall({ region: 'europe-west1' }, asyn
   if (adminSnapshot.val() === true) throw new HttpsError('permission-denied', 'حساب المدير محمي ولا يمكن حذفه من هذه القائمة.');
   if (!userSnapshot.exists()) throw new HttpsError('not-found', 'ملف العميل غير موجود أو حُذف مسبقاً.');
   const user = userSnapshot.val() || {};
+  if (String(user.email || '').trim().toLowerCase() === PROTECTED_ADMIN_EMAIL) {
+    throw new HttpsError('permission-denied', 'حساب الإدارة المحمي لا يمكن حذفه أو أرشفته.');
+  }
   const activeLinkedCode = Object.values(linkedCodesSnapshot.val() || {}).some((record) => record && record.active !== false && record.status !== 'historical-unlinked');
   if (user.shippingCode || user.personalShippingCode || activeLinkedCode) {
     throw new HttpsError('failed-precondition', 'لدى هذا الحساب كود شحن مرتبط؛ حدّث القائمة ولا يمكن حذفه من فئة بلا كود.');

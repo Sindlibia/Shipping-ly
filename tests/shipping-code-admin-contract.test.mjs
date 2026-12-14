@@ -196,3 +196,12 @@ test('customer identity and tracking count are keyed to the account, not regener
   assert.match(backend, /retiredAt/);
   assert.match(backend, /profile-recovery/);
 });
+
+
+test('protected administration account cannot be archived or deleted', () => {
+  assert.match(html, /protectedAdmin/);
+  assert.match(html, /حساب الإدارة المحمي لا يمكن أرشفته/);
+  assert.match(backend, /PROTECTED_ADMIN_EMAIL = 'waleedabodia1994@gmail.com'/);
+  assert.match(backend, /حساب الإدارة المحمي لا يمكن حذفه أو أرشفته/);
+  assert.match(rules.rules.users['$uid']['.write'], /waleedabodia1994@gmail\.com/);
+});
