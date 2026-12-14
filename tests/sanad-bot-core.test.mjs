@@ -37,3 +37,22 @@ test('SANAD BOT answers company, service, warehouse, ordering, payment, timing, 
     assert.equal(result.match?.id, expected, `unexpected match for: ${question}`);
   }
 });
+
+test('SANAD BOT explains how to use every customer-facing app section', () => {
+  for (const [question, expected] of [
+    ['كيف نستخدم تطبيق سند؟', 'app-guide'],
+    ['شنو الموجود في الرئيسية؟', 'home-section'],
+    ['كيف نستخدم قسم المتاجر؟', 'stores-section'],
+    ['كيف أفتح تفاصيل المنتج وأضيفه للسلة؟', 'product-details'],
+    ['كيف نستخدم سلة المشتريات؟', 'cart-section'],
+    ['كيف نستخدم قسم احسبها؟', 'calculators-section'],
+    ['ماذا يوجد في قسم طلباتي؟', 'orders-section'],
+    ['ما فائدة قسم حسابي؟', 'account-section'],
+    ['كيف نستخدم المفضلة؟', 'wishlist-section'],
+    ['كيف نبحث عن منتج داخل التطبيق؟', 'search-section'],
+    ['كيف نثبت تطبيق سند على الهاتف؟', 'install-section']
+  ]) {
+    const result = matchKnowledge(question, DEFAULT_KNOWLEDGE_BASE);
+    assert.equal(result.match?.id, expected, `unexpected section match for: ${question}`);
+  }
+});

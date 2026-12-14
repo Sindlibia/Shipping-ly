@@ -57,3 +57,18 @@ test('assistant exposes broader company and service quick questions', () => {
     assert.ok(html.includes(marker), `missing expanded assistant answer: ${marker}`);
   }
 });
+
+test('assistant offers a complete in-app usage guide and section explanations', () => {
+  for (const marker of [
+    'كيف نستخدم تطبيق سند خطوة بخطوة؟',
+    'شنو موجود في الرئيسية؟',
+    'كيف نستخدم المتاجر والسلة؟',
+    'كيف نستخدم قسم احسبها؟',
+    'شنو موجود في حسابي والمفضلة؟',
+    'دليل استخدام سند:',
+    'في «الرئيسية» تجد البحث',
+    'من «المتاجر» بدّل بين 1688 وتاوباو',
+    'من «احسبها» اختر حاسبة الشحن أو الحوالة',
+    'من «حسابي» راجع بياناتك وكود الشحن الشخصي'
+  ]) assert.ok(html.includes(marker), `missing app guide marker: ${marker}`);
+});
