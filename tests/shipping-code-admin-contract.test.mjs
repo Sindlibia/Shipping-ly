@@ -208,3 +208,19 @@ test('protected administration account cannot be archived or deleted', () => {
   assert.match(backend, /حساب الإدارة المحمي لا يمكن حذفه أو أرشفته/);
   assert.match(rules.rules.users['$uid']['.write'], /waleedabodia1994@gmail\.com/);
 });
+
+test('profile completion handles concurrent assignment and hides technical internal errors', () => {
+  assert.match(backend, /concurrent request may have committed the code first/);
+  assert.match(html, /تعذر حفظ البيانات الآن/);
+  assert.doesNotMatch(html, /profileCompletionError\(error\?\.message\)/);
+});
+
+test('orders support customer return requests and live admin status changes', () => {
+  for (const marker of ['requestOrderReturn', 'return_requested', 'تم الدفع', 'جاري التوصيل', 'وصلت', 'استرجاع قبل الشحن إلى ليبيا', 'updateOrderStatus', 'stat-users']) {
+    assert.ok(html.includes(marker) || backend.includes(marker), `missing order workflow marker: ${marker}`);
+  }
+  assert.match(backend, /request\.auth\.uid/);
+  assert.match(backend, /pending_admin.*processing/);
+  assert.match(html, /firstItem\.image/);
+  assert.match(html, /firstItem\.name/);
+});

@@ -90,6 +90,12 @@ exports.completeCustomerProfile = onCall({ region: 'europe-west1' }, async (requ
     });
     const finalSnapshot = await userRef.once('value');
     const finalUser = finalSnapshot.val() || {};
+    // A concurrent request may have committed the code first. Treat that as
+    // a successful idempotent completion instead of surfacing an INTERNAL
+    // error to the customer.
+    if (finalUser.shippingCode && finalUser.shippingCode !== shippingCode) {
+      return { shippingCode: finalUser.shippingCode, fullName: finalUser.fullName || profile.fullName, whatsapp: finalUser.whatsapp || profile.whatsapp, alreadyAssigned: true };
+    }
     if (!finalUser.shippingCode) throw new Error('Profile write was not committed');
     await db.ref(`shippingCodes/${finalUser.shippingCode}`).set({
       code: finalUser.shippingCode, uid, active: true, status: 'active',
@@ -102,6 +108,25 @@ exports.completeCustomerProfile = onCall({ region: 'europe-west1' }, async (requ
     console.error('completeCustomerProfile failed after reservation', { uid, shippingCode, error });
     throw new HttpsError('internal', 'تم حفظ البيانات جزئياً؛ تواصل مع الإدارة لإكمال تخصيص الكود.');
   }
+});
+
+exports.requestOrderReturn = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
+    throw new HttpsError('unauthenticated', 'يجب تسجيل الدخول لطلب الاسترجاع.');
+  }
+  const orderId = String(request.data?.orderId || '').trim();
+  if (!orderId) throw new HttpsError('invalid-argument', 'رقم الطلب مطلوب.');
+  const orderRef = db.ref(`orders/${orderId}`);
+  const snapshot = await orderRef.once('value');
+  if (!snapshot.exists()) throw new HttpsError('not-found', 'الطلب غير موجود.');
+  const order = snapshot.val() || {};
+  if (order.uid !== request.auth.uid) throw new HttpsError('permission-denied', 'لا تملك صلاحية هذا الطلب.');
+  if (!['pending_admin', 'processing'].includes(order.status)) {
+    throw new HttpsError('failed-precondition', 'يمكن طلب الاسترجاع قبل شحن الطلب إلى ليبيا فقط.');
+  }
+  const now = Date.now();
+  await orderRef.update({ status: 'return_requested', returnRequestedAt: now, returnRequestedBy: request.auth.uid, statusUpdatedAt: now, statusUpdatedBy: request.auth.uid });
+  return { orderId, status: 'return_requested', returnRequestedAt: now };
 });
 
 function requireAdmin(request) {
