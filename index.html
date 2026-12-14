@@ -979,6 +979,10 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="menu-list">
 <div class="menu-item" onclick="showScreen('screen-wishlist')"><div class="menu-icon" style="color:var(--red);background:#FFF1F2"><i class="fas fa-heart"></i></div><div class="menu-text">المفضلة</div><span id="wishlist-count" style="background:var(--red);color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;font-weight:800">0</span></div>
 </div>
+<div class="menu-list" id="sound-preferences">
+<div class="menu-item"><div class="menu-icon"><i class="fas fa-volume-low"></i></div><div class="menu-text">أصوات الواجهة<small style="display:block;margin-top:3px;color:var(--text-muted);font-size:.7rem;font-weight:500">النقر والتنقل والسلة</small></div><button type="button" class="toggle-switch" id="sound-ui-toggle" role="switch" aria-checked="true" aria-label="تشغيل أو إيقاف أصوات الواجهة" data-sound-control="true" onclick="toggleSanadSoundPreference('ui')" style="border:0;padding:0;flex:none"></button></div>
+<div class="menu-item"><div class="menu-icon" style="background:#DBEAFE;color:#2563EB"><i class="fas fa-bell"></i></div><div class="menu-text">أصوات الإشعارات<small style="display:block;margin-top:3px;color:var(--text-muted);font-size:.7rem;font-weight:500">الطلبات وتحديثات الشحن</small></div><button type="button" class="toggle-switch" id="sound-notifications-toggle" role="switch" aria-checked="true" aria-label="تشغيل أو إيقاف أصوات الإشعارات" data-sound-control="true" onclick="toggleSanadSoundPreference('notifications')" style="border:0;padding:0;flex:none"></button></div>
+</div>
 <div class="menu-list hidden" id="admin-access-menu-list">
 <div class="menu-item install-menu-item" id="install-menu-item" onclick="installPWA()"><div class="menu-icon" style="background:#E0F2FE;color:#0284C7"><i class="fas fa-download"></i></div><div class="menu-text">تثبيت تطبيق سند</div><span id="install-status" style="font-size:.75rem;color:var(--text-muted)">إضافة للهاتف</span></div>
 <div class="menu-item" onclick="openNotifications()"><div class="menu-icon" style="background:#DBEAFE;color:#2563EB"><i class="fas fa-bell"></i></div><div class="menu-text">إشعارات التطبيق</div><span style="font-size:.75rem;color:var(--text-muted)">داخل التطبيق</span></div>
@@ -1531,9 +1535,54 @@ import { extractBulkProductData, hasChineseText, isBulkProductReady, normalizeBu
 import { buildAdminCustomerLookup, buildAdminShippingCodeRows } from "./shipping-code-admin-core.mjs";
 import { calculateRemittance } from "./remittance-calculator-core.mjs";
 import { DEFAULT_KNOWLEDGE_BASE, matchKnowledge, contextualQuestion, normalizeArabic, createConversationContext, updateConversationContext, SMART_RESPONSE_TEMPLATES } from "./sanad-bot-core.mjs";
+import { createSoundController } from "./ui-sound-core.mjs";
 
 const firebaseConfig = {apiKey:"AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98",authDomain:"air-and-sea-freight-bill.firebaseapp.com",databaseURL:"https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"air-and-sea-freight-bill",storageBucket:"air-and-sea-freight-bill.firebasestorage.app",messagingSenderId:"3581671525",appId:"1:3581671525:web:f173f79443c4020a0c6e8c",measurementId:"G-ES2E3BP3E8"};
 const PURCHASES_WHATSAPP = '218914114181'; // 0914114181 (قسم المشتريات)
+
+let soundStorage=null;
+try{soundStorage=window.localStorage}catch(_){ }
+const soundController = createSoundController({
+  storage: soundStorage,
+  isVisible: () => document.visibilityState !== 'hidden',
+  onError: (error, cue) => { if (error?.name !== 'NotAllowedError') console.warn('[SANAD] sound playback:', cue, error); }
+});
+soundController.preload();
+window.playSanadSound = cue => soundController.play(cue);
+function syncSoundPreferenceControls(){
+  for(const category of ['ui','notifications']){
+    const control=document.getElementById(`sound-${category}-toggle`);
+    if(!control)continue;
+    const enabled=soundController.isEnabled(category);
+    control.classList.toggle('on',enabled);
+    control.setAttribute('aria-checked',String(enabled));
+  }
+}
+window.toggleSanadSoundPreference=function(category){
+  if(!['ui','notifications'].includes(category))return;
+  const enabled=!soundController.isEnabled(category);
+  soundController.setEnabled(category,enabled);
+  syncSoundPreferenceControls();
+  if(enabled)soundController.play('toggleOn');
+};
+document.addEventListener('pointerdown',()=>soundController.unlock(),{once:true,capture:true,passive:true});
+document.addEventListener('keydown',()=>soundController.unlock(),{once:true,capture:true});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')soundController.stop()});
+window.addEventListener('pagehide',()=>soundController.stop());
+window.addEventListener('storage',event=>{
+  if(event.key==='sanad_sound_ui_enabled'||event.key==='sanad_sound_notifications_enabled'){
+    soundController.refreshPreferences();
+    syncSoundPreferenceControls();
+  }
+});
+document.addEventListener('click',event=>{
+  const target=event.target?.nodeType===Node.TEXT_NODE?event.target.parentElement:event.target;
+  if(!target?.closest||target.closest('input,textarea,select,[contenteditable="true"],[data-sound-control]'))return;
+  const control=target.closest('button,a[href],[role="button"],[role="switch"],[onclick],.nav-item,.qa-card,.suggestion-item');
+  if(!control||control.disabled||control.getAttribute('aria-disabled')==='true'||control.dataset.sound==='off')return;
+  soundController.play('click');
+},true);
+syncSoundPreferenceControls();
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -1629,7 +1678,7 @@ function formatCurrency(cny){const usd=cny/state.rateCNY;const lyd=usd*state.rat
 function starsHTML(r){let h='';for(let i=1;i<=5;i++){if(i<=Math.floor(r))h+='<i class="fas fa-star"></i>';else if(i-r<=0.5)h+='<i class="fas fa-star-half-alt"></i>';else h+='<i class="far fa-star"></i>'}return h}
 
 const toastQueue=[];let toastProcessing=false;
-function showToast(msg,type='default'){toastQueue.push({msg,type});if(!toastProcessing)processToastQueue()}
+function showToast(msg,type='default',soundCue=null){if(soundCue)window.playSanadSound?.(soundCue);else if(type==='success')window.playSanadSound?.('success');else if(type==='error')window.playSanadSound?.('error');toastQueue.push({msg,type});if(!toastProcessing)processToastQueue()}
 window.copyPaymentValue = async function(button){
 const value=button?.dataset.copyValue;
 if(!value)return;
@@ -1921,10 +1970,35 @@ const productLoadPromise=withTimeout(loadFromFirebase(),7000,'تحميل الب�
 try{const uSnap = await withTimeout(get(ref(db, `users/${user.uid}`)),5000,'بيانات الحساب');if(!uSnap.exists()){const initial={displayName:user.displayName||null,email:user.email||null,createdAt:Date.now()};await withTimeout(set(ref(db, `users/${user.uid}`),initial),5000,'حفظ الحساب');state.userData=initial}else{state.userData = uSnap.val();const isProtectedAdmin=String(state.userData.email||user.email||'').trim().toLowerCase()==='waleedabodia1994@gmail.com';if(isProtectedAdmin&&state.userData.accountStatus==='disabled'){const restored={accountStatus:'active',archivedAt:null,restoredAt:Date.now(),restoredBy:user.uid};await withTimeout(update(ref(db,`users/${user.uid}`),restored),5000,'استعادة حساب الإدارة');state.userData={...state.userData,...restored};showToast('تمت استعادة حساب الإدارة المحمي والوصول إلى لوحة التحكم ✓','success')}if(state.userData.wishlist) state.wishlist = state.userData.wishlist;updateProfileDisplay();if(state.userData.accountStatus==='disabled'){console.warn('[SANAD] local account archive flag found; keeping authenticated session and preserving customer data');showToast('الحساب مؤرشف محلياً؛ تم إبقاء الجلسة والطلبات وسجلات الشحن محفوظة.','info')}}renderPersonalShippingCode()}catch(e){console.warn('[SANAD] user data:',e)}
 state.listeners.push(onValue(ref(db, `users/${user.uid}`), snap => {if(!snap.exists())return;state.userData=snap.val();updateProfileDisplay();renderPersonalShippingCode()}, error => console.warn('[SANAD] user profile listener:',error)));
 const ownTrackingQuery = query(ref(db, 'trackingPackages'), orderByChild('uid'), equalTo(user.uid));
-state.listeners.push(onValue(ownTrackingQuery, snap => {state.customerTracking = snap.exists() ? Object.entries(snap.val()).map(([id, record]) => ({packageId:id, ...record})).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)) : [];renderCustomerTracking()}, error => {console.warn('[SANAD] tracking listener:',error);renderCustomerTracking([])}));
+let previousTracking=null;
+state.listeners.push(onValue(ownTrackingQuery, snap => {
+const entries=snap.exists()?Object.entries(snap.val()):[];
+const signature=record=>JSON.stringify([record?.status||'',record?.updatedAt||0,record?.customerNote||'']);
+const nextTracking=new Map(entries.map(([id,record])=>[id,signature(record)]));
+if(previousTracking&&entries.some(([id,record])=>previousTracking.get(id)!==signature(record)))window.playSanadSound?.('shipmentUpdate');
+previousTracking=nextTracking;
+state.customerTracking=entries.map(([id,record])=>({packageId:id,...record})).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));renderCustomerTracking();
+}, error => {console.warn('[SANAD] tracking listener:',error);renderCustomerTracking([])}));
 const ownShipmentRecordsQuery = query(ref(db, 'shipmentRecords'), orderByChild('uid'), equalTo(user.uid));
-state.listeners.push(onValue(ownShipmentRecordsQuery, snap => {state.customerShipmentRecords = snap.exists() ? Object.entries(snap.val()).map(([id, record]) => ({shipmentId:id, ...record})).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)) : [];renderCustomerShipmentRecords()}, error => {console.warn('[SANAD] shipment records listener:',error);renderCustomerShipmentRecords([])}));
-	try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;state.adminPermissionResolved = true;if(state.isAdmin)localStorage.setItem('sanad_admin_uid',user.uid);else if(localStorage.getItem('sanad_admin_uid')===user.uid)localStorage.removeItem('sanad_admin_uid');updateAdminUI()}catch(e){state.adminPermissionResolved = false;updateAdminUI();console.warn('[SANAD] admin check delayed; keeping verified UI state:',e)}
+let previousShipmentRecords=null;
+state.listeners.push(onValue(ownShipmentRecordsQuery, snap => {
+const entries=snap.exists()?Object.entries(snap.val()):[];
+const signature=record=>JSON.stringify([record?.status||'',record?.updatedAt||0,record?.customerNote||'']);
+const nextRecords=new Map(entries.map(([id,record])=>[id,signature(record)]));
+if(previousShipmentRecords&&entries.some(([id,record])=>previousShipmentRecords.get(id)!==signature(record)))window.playSanadSound?.('shipmentUpdate');
+previousShipmentRecords=nextRecords;
+state.customerShipmentRecords=entries.map(([id,record])=>({shipmentId:id,...record})).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));renderCustomerShipmentRecords();
+}, error => {console.warn('[SANAD] shipment records listener:',error);renderCustomerShipmentRecords([])}));
+try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;state.adminPermissionResolved = true;if(state.isAdmin)localStorage.setItem('sanad_admin_uid',user.uid);else if(localStorage.getItem('sanad_admin_uid')===user.uid)localStorage.removeItem('sanad_admin_uid');updateAdminUI()}catch(e){state.adminPermissionResolved = false;updateAdminUI();console.warn('[SANAD] admin check delayed; keeping verified UI state:',e)}
+if(state.isAdmin){
+let initialOrders=true;let knownOrderIds=new Set();
+const recentOrdersQuery=query(ref(db,'orders'),orderByChild('createdAt'),limitToLast(50));
+state.listeners.push(onValue(recentOrdersQuery,snap=>{
+const entries=snap.exists()?Object.entries(snap.val()):[];
+if(!initialOrders&&entries.some(([id,order])=>!knownOrderIds.has(id)&&order?.status==='pending_admin'))window.playSanadSound?.('newOrder');
+knownOrderIds=new Set(entries.map(([id])=>id));initialOrders=false;
+},error=>console.warn('[SANAD] new order sound listener:',error)));
+}
 	await productLoadPromise;attachRealtimeListeners();loadOrders();
 // إشعارات التطبيق تصل من Realtime Database؛ لا تعتمد على FCM أو خدمة خلفية مدفوعة.
 });
@@ -2323,7 +2397,7 @@ cart.push({...currentProduct,cartId:Date.now(),sourcePriceCNY:rawPrice,priceCNY:
 }else{const color=document.querySelector('#detail-colors .variant-btn.active')?.textContent||'افتراضي';const size=document.querySelector('#detail-sizes .variant-btn.active')?.textContent||'افتراضي';cart.push({...currentProduct,cartId:Date.now(),color,size,qty:detailQty})}
 persistCart();
 updateBadge();
-showToast('أُضيف للسلة ✓','success');
+showToast('أُضيف للسلة ✓','success','cart');
 setTimeout(()=>showScreen('screen-cart'), 600);
 };
 window.quickAdd = function(id){
@@ -2336,7 +2410,7 @@ if(ex){ex.qty++;if(p.store==='1688'){const rawPrice=get1688BasePrice(ex,ex.qty,n
 else{const rawPrice=p.store==='1688'?get1688BasePrice(p,1,null):undefined,unitPrice=p.store==='1688'?(rawPrice===null?null:rawPrice*(1+store1688CommissionPercent/100)):numberOrNull(p.priceCNY);if(unitPrice===null)return showToast('السعر يحتاج تأكيد الإدارة','error');cart.push({...p,sourcePriceCNY:rawPrice,priceCNY:unitPrice,commissionPercent:p.store==='1688'?store1688CommissionPercent:undefined,cartId:Date.now(),color:'—',size:'—',qty:1})}
 persistCart();
 updateBadge();
-showToast('أُضيف للسلة ✓','success');
+showToast('أُضيف للسلة ✓','success','cart');
 };
 function updateBadge(){const b = $('cart-badge');if(!b) return;const t = cart.reduce((s, i) => s + i.qty, 0);b.style.display = t > 0 ? 'flex' : 'none';if(t > 0) b.textContent = t}
 
@@ -2373,8 +2447,8 @@ $('summary-total-sub').textContent = 'يوان: ' + formatCurrency(subCNY - disc
 $('current-rate-display').textContent = state.rateLYD;
 };
 
-window.updateQty = function(id, c){const i=cart.find(x=>x.cartId===id);if(!i)return;const nextQty=i.qty+c;if(nextQty<=0)return removeItem(id);if(i.store==='1688'){const minimum=Math.max(1,numberOrNull(i.minOrderQuantity)||1),base=get1688BasePrice(i,nextQty,i.skuVariant);if(nextQty<minimum)return showToast(`الحد الأدنى للطلب ${minimum}`,'info');if(base===null)return showToast('السعر لهذه الكمية يحتاج تأكيد الإدارة','error');i.sourcePriceCNY=base;i.priceCNY=base*(1+Number(i.commissionPercent??store1688CommissionPercent)/100)}i.qty=nextQty;persistCart();renderCart();updateBadge()};
-window.removeItem = function(id){cart = cart.filter(i => i.cartId !== id);persistCart();renderCart();updateBadge();showToast('حُذف','info')};
+window.updateQty = function(id, c){const i=cart.find(x=>x.cartId===id);if(!i)return;const nextQty=i.qty+c;if(nextQty<=0)return removeItem(id);if(i.store==='1688'){const minimum=Math.max(1,numberOrNull(i.minOrderQuantity)||1),base=get1688BasePrice(i,nextQty,i.skuVariant);if(nextQty<minimum)return showToast(`الحد الأدنى للطلب ${minimum}`,'info');if(base===null)return showToast('السعر لهذه الكمية يحتاج تأكيد الإدارة','error');i.sourcePriceCNY=base;i.priceCNY=base*(1+Number(i.commissionPercent??store1688CommissionPercent)/100)}i.qty=nextQty;persistCart();renderCart();updateBadge();window.playSanadSound?.('cart')};
+window.removeItem = function(id){cart = cart.filter(i => i.cartId !== id);persistCart();renderCart();updateBadge();showToast('حُذف','info','cart')};
 window.togglePaymentMethod = function(){
 const select = $('payment-method');
 const method = select?.value || 'bank_transfer';
@@ -2512,7 +2586,7 @@ try{
 // Save all storefront orders through the same authenticated Realtime Database path.
 // The create1688Order callable is not deployed in the active Firebase project (404);
 // the existing /orders rules validate owner, pending status, customer and totals.
-const newRef=push(ref(db,'orders'));await set(newRef,orderData);
+const newRef=push(ref(db,'orders'));await set(newRef,orderData);window.playSanadSound?.('success');
 }catch(err){
 console.error(err);
 try{whatsappWindow?.close()}catch(_){}
@@ -2747,8 +2821,10 @@ catch(err){if(button){button.disabled=false;button.innerHTML='<i class="fas fa-t
 
 // ============ NAV ============
 window.showScreen = function(id, sf = null){
+const previousScreen=document.querySelector('.screen.active')?.id;
 document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
 $(id)?.classList.add('active');
+if(previousScreen&&previousScreen!==id)window.playSanadSound?.('navigate');
 document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
 	const map = {'screen-home':'nav-home','screen-stores':'nav-stores','screen-calculators':'nav-calculators','screen-cart':'nav-cart','screen-orders':'nav-orders','screen-account':'nav-account'};
 if(map[id]) $(map[id])?.classList.add('active');
@@ -2783,6 +2859,7 @@ if(createdAt){const date=document.createElement('small');date.textContent=new Da
 item.append(icon,content);return item;
 }
 function showInAppNotification(payload,addToList=true){
+window.playSanadSound?.(payload.soundCue==='shipmentUpdate'?'shipmentUpdate':payload.soundCue==='newOrder'?'newOrder':'notification');
 const title=payload.notification?.title||payload.title||'سند';
 const body=payload.notification?.body||payload.body||'';
 const notif=document.createElement('div');notif.className='fcm-notification';

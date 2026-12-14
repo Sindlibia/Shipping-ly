@@ -12,7 +12,18 @@ const PRECACHE_URLS = [
   new URL('./assets/sanad-emblem.webp', APP_ROOT).href,
   new URL('./bulk-import-core.mjs', APP_ROOT).href,
   new URL('./shipping-code-admin-core.mjs', APP_ROOT).href,
-  new URL('./remittance-calculator-core.mjs', APP_ROOT).href
+  new URL('./remittance-calculator-core.mjs', APP_ROOT).href,
+  new URL('./ui-sound-core.mjs', APP_ROOT).href,
+  new URL('./assets/sounds/click.wav', APP_ROOT).href,
+  new URL('./assets/sounds/navigate.wav', APP_ROOT).href,
+  new URL('./assets/sounds/cart.mp3', APP_ROOT).href,
+  new URL('./assets/sounds/success.mp3', APP_ROOT).href,
+  new URL('./assets/sounds/error.mp3', APP_ROOT).href,
+  new URL('./assets/sounds/toggle-on.mp3', APP_ROOT).href,
+  new URL('./assets/sounds/toggle-off.mp3', APP_ROOT).href,
+  new URL('./assets/sounds/notification.mp3', APP_ROOT).href,
+  new URL('./assets/sounds/new-order.mp3', APP_ROOT).href,
+  new URL('./assets/sounds/shipment-update.mp3', APP_ROOT).href
 ];
 
 self.addEventListener('install', (event) => {
