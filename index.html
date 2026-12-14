@@ -439,11 +439,54 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .admin-action-btn:disabled{opacity:.65;cursor:wait}
 .admin-item{box-shadow:0 3px 12px rgba(40,10,18,.035);transition:border-color .18s,box-shadow .18s}
 .admin-item:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
-.admin-tab:focus-visible,.admin-action-btn:focus-visible,.admin-close:focus-visible,.admin-icon-btn:focus-visible{outline:3px solid var(--accent-glow);outline-offset:2px}
+.admin-tab:focus-visible,.admin-category-tab:focus-visible,.admin-action-btn:focus-visible,.admin-close:focus-visible,.admin-icon-btn:focus-visible{outline:3px solid var(--accent-glow);outline-offset:2px}
 @media(max-width:480px){.admin-body{padding:16px 14px calc(24px + env(safe-area-inset-bottom))}.admin-stats{gap:10px}.stat-card{padding:14px}.stat-card .stat-icon{width:38px;height:38px;margin-bottom:8px}.stat-card .stat-value{font-size:1.42rem}.admin-tabs{gap:7px;margin-inline:-1px}.admin-tab{padding:9px 13px;font-size:.8rem}.admin-overview{padding:15px 15px 14px}.admin-toolbar{align-items:center}}
-@media(prefers-reduced-motion:reduce){.admin-panel.active{animation:none}.admin-tab,.admin-action-btn,.admin-item,.admin-close,.stat-card{transition:none}}
+@media(prefers-reduced-motion:reduce){.admin-panel.active{animation:none}.admin-tab,.admin-category-tab,.admin-action-btn,.admin-item,.admin-close,.stat-card{transition:none}}
 .admin-panel{display:none}
 .admin-panel.active{display:block}
+.admin-header{background:linear-gradient(118deg,#172033 0%,#302034 58%,#8F1429 100%);border-radius:0 0 22px 22px}
+.admin-header h2{display:flex;align-items:center;gap:8px}
+.admin-header h2 i{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.13);color:#FFD166;font-size:.95rem}
+.admin-header p{letter-spacing:.15px}
+.admin-overview{display:flex;align-items:center;justify-content:space-between;gap:18px;background:linear-gradient(120deg,var(--card-bg),var(--accent-light));padding:20px 22px;border-right-width:5px}
+.admin-overview-copy{position:relative;z-index:1;max-width:740px}
+.admin-overview h3{font-size:1.05rem}
+.admin-overview p{margin:0}
+.admin-overview-meta{flex:none;display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--border);border-radius:999px;background:var(--card-bg);color:var(--text-muted);font-size:.72rem;font-weight:800}
+.admin-overview-meta i{color:#16A34A}
+.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
+.stat-card{min-width:0;padding:16px 17px}
+.stat-card .stat-label{line-height:1.45}
+.stat-purple{border-top:3px solid #9333EA}.stat-cyan{border-top:3px solid #0891B2}.stat-cyan .stat-icon{background:#ECFEFF;color:#0891B2}
+.admin-stat-reset{margin-top:8px;min-height:30px;padding:5px 9px;border:1px solid rgba(185,21,43,.22);border-radius:9px;background:var(--bg-alt);color:var(--red);font:inherit;font-size:.69rem;font-weight:800;cursor:pointer}
+.admin-stat-reset:hover{background:#FEE2E2}
+.admin-navigation{position:sticky;top:0;z-index:40;margin:0 -2px 18px;padding:10px 8px 11px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.admin-category-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:9px}
+.admin-category-tab{min-width:0;min-height:40px;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--card-bg);color:var(--text-muted);font-family:inherit;font-size:.76rem;font-weight:800;white-space:nowrap;cursor:pointer;transition:background .18s,color .18s,border-color .18s,transform .18s}
+.admin-category-tab.active{border-color:var(--primary);background:var(--primary);color:#fff;box-shadow:0 5px 14px rgba(200,16,46,.16)}
+.admin-category-tab:active{transform:scale(.98)}
+.admin-tabs{position:static;display:flex;gap:7px;overflow-x:auto;margin:0;padding:0 0 3px;border:0;background:transparent;scrollbar-width:none}
+.admin-tabs::-webkit-scrollbar{display:none}
+.admin-tab{flex:none;min-height:42px;padding:9px 13px;border-radius:12px;font-size:.79rem}
+.admin-tab[hidden]{display:none!important}
+.admin-tab i{font-size:.78rem;opacity:.82}
+.admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.admin-toolbar h3{display:flex;align-items:center;gap:8px;margin:0;font-size:1rem;font-weight:900}
+.admin-toolbar h3 i{color:var(--accent)}
+.admin-panel.active{scroll-margin-top:120px}
+@media(min-width:760px){
+  #admin-screen{left:0;right:0;top:3dvh;bottom:3dvh;width:min(1280px,calc(100vw - 40px));max-width:1280px;height:auto;margin:auto;border:1px solid var(--border);border-radius:26px;box-shadow:0 30px 100px rgba(15,23,42,.32)}
+  .admin-header{padding:22px 30px 19px;border-radius:24px 24px 0 0}
+  .admin-body{padding:24px clamp(24px,4vw,52px) 34px}
+  .admin-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+  .stat-card{padding:18px 20px}
+  .admin-overview{padding:22px 26px;margin-bottom:18px}
+  .admin-navigation{padding-inline:12px}
+  .admin-category-tabs{max-width:700px}
+  .admin-tabs{flex-wrap:wrap;overflow:visible}
+  .admin-tab{flex:none}
+}
+@media(max-width:380px){.admin-category-tab{gap:5px;padding-inline:6px;font-size:.7rem}.admin-overview-meta{font-size:.66rem;padding:7px 9px}}
 .admin-action-btn{background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px;font-size:.85rem}
 .admin-action-btn.danger{background:var(--red)}
 .admin-action-btn.success{background:var(--success)}
@@ -1044,30 +1087,37 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 </div>
 <div class="admin-toast-container" id="admin-toast-container"></div>
 <div class="admin-body">
+<div class="admin-overview"><div class="admin-overview-copy"><h3><i class="fas fa-chart-line"></i> مركز إدارة سند</h3><p>تابع سير العمل، راقب المؤشرات، وأدر المتجر والشحن من لوحة موحّدة.</p></div><div class="admin-overview-meta"><i class="fas fa-circle"></i> مساحة الإدارة</div></div>
 <div class="admin-stats">
 <div class="stat-card stat-blue"><div class="stat-icon"><i class="fas fa-box"></i></div><div class="stat-value" id="stat-orders">0</div><div class="stat-label">الطلبات</div></div>
-<div class="stat-card stat-green"><div class="stat-icon"><i class="fas fa-dollar-sign"></i></div><div class="stat-value" id="stat-revenue">0</div><div class="stat-label">الإيرادات</div><button type="button" class="admin-action-btn danger" style="margin-top:8px;font-size:.68rem;padding:6px 9px" onclick="resetRevenue()"><i class="fas fa-eraser"></i> تصفير</button></div>
+<div class="stat-card stat-green"><div class="stat-icon"><i class="fas fa-dollar-sign"></i></div><div class="stat-value" id="stat-revenue">0</div><div class="stat-label">الإيرادات</div><button type="button" class="admin-stat-reset" onclick="resetRevenue()"><i class="fas fa-eraser"></i> تصفير الإيرادات</button></div>
 <div class="stat-card stat-orange"><div class="stat-icon"><i class="fas fa-cube"></i></div><div class="stat-value" id="stat-products">0</div><div class="stat-label">المنتجات</div></div>
 <div class="stat-card stat-purple"><div class="stat-icon"><i class="fas fa-clock"></i></div><div class="stat-value" id="stat-pending">0</div><div class="stat-label">قيد الانتظار</div></div>
-<div class="stat-card stat-blue"><div class="stat-icon"><i class="fas fa-users"></i></div><div class="stat-value" id="stat-online-users">—</div><div class="stat-label">المستخدمون المتصلون الآن</div></div>
-<div class="stat-card stat-blue"><div class="stat-icon"><i class="fas fa-users"></i></div><div class="stat-value" id="stat-users">0</div><div class="stat-label">المستخدمون</div></div>
+<div class="stat-card stat-purple"><div class="stat-icon"><i class="fas fa-user-clock"></i></div><div class="stat-value" id="stat-online-users">—</div><div class="stat-label">المستخدمون المتصلون الآن</div></div>
+<div class="stat-card stat-cyan"><div class="stat-icon"><i class="fas fa-users"></i></div><div class="stat-value" id="stat-users">0</div><div class="stat-label">المستخدمون</div></div>
 </div>
 
-<div class="admin-overview"><h3><i class="fas fa-chart-line"></i> مركز إدارة سند</h3><p>تابع الطلبات والمنتجات واضبط سعر الدولار مقابل الدينار الليبي. الأسعار في التطبيق تُعاد حسابها تلقائياً بعد الحفظ.</p></div>
-<div class="admin-tabs">
-<div class="admin-tab active" onclick="switchAdminTab('orders',this)"><i class="fas fa-list"></i> الطلبات</div>
-<div class="admin-tab" onclick="switchAdminTab('invoices',this)"><i class="fas fa-file-invoice-dollar"></i> فواتير الشحن</div>
-<div class="admin-tab" onclick="switchAdminTab('shipping-codes',this)"><i class="fas fa-barcode"></i> أكواد التتبع</div>
-<div class="admin-tab" onclick="switchAdminTab('tracking',this)"><i class="fas fa-location-dot"></i> تتبع الشحنات</div>
-<div class="admin-tab" onclick="switchAdminTab('shipments',this)"><i class="fas fa-route"></i> سجلات الشحن</div>
-<div class="admin-tab" onclick="switchAdminTab('products',this)"><i class="fas fa-box"></i> المنتجات</div>
-<div class="admin-tab" onclick="switchAdminTab('bulk-import',this)"><i class="fas fa-file-import"></i> استيراد جماعي</div>
-<div class="admin-tab" onclick="switchAdminTab('banners',this)"><i class="fas fa-image"></i> البانرات</div>
-<div class="admin-tab" onclick="switchAdminTab('notifications',this)"><i class="fas fa-bell"></i> الإشعارات</div>
-<div class="admin-tab" onclick="switchAdminTab('sanad-bot',this)"><i class="fas fa-robot"></i> SANAD BOT</div>
-<div class="admin-tab" onclick="switchAdminTab('calculators',this)"><i class="fas fa-calculator"></i> تسعيرة احسبها</div>
-<div class="admin-tab" onclick="switchAdminTab('china-warehouse',this)"><i class="fas fa-warehouse"></i> China Warehouse Settings</div>
-<div class="admin-tab" onclick="switchAdminTab('settings',this)"><i class="fas fa-cog"></i> الإعدادات</div>
+<div class="admin-navigation" aria-label="تنقل لوحة الإدارة">
+<div class="admin-category-tabs" role="group" aria-label="تصنيف أقسام الإدارة">
+<button type="button" class="admin-category-tab active" data-admin-group="operations" aria-pressed="true" onclick="filterAdminCategory('operations')"><i class="fas fa-truck-fast"></i><span>الطلبات والشحن</span></button>
+<button type="button" class="admin-category-tab" data-admin-group="store" aria-pressed="false" onclick="filterAdminCategory('store')"><i class="fas fa-store"></i><span>المتجر والمنتجات</span></button>
+<button type="button" class="admin-category-tab" data-admin-group="settings" aria-pressed="false" onclick="filterAdminCategory('settings')"><i class="fas fa-sliders"></i><span>الإعدادات</span></button>
+</div>
+<div class="admin-tabs" role="tablist" aria-label="أقسام الإدارة">
+<button type="button" class="admin-tab active" data-admin-tab="orders" data-admin-group="operations" role="tab" aria-selected="true" aria-controls="admin-panel-orders" onclick="switchAdminTab('orders',this)"><i class="fas fa-list"></i> الطلبات</button>
+<button type="button" class="admin-tab" data-admin-tab="invoices" data-admin-group="operations" role="tab" aria-selected="false" aria-controls="admin-panel-invoices" onclick="switchAdminTab('invoices',this)"><i class="fas fa-file-invoice-dollar"></i> فواتير الشحن</button>
+<button type="button" class="admin-tab" data-admin-tab="shipping-codes" data-admin-group="operations" role="tab" aria-selected="false" aria-controls="admin-panel-shipping-codes" onclick="switchAdminTab('shipping-codes',this)"><i class="fas fa-barcode"></i> أكواد التتبع</button>
+<button type="button" class="admin-tab" data-admin-tab="tracking" data-admin-group="operations" role="tab" aria-selected="false" aria-controls="admin-panel-tracking" onclick="switchAdminTab('tracking',this)"><i class="fas fa-location-dot"></i> تتبع الشحنات</button>
+<button type="button" class="admin-tab" data-admin-tab="shipments" data-admin-group="operations" role="tab" aria-selected="false" aria-controls="admin-panel-shipments" onclick="switchAdminTab('shipments',this)"><i class="fas fa-route"></i> سجلات الشحن</button>
+<button type="button" class="admin-tab" data-admin-tab="products" data-admin-group="store" role="tab" aria-selected="false" aria-controls="admin-panel-products" hidden onclick="switchAdminTab('products',this)"><i class="fas fa-box"></i> المنتجات</button>
+<button type="button" class="admin-tab" data-admin-tab="bulk-import" data-admin-group="store" role="tab" aria-selected="false" aria-controls="admin-panel-bulk-import" hidden onclick="switchAdminTab('bulk-import',this)"><i class="fas fa-file-import"></i> الاستيراد الجماعي</button>
+<button type="button" class="admin-tab" data-admin-tab="banners" data-admin-group="store" role="tab" aria-selected="false" aria-controls="admin-panel-banners" hidden onclick="switchAdminTab('banners',this)"><i class="fas fa-image"></i> البانرات</button>
+<button type="button" class="admin-tab" data-admin-tab="notifications" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-notifications" hidden onclick="switchAdminTab('notifications',this)"><i class="fas fa-bell"></i> الإشعارات</button>
+<button type="button" class="admin-tab" data-admin-tab="sanad-bot" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-sanad-bot" hidden onclick="switchAdminTab('sanad-bot',this)"><i class="fas fa-robot"></i> SANAD BOT</button>
+<button type="button" class="admin-tab" data-admin-tab="calculators" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-calculators" hidden onclick="switchAdminTab('calculators',this)"><i class="fas fa-calculator"></i> تسعيرة احسبها</button>
+<button type="button" class="admin-tab" data-admin-tab="china-warehouse" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-china-warehouse" hidden onclick="switchAdminTab('china-warehouse',this)"><i class="fas fa-warehouse"></i> مستودع الصين</button>
+<button type="button" class="admin-tab" data-admin-tab="settings" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-settings" hidden onclick="switchAdminTab('settings',this)"><i class="fas fa-cog"></i> الإعدادات المالية</button>
+</div>
 </div>
 
 <div class="admin-panel" id="admin-panel-shipping-codes">
@@ -3419,8 +3469,12 @@ window.saveShipmentRecord=async function(){if(!requireAdmin())return;const id=$(
 window.viewShipmentRecordHistory=function(id){if(!requireAdmin())return;const r=adminShipmentRows.find(x=>x.shipmentId===id);const history=Object.values(r?.history||{}).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));let modal=$('shipment-history-modal');if(!modal){modal=document.createElement('div');modal.id='shipment-history-modal';modal.className='modal-overlay';document.body.appendChild(modal)}modal.innerHTML=`<div class="modal-content" style="max-width:560px"><div style="display:flex;justify-content:space-between"><h3>تاريخ ${shipmentEscape(r?.reference||'الشحنة')}</h3><button class="admin-action-btn secondary" onclick="$('shipment-history-modal').classList.remove('active')">إغلاق</button></div>${history.length?history.map(e=>`<div style="padding:10px 0;border-bottom:1px solid var(--border)"><strong>${shipmentEscape(e.status)}</strong><p style="font-size:.75rem;color:var(--text-muted)">${shipmentEscape(shipmentDate(e.updatedAt))} • المدير: ${shipmentEscape(e.updatedBy)} • ${shipmentEscape(e.action)}</p>${e.note?`<p>${shipmentEscape(e.note)}</p>`:''}</div>`).join(''):'لا يوجد تاريخ بعد'}</div>`;modal.classList.add('active')};
 
 window.switchAdminTab = function(tab, el){
-document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+if(!el)return;
+document.querySelectorAll('.admin-tab').forEach(t => {t.classList.remove('active');t.setAttribute('aria-selected','false');if(t.dataset.adminGroup)t.hidden=t.dataset.adminGroup!==el.dataset.adminGroup});
 el.classList.add('active');
+el.hidden=false;
+el.setAttribute('aria-selected','true');
+document.querySelectorAll('.admin-category-tab').forEach(category=>{const selected=category.dataset.adminGroup===el.dataset.adminGroup;category.classList.toggle('active',selected);category.setAttribute('aria-pressed',selected?'true':'false')});
 document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
 $('admin-panel-' + tab).classList.add('active');
 	if(tab === 'notifications') loadAdminNotifications();
@@ -3430,6 +3484,7 @@ $('admin-panel-' + tab).classList.add('active');
 		if(tab === 'calculators') loadCalculatorAdminForm();
 		if(tab === 'sanad-bot') loadAdminSanadBot();
 };
+window.filterAdminCategory=function(group){const firstTab=Array.from(document.querySelectorAll('.admin-tab')).find(tab=>tab.dataset.adminGroup===group);if(firstTab)window.switchAdminTab(firstTab.dataset.adminTab,firstTab)};
 
 async function loadAdminOrders(cached = null){
 const c = $('admin-orders-list');
