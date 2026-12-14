@@ -168,6 +168,20 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .warehouse-settings-card{background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
 .warehouse-settings-card .form-group:last-of-type{margin-bottom:10px}
 .warehouse-settings-card .form-control[dir="ltr"]{font-family:Arial,sans-serif;text-align:left}
+.shipping-code-card{position:relative;overflow:hidden;background:linear-gradient(145deg,#FFFDF5,#FFF4D8);border:1px solid #E6C27D;border-right:4px solid #C8102E;border-radius:var(--radius);padding:17px;margin:-5px 0 20px;box-shadow:var(--shadow)}
+.shipping-code-card.hidden{display:none}
+.shipping-code-card::after{content:'\f2bb';font-family:'Font Awesome 6 Free';font-weight:900;position:absolute;left:16px;bottom:-18px;font-size:5rem;color:#C8102E;opacity:.08;pointer-events:none}
+.shipping-code-card h3{position:relative;z-index:1;font-size:.98rem;color:#7C1D2D;line-height:1.6;margin-bottom:7px}
+.shipping-code-card p{position:relative;z-index:1;color:#5C2630;font-size:.8rem;line-height:1.75;margin-bottom:11px}
+.shipping-code-main{position:relative;z-index:1;padding:13px;border:1px dashed #D9A34B;border-radius:12px;background:rgba(255,255,255,.7);text-align:center;margin-bottom:10px}
+.shipping-code-main strong{display:block;color:#8A5B10;font:900 1.2rem Arial,sans-serif;letter-spacing:1px;direction:ltr;margin-bottom:7px}
+.shipping-code-format{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px dashed rgba(180,120,40,.3);font-size:.78rem;font-weight:800;color:#5C2630}
+.shipping-code-format:last-child{border-bottom:0}
+.shipping-code-format strong{direction:ltr;font-family:Arial,sans-serif;color:#7C1D2D;flex:1}
+.shipping-code-copy{border:1px solid #D9A34B;border-radius:8px;background:#fff;color:#8A5B10;padding:5px 8px;font:inherit;font-size:.7rem;font-weight:900;cursor:pointer}
+.shipping-code-copy:hover,.shipping-code-copy:focus-visible{background:#C8102E;color:#fff;border-color:#C8102E;outline:none}
+.registration-help{display:none;margin:-3px 0 10px;color:#795A60;font-size:.72rem;line-height:1.55;text-align:center}
+.registration-help.show{display:block}
 @media(max-width:360px){.shipping-choice{padding:12px 9px;gap:7px}.shipping-choice-icon{width:35px;height:35px;flex-basis:35px}.shipping-choice strong{font-size:.8rem}.warehouse-copy-btn{padding-inline:7px;font-size:.68rem}}
 .home-calculator-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 20px}
 .home-calculator-grid .shipping-box{margin:0;min-width:0;padding:12px}
@@ -482,6 +496,18 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .zoom-overlay img{max-width:95%;max-height:95%;border-radius:8px}
 .zoom-close{position:absolute;top:20px;right:20px;color:#fff;font-size:1.8rem;cursor:pointer}
 .whatsapp-fab{position:fixed;bottom:100px;left:20px;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;box-shadow:0 8px 25px rgba(37,211,102,.5);cursor:pointer;z-index:200}
+
+/* SANAD assistant */
+.sanad-assistant-fab{position:fixed;right:18px;bottom:102px;width:58px;height:58px;border:0;border-radius:20px;background:linear-gradient(145deg,#8f1025,#d51b3a);color:#fff;display:grid;place-items:center;cursor:pointer;z-index:2400;box-shadow:0 12px 28px rgba(148,18,37,.32);transition:transform .2s,box-shadow .2s}
+.sanad-assistant-fab:hover,.sanad-assistant-fab:focus-visible{transform:translateY(-2px) scale(1.03);box-shadow:0 16px 32px rgba(148,18,37,.4);outline:3px solid rgba(200,16,46,.2)}
+.sanad-assistant-fab i{font-size:1.35rem}.sanad-assistant-fab::after{content:'مساعد سند';position:absolute;right:0;top:-27px;white-space:nowrap;background:var(--card-bg);color:var(--text-main);border:1px solid var(--border);border-radius:9px;padding:4px 8px;font:800 .65rem Tajawal,sans-serif;box-shadow:var(--shadow);opacity:0;transform:translateY(4px);transition:.2s;pointer-events:none}.sanad-assistant-fab:hover::after,.sanad-assistant-fab:focus-visible::after{opacity:1;transform:translateY(0)}
+.sanad-assistant-panel{position:fixed;right:18px;bottom:172px;width:min(390px,calc(100vw - 28px));height:min(610px,calc(100dvh - 205px));min-height:420px;background:var(--card-bg);border:1px solid var(--border);border-radius:24px;box-shadow:0 22px 60px rgba(75,8,20,.25);z-index:2350;display:flex;flex-direction:column;overflow:hidden;opacity:0;visibility:hidden;transform:translateY(16px) scale(.97);transform-origin:bottom right;transition:opacity .22s,transform .22s,visibility .22s}
+.sanad-assistant-panel.is-open{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+.sanad-assistant-head{display:flex;align-items:center;gap:10px;padding:14px 15px;background:linear-gradient(135deg,#971326,#d51b3a);color:#fff;flex:none}.sanad-assistant-avatar{width:39px;height:39px;border-radius:13px;background:#fff;color:var(--accent);display:grid;place-items:center;font-size:1.1rem;box-shadow:0 4px 12px rgba(0,0,0,.15)}.sanad-assistant-title{flex:1;min-width:0}.sanad-assistant-title strong{display:block;font-size:.94rem;font-weight:900}.sanad-assistant-title span{display:flex;align-items:center;gap:5px;margin-top:2px;color:#ffe6ea;font-size:.68rem}.sanad-assistant-online{width:7px;height:7px;border-radius:50%;background:#6ee7b7;box-shadow:0 0 0 3px rgba(110,231,183,.18)}.sanad-assistant-head button{width:32px;height:32px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;font-size:.9rem}.sanad-assistant-head button:hover{background:rgba(255,255,255,.25)}
+.sanad-assistant-welcome{padding:13px 15px 8px;background:linear-gradient(180deg,var(--accent-light),var(--card-bg));font-size:.76rem;line-height:1.75;color:var(--text-muted);border-bottom:1px solid var(--border)}.sanad-assistant-welcome strong{color:var(--text-main);font-size:.82rem}.sanad-assistant-messages{flex:1;overflow-y:auto;padding:13px 12px 8px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}.sanad-assistant-message{max-width:91%;display:flex;flex-direction:column;gap:4px}.sanad-assistant-message.bot{align-self:flex-start;align-items:flex-start}.sanad-assistant-message.user{align-self:flex-end;align-items:flex-end}.sanad-assistant-bubble{padding:10px 12px;border-radius:15px;line-height:1.75;font-size:.76rem;white-space:normal;word-break:break-word}.sanad-assistant-message.bot .sanad-assistant-bubble{background:var(--bg-alt);border:1px solid var(--border);border-top-right-radius:5px;color:var(--text-main)}.sanad-assistant-message.user .sanad-assistant-bubble{background:var(--accent);color:#fff;border-top-left-radius:5px}.sanad-assistant-time{font-size:.59rem;color:var(--text-muted);padding:0 4px}.sanad-assistant-bubble ul{margin:5px 0 0;padding-right:17px}.sanad-assistant-bubble li{margin:2px 0}.sanad-assistant-bubble b{font-weight:900}.sanad-assistant-prohibited-image{display:block;width:min(100%,260px);max-height:180px;object-fit:cover;border-radius:11px;border:1px solid var(--border);margin-top:9px;cursor:zoom-in;background:#fff}.sanad-assistant-image-btn{display:inline-flex;align-items:center;gap:5px;margin-top:7px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--accent);font:800 .68rem Tajawal,sans-serif;padding:6px 9px;cursor:pointer}.sanad-assistant-image-btn:hover{background:var(--accent);color:#fff}.sanad-assistant-quick{display:flex;gap:7px;overflow-x:auto;padding:7px 12px 9px;border-top:1px solid var(--border);scrollbar-width:none;flex:none}.sanad-assistant-quick::-webkit-scrollbar{display:none}.sanad-assistant-quick button{white-space:nowrap;border:1px solid var(--border);border-radius:18px;background:var(--accent-light);color:var(--accent);font:800 .68rem Tajawal,sans-serif;padding:7px 10px;cursor:pointer}.sanad-assistant-quick button:hover{background:var(--accent);color:#fff}.sanad-assistant-input{display:flex;align-items:flex-end;gap:7px;padding:9px 11px calc(10px + env(safe-area-inset-bottom));background:var(--card-bg);border-top:1px solid var(--border);flex:none}.sanad-assistant-input textarea{flex:1;min-height:38px;max-height:85px;resize:none;border:1px solid var(--border);border-radius:13px;background:var(--bg-alt);color:var(--text-main);padding:9px 11px;font:700 .75rem Tajawal,sans-serif;outline:none;line-height:1.5}.sanad-assistant-input textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}.sanad-assistant-send{width:39px;height:39px;border:0;border-radius:12px;background:var(--accent);color:#fff;cursor:pointer;display:grid;place-items:center}.sanad-assistant-send:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:480px){.sanad-assistant-fab{right:14px;bottom:96px}.sanad-assistant-panel{right:10px;bottom:158px;width:calc(100vw - 20px);height:min(620px,calc(100dvh - 180px));min-height:390px;border-radius:20px}.sanad-assistant-fab::after{display:none}}
+@media(prefers-reduced-motion:reduce){.sanad-assistant-panel,.sanad-assistant-fab{transition:none}}
+
 .text-center{text-align:center}
 .mt-20{margin-top:20px}
 #network-banner{position:fixed;top:env(safe-area-inset-top);right:50%;transform:translateX(50%);z-index:11000;width:min(calc(100% - 24px),456px);padding:10px 14px;border-radius:0 0 14px 14px;background:#B9152B;color:#fff;text-align:center;font-size:.82rem;font-weight:800;box-shadow:0 8px 20px rgba(148,18,37,.16)}
@@ -1157,6 +1183,30 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div id="notif-list"></div>
 </div>
 
+
+<button type="button" class="sanad-assistant-fab" id="sanad-assistant-fab" aria-label="فتح مساعد سند" aria-controls="sanad-assistant-panel" aria-expanded="false"><i class="fas fa-comments" aria-hidden="true"></i></button>
+<section class="sanad-assistant-panel" id="sanad-assistant-panel" role="dialog" aria-modal="false" aria-labelledby="sanad-assistant-title" aria-hidden="true">
+  <header class="sanad-assistant-head">
+    <div class="sanad-assistant-avatar" aria-hidden="true"><i class="fas fa-headset"></i></div>
+    <div class="sanad-assistant-title"><strong id="sanad-assistant-title">مساعد سند</strong><span><i class="sanad-assistant-online"></i> متاح لمساعدتك الآن</span></div>
+    <button type="button" id="sanad-assistant-minimize" aria-label="تصغير المحادثة"><i class="fas fa-minus"></i></button>
+    <button type="button" id="sanad-assistant-close" aria-label="إغلاق المحادثة"><i class="fas fa-times"></i></button>
+  </header>
+  <div class="sanad-assistant-welcome"><strong>أهلاً بك في سند</strong><br>اسألني عن الشحن، مستودع الصين، الطلبات أو المواد المحظورة وسأرشدك بالمعلومات المعتمدة.</div>
+  <div class="sanad-assistant-messages" id="sanad-assistant-messages" aria-live="polite"></div>
+  <div class="sanad-assistant-quick" aria-label="أسئلة سريعة">
+    <button type="button" data-assistant-question="شنو الفرق بين الشحن الجوي والبحري؟">جوي أم بحري؟</button>
+    <button type="button" data-assistant-question="شنو عنوان مستودع الصين؟">عنوان المستودع</button>
+    <button type="button" data-assistant-question="كيف نكتب كود سند على الصناديق؟">كود الصندوق</button>
+    <button type="button" data-assistant-question="شنو المواد المحظورة؟">المواد المحظورة</button>
+    <button type="button" data-assistant-question="كيف نطلب من 1688 أو تاوباو؟">الشراء من الصين</button>
+  </div>
+  <form class="sanad-assistant-input" id="sanad-assistant-form">
+    <textarea id="sanad-assistant-input" rows="1" maxlength="300" placeholder="اكتب سؤالك هنا…" aria-label="اكتب سؤالك لمساعد سند"></textarea>
+    <button type="submit" class="sanad-assistant-send" aria-label="إرسال السؤال"><i class="fas fa-paper-plane"></i></button>
+  </form>
+</section>
+
 <div class="zoom-overlay" id="zoom-overlay" onclick="closeZoom()"><i class="fas fa-times zoom-close"></i><img id="zoom-img" src=""></div>
 <div class="whatsapp-fab" onclick="openConfiguredWhatsApp()"><i class="fab fa-whatsapp"></i></div>
 
@@ -1239,6 +1289,60 @@ window.setTimeout(function(){
   document.addEventListener('dragstart', event => event.preventDefault());
   document.addEventListener('gesturestart', event => event.preventDefault(), {passive:false});
   document.addEventListener('touchmove', event => { if (event.touches.length > 1) event.preventDefault(); }, {passive:false});
+</script>
+
+
+<script>
+(function(){
+  const panel=document.getElementById('sanad-assistant-panel');
+  const fab=document.getElementById('sanad-assistant-fab');
+  const closeBtn=document.getElementById('sanad-assistant-close');
+  const minimizeBtn=document.getElementById('sanad-assistant-minimize');
+  const messages=document.getElementById('sanad-assistant-messages');
+  const form=document.getElementById('sanad-assistant-form');
+  const input=document.getElementById('sanad-assistant-input');
+  if(!panel||!fab||!messages||!form||!input)return;
+  const prohibitedImage='./assets/prohibited-items-bot.png';
+  const normalize=q=>String(q||'').toLowerCase().replace(/[؟?!.,،]/g,' ').replace(/\s+/g,' ').trim();
+  const now=()=>new Intl.DateTimeFormat('ar-LY',{hour:'2-digit',minute:'2-digit'}).format(new Date());
+  function scrollDown(){messages.scrollTop=messages.scrollHeight}
+  function addMessage(kind,content,options={}){
+    const row=document.createElement('div');row.className='sanad-assistant-message '+kind;
+    const bubble=document.createElement('div');bubble.className='sanad-assistant-bubble';
+    if(options.html)bubble.innerHTML=content;else bubble.textContent=content;
+    row.appendChild(bubble);
+    if(options.image){
+      const image=document.createElement('img');image.className='sanad-assistant-prohibited-image';image.src=prohibitedImage;image.alt='صورة المواد المحظورة في الشحن الجوي والبحري';image.loading='lazy';image.addEventListener('click',()=>window.openZoom?.(prohibitedImage));bubble.appendChild(image);
+      const button=document.createElement('button');button.type='button';button.className='sanad-assistant-image-btn';button.innerHTML='<i class="fas fa-expand"></i> تكبير صورة المواد المحظورة';button.addEventListener('click',()=>window.openZoom?.(prohibitedImage));bubble.appendChild(button);
+    }
+    const time=document.createElement('span');time.className='sanad-assistant-time';time.textContent=now();row.appendChild(time);messages.appendChild(row);scrollDown();
+  }
+  function answer(question){
+    const q=normalize(question);
+    if(!q)return {text:'اكتب سؤالك وسأساعدك بالمعلومة المناسبة.'};
+    if(/محظور|ممنوع|ممنوعات|حظر|الممنوع|قائمة الحظر|شنو الممنوع/.test(q))return {html:'هذه صورة قائمة المواد المحظورة في الشحن الجوي والبحري. راجعها قبل إرسال أي شحنة، وإذا كانت بضاعتك غير واضحة تواصل مع قسم المشتريات للتأكيد.',image:true};
+    if(/جوي|بحري|الفرق بين|اختار|أنسب/.test(q))return {html:'<b>الشحن الجوي ✈️</b><br>مناسب للطرود الأخف والأسرع، والمدة المعروضة في التطبيق 7–15 يوماً من تاريخ الإقلاع.<br><br><b>الشحن البحري 🚢</b><br>خيار اقتصادي للشحنات الكبيرة، والمدة المعروضة 45–55 يوماً من تاريخ الإبحار.<br><br>للتقدير استخدم «احسبها» واختر طريقة الشحن المناسبة.'};
+    if(/عنوان|مستودع|مخزن|الصين|佛山/.test(q)&&/رقم|هاتف|تواصل|اتصال/.test(q))return {html:'يمكنك التواصل مع مستودع الصين على:<br><b dir="ltr">+8617620978040</b><br><b dir="ltr">+8613268383710</b><br>وتجد أزرار النسخ في بطاقة المستودع بالصفحة الرئيسية.'};
+    if(/عنوان|مستودع|مخزن|الصين|佛山/.test(q))return {html:'عنوان مستودع سند في الصين:<br><b dir="ltr">佛山市南海区里水镇里和路得胜段99号 B1号仓库</b><br><br>انسخ العنوان من بطاقة «مستودع سند في الصين» ثم اكتبه مع كودك على الشحنة.'};
+    if(/كود|رمز|الصندوق|الكرتون|الشحنة/.test(q)&&/كتب|اكتب|أكتب|وين|مكان|طريقة/.test(q))return {html:'اكتب كود SANAD الخاص بك بوضوح على جميع صناديق الشحنة عند إرسالها إلى مستودع الشركة في الصين. إذا كان الكود متاحاً سيظهر لك في بطاقة الكود داخل حسابك؛ لا تستخدم كوداً تجريبياً أو كود شخص آخر.'};
+    if(/1688|تاوباو|taobao|شراء|تسوق|طلب من الصين/.test(q))return {html:'للطلب من 1688 أو تاوباو: اختر المنتج، راجع السعر والصور والتفاصيل، ثم أرسل رابط المنتج أو أضفه إلى السلة حسب المتاح في التطبيق. بعد تجهيز الطلب أرسل التفاصيل لقسم المشتريات عبر WhatsApp، واطلب التأكيد قبل الدفع.'};
+    if(/حاسب|احسب|تكلف|سعر الشحن|كم الشحن/.test(q))return {html:'افتح قسم «احسبها» من القائمة السفلية. اختر الشحن الجوي أو البحري، ثم أدخل نوع البضاعة والوزن أو الأبعاد وعدد الطرود. النتيجة تقديرية حسب الأسعار والإعدادات المعتمدة في التطبيق.'};
+    if(/واتساب|whatsapp|تواصل|اتصل|رقم الشركة|المشتريات/.test(q))return {html:'للتواصل مع قسم المشتريات استخدم زر WhatsApp داخل التطبيق أو الرقم <b dir="ltr">0914114181</b>. وللإدارة الرقم <b dir="ltr">0928573343</b>. أرسل رابط المنتج، الكمية، طريقة الشحن، وأي ملاحظات مهمة.'};
+    if(/طلباتي|طلب|اوردر|حالة|تأكيد/.test(q))return {html:'ستجد طلباتك في قسم «طلباتي». بعد حفظ الطلب تُفتح رسالة جاهزة في WhatsApp لإرسال التفاصيل إلى قسم المشتريات. إذا لم يفتح WhatsApp تلقائياً، استخدم خيار فتح المحادثة أو نسخ الرسالة.'};
+    if(/معلومات|بيانات|ارسال|أرسل|الشحنة|الشحن/.test(q))return {html:'قبل إرسال الشحنة جهّز: اسم العميل، كود SANAD، رابط أو وصف المنتجات، الكمية، الوزن أو الأبعاد إن توفرت، وطريقة الشحن المطلوبة. اكتب الكود على كل صندوق وتأكد من عدم وجود مواد محظورة.'};
+    if(/مرحبا|اهلا|أهلا|السلام|مساعدة|ساعد/.test(q))return {text:'أهلاً وسهلاً بك. أقدر أساعدك في الشحن الجوي والبحري، عنوان المستودع، كود الصناديق، الشراء من 1688 وتاوباو، الحاسبة والطلبات. اختر سؤالاً سريعاً أو اكتب سؤالك.'};
+    return {text:'أقدر أساعدك في: الشحن الجوي والبحري، عنوان وأرقام مستودع الصين، كود SANAD على الصناديق، الشراء من 1688 أو تاوباو، الحاسبة، الطلبات، التواصل، والمواد المحظورة. اكتب سؤالك بشكل أوضح أو اختر من الأسئلة السريعة.'};
+  }
+  function ask(question){const text=String(question||'').trim();if(!text)return;addMessage('user',text);const result=answer(text);window.setTimeout(()=>addMessage('bot',result.text||result.html,{html:Boolean(result.html),image:Boolean(result.image)}),180)}
+  function setOpen(open){panel.classList.toggle('is-open',open);panel.setAttribute('aria-hidden',String(!open));fab.setAttribute('aria-expanded',String(open));if(open){input.focus();scrollDown()}}
+  fab.addEventListener('click',()=>setOpen(!panel.classList.contains('is-open')));closeBtn?.addEventListener('click',()=>setOpen(false));minimizeBtn?.addEventListener('click',()=>setOpen(false));
+  form.addEventListener('submit',event=>{event.preventDefault();const text=input.value.trim();if(!text)return;input.value='';input.style.height='auto';ask(text)});
+  input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,85)+'px'});input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();form.requestSubmit()}});
+  document.querySelectorAll('[data-assistant-question]').forEach(button=>button.addEventListener('click',()=>ask(button.dataset.assistantQuestion)));
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&panel.classList.contains('is-open'))setOpen(false)});
+  addMessage('bot','أهلاً بك في مساعد سند. كيف نقدر نساعدك اليوم؟ اختر سؤالاً سريعاً أو اكتب استفسارك.',{html:false});
+  window.sanadAssistant={answer,ask,open:()=>setOpen(true),close:()=>setOpen(false)};
+})();
 </script>
 
 <script type="module">
