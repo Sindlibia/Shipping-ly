@@ -1,6 +1,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp } = require('firebase-admin/app');
 const { getDatabase } = require('firebase-admin/database');
+const { getAuth } = require('firebase-admin/auth');
 const {
   validateCustomerProfile,
   getHighestExistingCodeNumber,
@@ -245,6 +246,55 @@ exports.adminManageShippingCode = onCall({ region: 'europe-west1' }, async (requ
     return { imported: results.length, results };
   }
   throw new HttpsError('invalid-argument', 'عملية إدارة غير معروفة.');
+});
+
+exports.adminDeleteCustomerWithoutCode = onCall({ region: 'europe-west1' }, async (request) => {
+  const adminUid = await requireAdmin(request);
+  const uid = String(request.data?.uid || '').trim();
+  if (!uid || uid.length > 128) throw new HttpsError('invalid-argument', 'معرّف حساب العميل غير صالح.');
+  if (uid === adminUid) throw new HttpsError('permission-denied', 'لا يمكن حذف حساب المدير الذي يستخدم لوحة الإدارة.');
+
+  const [adminSnapshot, userSnapshot, linkedCodesSnapshot] = await Promise.all([
+    db.ref(`admins/${uid}`).once('value'),
+    db.ref(`users/${uid}`).once('value'),
+    db.ref('shippingCodes').orderByChild('uid').equalTo(uid).once('value')
+  ]);
+  if (adminSnapshot.val() === true) throw new HttpsError('permission-denied', 'حساب المدير محمي ولا يمكن حذفه من هذه القائمة.');
+  if (!userSnapshot.exists()) throw new HttpsError('not-found', 'ملف العميل غير موجود أو حُذف مسبقاً.');
+  const user = userSnapshot.val() || {};
+  const activeLinkedCode = Object.values(linkedCodesSnapshot.val() || {}).some((record) => record && record.active !== false && record.status !== 'historical-unlinked');
+  if (user.shippingCode || user.personalShippingCode || activeLinkedCode) {
+    throw new HttpsError('failed-precondition', 'لدى هذا الحساب كود شحن مرتبط؛ حدّث القائمة ولا يمكن حذفه من فئة بلا كود.');
+  }
+
+  try {
+    await getAuth().deleteUser(uid);
+  } catch (error) {
+    if (error.code !== 'auth/user-not-found') {
+      console.error('adminDeleteCustomerWithoutCode auth deletion failed', { uid, error });
+      throw new HttpsError('internal', 'تعذر حذف حساب تسجيل الدخول. لم يُحذف ملف العميل.');
+    }
+  }
+
+  const deletedAt = Date.now();
+  const archive = {
+    uid,
+    deletedAt,
+    deletedBy: adminUid,
+    reason: 'customer-account-without-active-shipping-code',
+    shippingCodeHistory: user.shippingCodeHistory || {},
+    ordersAndTrackingPreserved: true
+  };
+  try {
+    await db.ref().update({
+      [`users/${uid}`]: null,
+      [`adminDeletedCustomerAccounts/${uid}`]: archive
+    });
+  } catch (error) {
+    console.error('adminDeleteCustomerWithoutCode profile deletion failed after Auth deletion', { uid, error });
+    throw new HttpsError('internal', 'حُذف تسجيل الدخول، لكن تعذر أرشفة الملف؛ أعد المحاولة لإكمال التنظيف.');
+  }
+  return { uid, deleted: true, shippingCodeHistoryArchived: true, ordersAndTrackingPreserved: true };
 });
 
 exports.adminManageShipmentRecord = onCall({ region: 'europe-west1' }, async (request) => {
