@@ -2962,6 +2962,7 @@ try{await set(ref(db,'calculators/remittance'),cfg);refreshRemittanceAdminSummar
 let adminShippingCodeRows=[];
 function adminCodeEscape(value){const el=document.createElement('div');el.textContent=String(value??'');return el.innerHTML}
 function adminCodeDate(value){return value?new Date(Number(value)).toLocaleString('ar-LY',{dateStyle:'short',timeStyle:'short'}):'—'}
+function enrichAdminUsersFromOrders(users={},orders=[]){const merged=Object.fromEntries(Object.entries(users||{}).map(([uid,user])=>[uid,{...(user||{})}]));for(const order of orders||[]){const uid=String(order?.uid||'').trim();if(!uid)continue;const customer=order.customer||{};const current=merged[uid]||{};if(!current.fullName&&!current.displayName){const name=customer.name||customer.fullName||order.customerName;if(name)current.fullName=String(name).trim()}if(!current.whatsapp&&!current.phone&&!current.phoneNumber){const phone=order.customerPhone||customer.phone||customer.whatsapp;if(phone)current.whatsapp=String(phone).trim()}if(!current.createdAt&&order.createdAt)current.createdAt=order.createdAt;merged[uid]=current}return merged}
 function toggleAdminCalculatorForms(){const shipping=$('admin-shipping-enabled')?.checked===true,remittance=$('admin-transfer-enabled')?.checked===true;document.querySelectorAll('#admin-panel-calculators [data-calc-service=\"shipping\"]').forEach(section=>{section.style.display=shipping?'':'none'});document.querySelectorAll('#admin-panel-calculators [data-calc-service=\"remittance\"]').forEach(section=>{section.style.display=remittance?'':'none'});}
 function adminCodeHistory(user){return Object.entries(user?.shippingCodeHistory||{}).sort((a,b)=>(b[1]?.assignedAt||0)-(a[1]?.assignedAt||0)).map(([code,meta])=>`${code} (${adminCodeDate(meta?.assignedAt||meta?.retiredAt)})`).join(' • ')||'لا يوجد سجل سابق'}
 function adminShippingCodePackages(code){return Object.values(window.__adminTrackingPackages||{}).filter(item=>item?.shippingCode===code||item?.code===code).concat((window.__adminOrders||[]).filter(order=>order?.shippingCode===code||order?.customer?.shippingCode===code).map(order=>({trackingNumber:order.trackingNumber||order.trackingNo||order.orderId||order.fbKey,status:order.status||'طلب',createdAt:order.createdAt,source:'orders'})))}
@@ -3028,6 +3029,8 @@ window.loadAdminShippingCodes=async function(){
     const valueOf=result=>result.status==='fulfilled'&&result.value.exists()?result.value.val():{};
     const users=valueOf(usersResult),codes=valueOf(codesResult);
     window.__adminOrders=Object.values(valueOf(ordersResult)||{});window.__adminTrackingPackages=valueOf(packagesResult);
+    const adminUsers=enrichAdminUsersFromOrders(users,window.__adminOrders);
+    Object.assign(users,adminUsers);
     adminShippingCodeRows=buildAdminShippingCodeRows(users,codes);
     const trackingCounts=Object.values(window.__adminTrackingPackages||{}).reduce((counts,item)=>{if(item?.uid)counts[item.uid]=(counts[item.uid]||0)+1;return counts},{});
     adminShippingCodeRows.forEach(row=>{row.trackingCount=trackingCounts[row.uid]||0});
@@ -3083,9 +3086,10 @@ window.loadAdminTracking=async function(){
   const status=$('admin-tracking-load-status');if(status){status.style.display='none';status.textContent=''}
   try{
     const [packagesResult,usersResult,codesResult]=await Promise.allSettled([get(ref(db,'trackingPackages')),get(ref(db,'users')),get(ref(db,'shippingCodes'))]);
+    const ordersResult=await get(ref(db,'orders')).catch(()=>({exists:()=>false,val:()=>({})}));
     if(packagesResult.status==='rejected')throw packagesResult.reason;
     const valueOf=result=>result.status==='fulfilled'&&result.value.exists()?result.value.val():{};
-    const users=valueOf(usersResult),codes=valueOf(codesResult),customers=buildAdminCustomerLookup(users,codes);
+    const users=valueOf(usersResult),codes=valueOf(codesResult),orders=valueOf(ordersResult),adminUsers=enrichAdminUsersFromOrders(users,Object.values(orders||{})),customers=buildAdminCustomerLookup(adminUsers,codes);
     const packages=valueOf(packagesResult);
     adminTrackingRows=Object.entries(packages).filter(([,item])=>item&&typeof item==='object').map(([id,item])=>{
       const customer=customers[item.uid]||{};
