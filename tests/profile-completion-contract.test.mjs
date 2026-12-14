@@ -26,3 +26,10 @@ test('local account archive does not force a Firebase sign-out during login', ()
   assert.match(html, /local account archive flag found/);
   assert.doesNotMatch(html, /if\(state\.userData\.accountStatus==='disabled'\)\{[\s\S]*?await signOut\(auth\)/);
 });
+
+
+test('protected developer admin is restored from a previous local archive on login', () => {
+  assert.match(html, /isProtectedAdmin/);
+  assert.match(html, /accountStatus:'active'/);
+  assert.match(html, /استعادة حساب الإدارة/);
+});
