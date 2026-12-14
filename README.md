@@ -101,3 +101,20 @@ firebase deploy --only functions:adminManageTracking,database
 ```bash
 firebase deploy --only functions:requestOrderReturn,database
 ```
+
+## SANAD BOT الداخلي
+
+يحتوي التطبيق على مساعد **SANAD BOT** عربي يعمل بالكامل داخل الواجهة وRealtime Database، من دون OpenAI أو Gemini أو Claude أو أي مفتاح API خارجي. يستخدم المحرك `sanad-bot-core.mjs` تطبيع العربية، الكلمات المفتاحية والمرادفات، صيغ الأسئلة، الأولوية، درجة الثقة، كشف الغموض والسياق المختصر؛ لذلك لا يخترع حالة طلب أو رقم تتبع أو سعراً غير موجود في بيانات الحساب.
+
+يستطيع العميل فتح البوت من بطاقة الحساب، طرح أسئلة عن الشحن الجوي والبحري والممنوعات والتتبع والتواصل، ومتابعة أسئلة مثل «والبحري؟». عند السؤال عن طلب أو تتبع، يقرأ البوت بيانات الحساب المصادق عليه فقط من `state.orders` و`state.customerTracking`. تُحفظ المحادثات تحت `/sanadBot/conversations/{uid}`، بينما تُحفظ الأسئلة غير المجابة تحت `/sanadBot/unanswered` لمراجعتها من الإدارة.
+
+يُدار المحتوى من تبويب **SANAD BOT** داخل لوحة الإدارة الحالية. يستطيع المدير إضافة وتعديل وحذف إجابات قاعدة المعرفة، وتحديد التصنيف والأولوية والصيغ البديلة والكلمات المفتاحية والتفعيل، مع حفظ `updatedAt` و`updatedBy`. عند عدم وجود قاعدة معرفة في Firebase يستخدم التطبيق قاعدة افتراضية مضمّنة، ولا تُعد هذه القاعدة بديلاً عن بيانات الأسعار والطلبات الحية.
+
+أضيفت مسارات قواعد محمية في `database.rules.json`: قراءة قاعدة المعرفة والإعدادات للمستخدم المصادق، كتابة المدير فقط، وقراءة/كتابة محادثة المستخدم لنفس UID أو المدير. لا تفتح قواعد SANAD BOT قراءة `orders` أو `trackingPackages` للعامة، ولا تمنح العميل صلاحية قراءة محادثات UID آخر. بعد مراجعة نسخة الإنتاج انشر القواعد من بيئة Firebase موثوقة:
+
+```bash
+firebase deploy --only database
+firebase deploy --only functions:completeCustomerProfile,functions:adminManageTracking,functions:requestOrderReturn
+```
+
+لا ينشر GitHub Pages قواعد Realtime Database أو Cloud Functions تلقائياً؛ تحقق من المشروع والنسخة المستهدفة قبل النشر، وخذ نسخة احتياطية من القواعد الحالية.

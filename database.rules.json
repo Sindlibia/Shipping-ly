@@ -279,6 +279,40 @@
       ".read": false,
       ".write": false
     },
+    "sanadBot": {
+      "knowledgeBase": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".indexOn": ["active", "category", "priority", "updatedAt"],
+        "$entryId": {
+          ".validate": "newData.hasChildren(['question','answer','active']) && newData.child('question').isString() && newData.child('question').val().length >= 2 && newData.child('question').val().length <= 500 && newData.child('answer').isString() && newData.child('answer').val().length >= 2 && newData.child('answer').val().length <= 5000 && newData.child('active').isBoolean() && (!newData.child('category').exists() || newData.child('category').isString()) && (!newData.child('priority').exists() || newData.child('priority').isNumber())"
+        }
+      },
+      "settings": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "newData.hasChildren(['threshold']) && newData.child('threshold').isNumber() && newData.child('threshold').val() >= 0.2 && newData.child('threshold').val() <= 0.95"
+      },
+      "unanswered": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".indexOn": ["createdAt", "uid", "status"],
+        "$questionId": {
+          ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || (!data.exists() && newData.child('uid').val() === auth.uid))",
+          ".validate": "newData.hasChildren(['uid','question','createdAt','status']) && newData.child('uid').isString() && newData.child('question').isString() && newData.child('question').val().length >= 1 && newData.child('question').val().length <= 1000 && newData.child('createdAt').isNumber() && (newData.child('status').val() === 'new' || newData.child('status').val() === 'reviewed')"
+        }
+      },
+      "conversations": {
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+          ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+          ".indexOn": ["createdAt"],
+          "$messageId": {
+            ".validate": "newData.hasChildren(['uid','question','answer','createdAt']) && newData.child('uid').val() === $uid && newData.child('question').isString() && newData.child('question').val().length <= 1000 && newData.child('answer').isString() && newData.child('answer').val().length <= 5000 && newData.child('createdAt').isNumber()"
+          }
+        }
+      }
+    },
     "adminDeletedCustomerAccounts": {
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       ".write": false
