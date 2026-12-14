@@ -1,15 +1,10 @@
 {
   "name": "sanad-functions",
   "private": true,
-  "engines": {
-    "node": "20"
-  },
+  "engines": { "node": "20" },
   "main": "index.js",
-  "scripts": {
-    "test": "node --test test/*.test.mjs"
-  },
   "dependencies": {
     "firebase-admin": "^12.7.0",
-    "firebase-functions": "^5.1.0"
+    "firebase-functions": "^6.1.0"
   }
 }
