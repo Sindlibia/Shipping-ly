@@ -162,3 +162,20 @@ test('customer lookup supports historical name and phone fields with an indexed 
   const lookup = buildAdminCustomerLookup({ uid3: { customerName: 'خالد علي', phoneNumber: '0911111111' } }, { MMT_MW0033: { uid: 'uid3', active: true } });
   assert.deepEqual(lookup.uid3, { uid: 'uid3', fullName: 'خالد علي', phone: '0911111111', shippingCode: 'MMT_MW0033' });
 });
+
+test('admin can delete only a selected no-code customer account and retains historical records', () => {
+  assert.match(html, /حذف حساب بلا كود/);
+  assert.match(html, /requestNoCodeCustomerDelete/);
+  assert.match(html, /deleteNoCodeCustomerAccount/);
+  assert.match(html, /سيُحذف تسجيل الدخول وملف العميل/);
+  assert.match(html, /تُحفظ الطلبات وسجلات التتبع والشحن كما هي/);
+  assert.match(backend, /exports\.adminDeleteCustomerWithoutCode = onCall[\s\S]*const adminUid = await requireAdmin\(request\)/);
+  assert.match(backend, /adminSnapshot\.val\(\) === true/);
+  assert.match(backend, /user\.shippingCode \|\| user\.personalShippingCode \|\| activeLinkedCode/);
+  assert.match(backend, /getAuth\(\)\.deleteUser\(uid\)/);
+  assert.match(backend, /\[`users\/\$\{uid\}`\]: null/);
+  assert.match(backend, /\[`adminDeletedCustomerAccounts\/\$\{uid\}`\]: archive/);
+  assert.match(backend, /ordersAndTrackingPreserved: true/);
+  assert.equal(rules.rules.adminDeletedCustomerAccounts['.write'], false);
+  assert.match(rules.rules.adminDeletedCustomerAccounts['.read'], /root\.child\('admins'\)/);
+});
