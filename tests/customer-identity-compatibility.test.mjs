@@ -53,9 +53,14 @@ test('admin dashboard enriches missing database profiles from Firebase Auth', ()
   assert.match(backend, /exports\.adminListCustomerAccounts = onCall/);
   assert.match(backend, /getAuth\(\)\.listUsers\(1000/);
   assert.match(backend, /await requireAdmin\(request\)/);
+  assert.match(backend, /source: 'firebase-auth'/);
+  assert.match(backend, /source: 'database-fallback'/);
+  assert.match(backend, /authUnavailable: true/);
+  assert.match(backend, /using users fallback/);
   assert.match(html, /adminListCustomerAccountsCallable/);
   assert.match(html, /enrichAdminUsersFromAuth/);
   assert.match(html, /authAccountsResult/);
+  assert.match(html, /authPayload\.authUnavailable/);
 });
 
 test('old account identity is used in tracking and shipment records', () => {

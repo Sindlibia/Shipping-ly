@@ -3375,7 +3375,8 @@ window.loadAdminShippingCodes=async function(){
     const valueOf=result=>result.status==='fulfilled'&&result.value.exists()?result.value.val():{};
     const users=valueOf(usersResult),codes=valueOf(codesResult);
     window.__adminOrders=Object.values(valueOf(ordersResult)||{});window.__adminTrackingPackages=valueOf(packagesResult);
-    const authAccounts=authAccountsResult.status==='fulfilled'?(authAccountsResult.value.data?.accounts||[]):[];
+    const authPayload=authAccountsResult.status==='fulfilled'?(authAccountsResult.value.data||{}):{};
+    const authAccounts=authPayload.accounts||[];
     const adminUsers=enrichAdminUsersFromAuth(enrichAdminUsersFromOrders(users,window.__adminOrders),authAccounts);
     Object.assign(users,adminUsers);
     adminShippingCodeRows=buildAdminShippingCodeRows(users,codes);
@@ -3387,6 +3388,7 @@ window.loadAdminShippingCodes=async function(){
     if(ordersResult.status==='rejected')warnings.push(`الطلبات (${ordersResult.reason?.code||'خطأ قراءة'})`);
     if(packagesResult.status==='rejected')warnings.push(`الحزم (${packagesResult.reason?.code||'خطأ قراءة'})`);
     if(authAccountsResult.status==='rejected')warnings.push(`حسابات التسجيل القديمة (${authAccountsResult.reason?.code||'خطأ قراءة'})`);
+    else if(authPayload.authUnavailable)warnings.push('تم استخدام سجلات العملاء المحفوظة مؤقتاً؛ حسابات Firebase Auth القديمة غير متاحة حالياً');
     if(status&&warnings.length){status.textContent=`عرض البيانات المتاحة؛ تعذر تحميل: ${warnings.join('، ')}. تحقق من اتصال Firebase وصلاحية المدير.`;status.style.display='block'}
     renderAdminShippingCodes();
   }catch(error){

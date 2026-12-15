@@ -144,23 +144,51 @@ function requireAdmin(request) {
 // to enrich the dashboard; it never changes or deletes customer data.
 exports.adminListCustomerAccounts = onCall({ region: 'europe-west1' }, async (request) => {
   await requireAdmin(request);
-  const accounts = [];
-  let pageToken;
-  do {
-    const page = await getAuth().listUsers(1000, pageToken);
-    for (const user of page.users) {
-      accounts.push({
-        uid: user.uid,
+  try {
+    const accounts = [];
+    let pageToken;
+    do {
+      const page = await getAuth().listUsers(1000, pageToken);
+      for (const user of page.users) {
+        accounts.push({
+          uid: user.uid,
+          email: user.email || '',
+          fullName: user.displayName || '',
+          whatsapp: user.phoneNumber || '',
+          createdAt: user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : null,
+          disabled: user.disabled === true
+        });
+      }
+      pageToken = page.pageToken;
+    } while (pageToken);
+    return { accounts, source: 'firebase-auth' };
+  } catch (error) {
+    // Auth listing can fail when the Identity Toolkit API is temporarily
+    // unavailable or the deployed service account lacks the Auth viewer role.
+    // Keep the admin dashboard usable from the existing database profiles and
+    // never manufacture historical accounts or alter any customer record.
+    console.error('adminListCustomerAccounts Auth listing failed; using users fallback', {
+      code: error?.code || 'unknown',
+      message: error?.message || String(error)
+    });
+    const usersSnapshot = await db.ref('users').once('value');
+    const users = usersSnapshot.val() || {};
+    const accounts = Object.entries(users)
+      .filter(([, user]) => user && typeof user === 'object')
+      .map(([uid, user]) => ({
+        uid,
         email: user.email || '',
-        fullName: user.displayName || '',
-        whatsapp: user.phoneNumber || '',
-        createdAt: user.metadata?.creationTime ? Date.parse(user.metadata.creationTime) : null,
-        disabled: user.disabled === true
-      });
-    }
-    pageToken = page.pageToken;
-  } while (pageToken);
-  return { accounts };
+        fullName: user.fullName || user.displayName || '',
+        whatsapp: user.whatsapp || user.phoneNumber || '',
+        createdAt: user.createdAt || null,
+        disabled: user.disabled === true || user.accountStatus === 'disabled'
+      }));
+    return {
+      accounts,
+      source: 'database-fallback',
+      authUnavailable: true
+    };
+  }
 });
 
 function cleanManualCode(value) {
