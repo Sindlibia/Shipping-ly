@@ -1250,6 +1250,14 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <p style="font-size:.75rem;color:var(--text-muted);margin-top:10px;text-align:center"><i class="fas fa-info-circle"></i> يُحسب تلقائياً على مجموع سلة المشتريات</p>
 </div>
 
+<div class="calc-settings-section" id="admin-shipping-code-visibility-settings">
+<h4><i class="fas fa-eye-slash" style="color:var(--accent)"></i> ظهور كود الشحن للعملاء</h4>
+<p class="admin-help-text" style="margin-bottom:12px">عند تفعيل هذا الخيار يختفي كود الشحن من واجهة جميع العملاء، وسجلات الشحن والفواتير الخاصة بهم. يبقى الكود محفوظاً في النظام ويظل ظاهراً للإدارة والتتبع.</p>
+<label style="display:flex;align-items:center;gap:10px;font-weight:800;cursor:pointer"><input id="admin-hide-shipping-code" type="checkbox" style="width:19px;height:19px;accent-color:var(--accent)"> إخفاء كود الشحن عن العملاء</label>
+<div id="admin-shipping-code-visibility-status" style="margin-top:10px;font-size:.76rem;color:var(--text-muted)">جاري تحميل الإعداد...</div>
+<button type="button" class="admin-action-btn success" style="width:100%;justify-content:center;margin-top:14px" onclick="saveShippingCodeVisibilitySettings()"><i class="fas fa-save"></i> حفظ إعداد ظهور الكود</button>
+</div>
+
 <button class="admin-action-btn secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="seedData()"><i class="fas fa-database"></i> بيانات افتراضية</button>
 
 </div>
@@ -1675,7 +1683,7 @@ const state = {
 	darkMode: localStorage.getItem('dark_mode') === 'true',
 	wishlist: [], products: cachedProducts, banners: {}, chinaWarehouse: {...DEFAULT_CHINA_WAREHOUSE},
 	orders: [], revenueResetAt: 0, sortBy: 'default',
-	listeners: [], reviewRating: 0, lastOrderStatuses: {}, calculators: null, customerShipmentRecords: []
+	listeners: [], reviewRating: 0, lastOrderStatuses: {}, calculators: null, customerShipmentRecords: [], shippingCodeHidden: false
 	};
 let store1688CommissionPercent = 0;
 let remote1688Products = [];
@@ -1839,13 +1847,17 @@ function startAdminPresenceCount(){
   },error=>{if(value)value.textContent='—';console.warn('[SANAD] admin presence count:',error)});
 }
 
+function isShippingCodeHiddenForCustomers(){return state.shippingCodeHidden===true&&!state.isAdmin}
+function customerShippingCode(code){return isShippingCodeHiddenForCustomers()?'':(code||'')}
 function setPersonalShippingCode(code){
 const valid=typeof code==='string' && /^MMT_MW\d{4}$/.test(code);
-const values={code:valid?code:'—',air:valid?`AIR - ${code}`:'—',sea:valid?`SEA - ${code}`:'—'};
+const values={code:valid?customerShippingCode(code):'—',air:valid&&customerShippingCode(code)?`AIR - ${code}`:'—',sea:valid&&customerShippingCode(code)?`SEA - ${code}`:'—'};
 for(const [id,value] of [['personal-shipping-code',values.code],['personal-air-code',values.air],['personal-sea-code',values.sea]]){const el=$(id);if(el)el.textContent=value}
 }
-function renderPersonalShippingCode(){setPersonalShippingCode(state.userData?.shippingCode||state.userData?.personalShippingCode||state.userData?.personalCode||'')}
+function applyShippingCodeVisibility(){const hidden=isShippingCodeHiddenForCustomers();const card=$('customer-shipping-code-card');if(card)card.classList.toggle('hidden',hidden);setPersonalShippingCode(state.userData?.shippingCode||state.userData?.personalShippingCode||state.userData?.personalCode||'')}
+function renderPersonalShippingCode(){applyShippingCodeVisibility()}
 window.copyShippingCodeValue=async function(button){
+if(isShippingCodeHiddenForCustomers())return showToast('كود الشحن مخفي حالياً من إعدادات الإدارة.','info');
 const code=state.userData?.shippingCode||state.userData?.personalShippingCode||state.userData?.personalCode;if(!code){showToast('لا يوجد كود شحن مرتبط بحسابك. تواصل مع الإدارة للمساعدة.','info');return}
 const key=button?.dataset.shippingCopy;const value=key==='air'?`AIR - ${code}`:key==='sea'?`SEA - ${code}`:code;
 try{await copyText(value);showToast('تم نسخ كود الشحن ✓','success')}catch(_){showToast('تعذر النسخ تلقائياً؛ اضغط مطولاً على النص لنسخه','error')}
@@ -2079,14 +2091,14 @@ function updateAdminUI(){const badge = $('admin-badge'),adminMenu=$('admin-acces
 function trackingMethodLabel(method){return method==='air'?'جوي':method==='sea'?'بحري':'غير محددة'}
 function renderCustomerTracking(records=state.customerTracking||[]){const list=$('customer-tracking-list'),count=$('customer-tracking-count');if(!list)return;const items=Array.isArray(records)?records:[];if(count)count.textContent=items.length?`${items.length} رقم تتبع`:'';if(!items.length){list.innerHTML='<div class="empty-state" style="padding:16px"><i class="fas fa-box-open"></i><h3>لا توجد أرقام تتبع حالياً</h3></div>';return}list.innerHTML='';items.forEach(item=>{const card=document.createElement('div');card.style.cssText='background:var(--bg-alt);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:9px';const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';const number=document.createElement('strong');number.dir='ltr';number.textContent=item.trackingNumber||'—';const copy=document.createElement('button');copy.className='admin-action-btn secondary';copy.type='button';copy.innerHTML='<i class="far fa-copy"></i> نسخ';copy.onclick=()=>copyText(item.trackingNumber||'', 'تم نسخ رقم التتبع ✓');head.append(number,copy);card.appendChild(head);const meta=document.createElement('p');meta.style.cssText='font-size:.76rem;color:var(--text-muted);line-height:1.8;margin:7px 0';meta.textContent=`المورد: ${item.supplierName||'غير متوفر'} • الشحن: ${trackingMethodLabel(item.shippingMethod)} • آخر تحديث: ${item.updatedAt?new Date(item.updatedAt).toLocaleString('ar-LY'):'—'}`;card.appendChild(meta);const status=document.createElement('div');status.style.cssText='font-weight:800;color:var(--accent);font-size:.8rem';status.textContent=item.status||'—';card.appendChild(status);if(item.customerNote){const note=document.createElement('p');note.style.cssText='font-size:.78rem;margin:8px 0 0;line-height:1.7';note.textContent=item.customerNote;card.appendChild(note)}list.appendChild(card)})}
 function shipmentDate(value){return value?new Date(value).toLocaleString('ar-LY',{dateStyle:'medium',timeStyle:'short'}):'—'}
-function renderCustomerShipmentRecords(records=state.customerShipmentRecords||[]){const list=$('customer-shipment-list'),count=$('customer-shipment-count');if(!list)return;const items=Array.isArray(records)?records:[];if(count)count.textContent=items.length?`${items.length} شحنات`:'';if(!items.length){list.innerHTML='<div class="empty-state" style="padding:16px"><i class="fas fa-box-open"></i><h3>لا توجد سجلات شحن حالياً</h3></div>';return}list.innerHTML='';items.forEach(record=>{const card=document.createElement('article');card.style.cssText='background:var(--bg-alt);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:10px';const title=document.createElement('div');title.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:start';const name=document.createElement('strong');name.textContent=record.reference||`شحنة ${String(record.shipmentId||'').slice(-6)}`;const code=document.createElement('small');code.dir='ltr';code.textContent=record.personalCode||'';title.append(name,code);card.append(title);const currentIndex=Math.max(0,SHIPMENT_STAGES.indexOf(record.status));const current=document.createElement('p');current.style.cssText='color:var(--accent);font-weight:900;margin:10px 0';current.textContent=`الحالة الحالية: ${record.status||SHIPMENT_STAGES[0]}`;card.append(current);const history=Object.values(record.history||{}).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));const statusTimes=new Map();history.forEach(event=>{if(event.status)statusTimes.set(event.status,event.updatedAt)});const timeline=document.createElement('ol');timeline.style.cssText='list-style:none;margin:0;padding:0 18px 0 0;border-right:2px solid var(--border)';SHIPMENT_STAGES.forEach((stage,index)=>{const step=document.createElement('li');step.style.cssText=`position:relative;padding:0 0 12px 0;color:${index<currentIndex?'var(--text-main)':index===currentIndex?'var(--accent)':'var(--text-muted)'};font-size:.78rem;line-height:1.55`;step.textContent=`${index<currentIndex?'✓ ':index===currentIndex?'● ':'○ '}${stage}`;if(statusTimes.has(stage)){const date=document.createElement('small');date.style.cssText='display:block;color:var(--text-muted);font-size:.69rem';date.textContent=shipmentDate(statusTimes.get(stage));step.append(date)}timeline.append(step)});card.append(timeline);const historyTitle=document.createElement('strong');historyTitle.style.cssText='display:block;margin-top:10px;font-size:.8rem';historyTitle.textContent='سجل التغييرات (من الأقدم إلى الأحدث)';card.append(historyTitle);const historyList=document.createElement('ol');historyList.style.cssText='padding-right:20px;margin:6px 0 0';history.forEach(event=>{const row=document.createElement('li');row.style.cssText='font-size:.75rem;line-height:1.65;margin:5px 0;color:var(--text-muted)';row.textContent=`${shipmentDate(event.updatedAt)} — ${event.status||'تحديث'}${event.note?` — ${event.note}`:''}`;historyList.append(row)});card.append(historyList);list.append(card)})}
+function renderCustomerShipmentRecords(records=state.customerShipmentRecords||[]){const list=$('customer-shipment-list'),count=$('customer-shipment-count');if(!list)return;const items=Array.isArray(records)?records:[];if(count)count.textContent=items.length?`${items.length} شحنات`:'';if(!items.length){list.innerHTML='<div class="empty-state" style="padding:16px"><i class="fas fa-box-open"></i><h3>لا توجد سجلات شحن حالياً</h3></div>';return}list.innerHTML='';items.forEach(record=>{const card=document.createElement('article');card.style.cssText='background:var(--bg-alt);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:10px';const title=document.createElement('div');title.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:start';const name=document.createElement('strong');name.textContent=record.reference||`شحنة ${String(record.shipmentId||'').slice(-6)}`;const code=document.createElement('small');code.dir='ltr';code.textContent=customerShippingCode(record.personalCode||'');title.append(name,code);card.append(title);const currentIndex=Math.max(0,SHIPMENT_STAGES.indexOf(record.status));const current=document.createElement('p');current.style.cssText='color:var(--accent);font-weight:900;margin:10px 0';current.textContent=`الحالة الحالية: ${record.status||SHIPMENT_STAGES[0]}`;card.append(current);const history=Object.values(record.history||{}).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));const statusTimes=new Map();history.forEach(event=>{if(event.status)statusTimes.set(event.status,event.updatedAt)});const timeline=document.createElement('ol');timeline.style.cssText='list-style:none;margin:0;padding:0 18px 0 0;border-right:2px solid var(--border)';SHIPMENT_STAGES.forEach((stage,index)=>{const step=document.createElement('li');step.style.cssText=`position:relative;padding:0 0 12px 0;color:${index<currentIndex?'var(--text-main)':index===currentIndex?'var(--accent)':'var(--text-muted)'};font-size:.78rem;line-height:1.55`;step.textContent=`${index<currentIndex?'✓ ':index===currentIndex?'● ':'○ '}${stage}`;if(statusTimes.has(stage)){const date=document.createElement('small');date.style.cssText='display:block;color:var(--text-muted);font-size:.69rem';date.textContent=shipmentDate(statusTimes.get(stage));step.append(date)}timeline.append(step)});card.append(timeline);const historyTitle=document.createElement('strong');historyTitle.style.cssText='display:block;margin-top:10px;font-size:.8rem';historyTitle.textContent='سجل التغييرات (من الأقدم إلى الأحدث)';card.append(historyTitle);const historyList=document.createElement('ol');historyList.style.cssText='padding-right:20px;margin:6px 0 0';history.forEach(event=>{const row=document.createElement('li');row.style.cssText='font-size:.75rem;line-height:1.65;margin:5px 0;color:var(--text-muted)';row.textContent=`${shipmentDate(event.updatedAt)} — ${event.status||'تحديث'}${event.note?` — ${event.note}`:''}`;historyList.append(row)});card.append(historyList);list.append(card)})}
 function updateExchangeRateDisplay(){const lyd=$('account-rate-lyd'),cny=$('account-rate-cny');if(lyd)lyd.textContent=state.rateLYD;if(cny)cny.textContent=state.rateCNY}
 
 async function saveUserField(key, value){if(!state.user) return;try{await update(ref(db, `users/${state.user.uid}`), {[key]: value})}catch(e){console.warn(e)}}
 
 async function loadFromFirebase(){
 try{
-const [prodSnap, rateSnap, bannerSnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'banners'))]);
+const [prodSnap, rateSnap, bannerSnap, shippingCodeVisibilitySnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'banners')), get(ref(db,'settings/shippingCodeVisibility'))]);
 const warehouseSnap = await get(ref(db,'settings/chinaWarehouse')).catch(error => {console.warn('[SANAD] warehouse settings:',error);return null});
 if(prodSnap.exists()) state.products = Object.entries(prodSnap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));
 else await seedData(true);
@@ -2097,6 +2109,8 @@ cacheRates();
 updateExchangeRateDisplay();
 if(bannerSnap.exists()) state.banners = bannerSnap.val(); else state.banners = DEMO_BANNERS;
 if(warehouseSnap?.exists()) state.chinaWarehouse = normalizeChinaWarehouse(warehouseSnap.val());
+state.shippingCodeHidden=shippingCodeVisibilitySnap?.exists()&&shippingCodeVisibilitySnap.val()?.hideFromCustomers===true;
+applyShippingCodeVisibility();
 renderChinaWarehouseCard();
 setSyncStatus('connected');
 renderAll();
@@ -2128,6 +2142,7 @@ function attachRealtimeListeners(){
 state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){state.products = Object.entries(snap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));productLoadStatus='ready';cacheProducts(state.products);filterStoreProducts();filterHomeProducts();renderFlash();renderBanners();if($('admin-screen')?.classList.contains('show')) loadAdminProducts()}}));
 	state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;cacheRates();updateExchangeRateDisplay();calculateRemittanceEstimate();renderCart();if(currentProduct) updateDetailPrice()}}));
 	state.listeners.push(onValue(ref(db,'settings/store1688'), snap => {if(snap.exists()){store1688CommissionPercent=Math.max(0,Math.min(100,Number(snap.val()?.commissionPercent)||0));reprice1688Cart();filterStoreProducts();if(currentProduct?.store==='1688')updateDetailPrice();renderCart()}}));
+	state.listeners.push(onValue(ref(db,'settings/shippingCodeVisibility'), snap => {state.shippingCodeHidden=snap.exists()&&snap.val()?.hideFromCustomers===true;applyShippingCodeVisibility();if($('admin-hide-shipping-code'))$('admin-hide-shipping-code').checked=state.shippingCodeHidden;if($('admin-shipping-code-visibility-status'))$('admin-shipping-code-visibility-status').textContent=state.shippingCodeHidden?'الحالة الحالية: الكود مخفي عن العملاء.':'الحالة الحالية: الكود ظاهر للعملاء.'},error=>console.warn('[SANAD] shipping code visibility listener:',error)));
 	state.listeners.push(onValue(ref(db,'settings/chinaWarehouse'), snap => {if(snap.exists()){state.chinaWarehouse=normalizeChinaWarehouse(snap.val());renderChinaWarehouseCard()}}, error => console.warn('[SANAD] warehouse listener:',error)));
 	state.listeners.push(onValue(ref(db,'banners'), snap => {if(snap.exists()){state.banners = snap.val();renderBanners()}}));
 	const updateCalculatorSection=(section,snap)=>{state.calculators=state.calculators&&typeof state.calculators==='object'?state.calculators:{};state.calculators[section]=snap.exists()?snap.val():null;refreshCalculatorUI();if($('admin-screen')?.classList.contains('show'))loadCalculatorAdminForm()};
@@ -2694,7 +2709,7 @@ userOrders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 	}catch(err){c.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle" style="color:var(--warning)"></i><h3>تعذر التحميل</h3></div>'}
 	};
 
-window.loadCustomerInvoices=async function(){const c=$('orders-container');if(!c||!state.user)return;try{const snap=await get(query(ref(db,'shippingInvoices'),orderByChild('customerUid'),equalTo(state.user.uid)));if(!snap.exists())return;const box=document.createElement('div');box.className='company-info-card';box.innerHTML='<h3 style="font-size:1rem;color:var(--accent);margin-bottom:10px"><i class="fas fa-file-invoice-dollar"></i> فواتير الشحن</h3>'+Object.values(snap.val()).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(i=>`<div style="border-top:1px solid var(--border);padding:10px 0;font-size:.78rem;line-height:1.8"><b>${i.shippingCode||'—'}</b> — ${i.method==='air'?'جوي':'بحري'}<br>${i.method==='air'?`الوزن: ${i.weight||0} كجم`:`الحجم: ${i.volume||0} CBM`} • السعر: ${i.rate||0} USD للوحدة<br>الإجمالي: ${i.totalUSD||0} USD × ${i.exchangeRate||0} = <b>${invoiceMoney(i.totalLYD)} د.ل</b><br><span style="color:${i.status==='approved'?'var(--success)':'var(--warning)'}">${i.status==='approved'?'فاتورة معتمدة':'فاتورة تقديرية'}</span> • الدفع: ${i.paymentStatus==='paid'?'مكتمل':'غير مدفوع'}</div>`).join('');c.prepend(box)}catch(e){console.warn('[SANAD] invoices:',e)}};
+window.loadCustomerInvoices=async function(){const c=$('orders-container');if(!c||!state.user)return;try{const snap=await get(query(ref(db,'shippingInvoices'),orderByChild('customerUid'),equalTo(state.user.uid)));if(!snap.exists())return;const box=document.createElement('div');box.className='company-info-card';box.innerHTML='<h3 style="font-size:1rem;color:var(--accent);margin-bottom:10px"><i class="fas fa-file-invoice-dollar"></i> فواتير الشحن</h3>'+Object.values(snap.val()).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(i=>`<div style="border-top:1px solid var(--border);padding:10px 0;font-size:.78rem;line-height:1.8"><b>${customerShippingCode(i.shippingCode)||'—'}</b> — ${i.method==='air'?'جوي':'بحري'}<br>${i.method==='air'?`الوزن: ${i.weight||0} كجم`:`الحجم: ${i.volume||0} CBM`} • السعر: ${i.rate||0} USD للوحدة<br>الإجمالي: ${i.totalUSD||0} USD × ${i.exchangeRate||0} = <b>${invoiceMoney(i.totalLYD)} د.ل</b><br><span style="color:${i.status==='approved'?'var(--success)':'var(--warning)'}">${i.status==='approved'?'فاتورة معتمدة':'فاتورة تقديرية'}</span> • الدفع: ${i.paymentStatus==='paid'?'مكتمل':'غير مدفوع'}</div>`).join('');c.prepend(box)}catch(e){console.warn('[SANAD] invoices:',e)}};
 
 function buildWhatsAppMessage(order){
 const customer=order.customer||{};
@@ -3221,6 +3236,7 @@ loadAdminProducts();
 	loadAdminBanners();
 	loadChinaWarehouseAdminForm();
 	load1688PricingSettings();
+	loadShippingCodeVisibilitySettings();
 	$('admin-rate-lyd').textContent = state.rateLYD;
 	$('admin-rate-cny').textContent = state.rateCNY;
 	if($('admin-1688-commission'))$('admin-1688-commission').value=store1688CommissionPercent;
@@ -3780,6 +3796,30 @@ catch(err){showToast('فشل حفظ سعر الصرف: ' + (err?.message || 'ت�
 };
 window.load1688PricingSettings=async function(){if(!requireAdmin())return;try{const snap=await get(ref(db,'settings/store1688'));if(snap.exists())store1688CommissionPercent=Math.max(0,Math.min(100,Number(snap.val()?.commissionPercent)||0));if($('admin-1688-commission'))$('admin-1688-commission').value=store1688CommissionPercent}catch(error){console.warn('[SANAD] 1688 pricing settings:',error)}};
 window.save1688PricingSettings=async function(){if(!requireAdmin())return;const commissionPercent=Number($('admin-1688-commission')?.value);if(!Number.isFinite(commissionPercent)||commissionPercent<0||commissionPercent>100)return showToast('يجب أن تكون عمولة 1688 بين 0 و100%','error');try{await set(ref(db,'settings/store1688'),{commissionPercent,updatedAt:Date.now(),updatedBy:state.user.uid});store1688CommissionPercent=commissionPercent;reprice1688Cart();filterStoreProducts();if(currentProduct?.store==='1688')updateDetailPrice();renderCart();showToast('تم حفظ عمولة متجر 1688 ✓','success')}catch(error){showToast('تعذر حفظ إعدادات 1688: '+(error?.message||'تحقق من صلاحيات الإدارة'),'error')}};
+
+window.loadShippingCodeVisibilitySettings=async function(){
+if(!requireAdmin())return;
+try{
+const snap=await get(ref(db,'settings/shippingCodeVisibility'));
+state.shippingCodeHidden=snap.exists()&&snap.val()?.hideFromCustomers===true;
+if($('admin-hide-shipping-code'))$('admin-hide-shipping-code').checked=state.shippingCodeHidden;
+if($('admin-shipping-code-visibility-status'))$('admin-shipping-code-visibility-status').textContent=state.shippingCodeHidden?'الحالة الحالية: الكود مخفي عن العملاء.':'الحالة الحالية: الكود ظاهر للعملاء.';
+applyShippingCodeVisibility();
+}catch(error){if($('admin-shipping-code-visibility-status'))$('admin-shipping-code-visibility-status').textContent='تعذر تحميل إعداد ظهور الكود.';console.warn('[SANAD] shipping code visibility settings:',error)}
+};
+window.saveShippingCodeVisibilitySettings=async function(){
+if(!requireAdmin())return;
+const hideFromCustomers=$('admin-hide-shipping-code')?.checked===true;
+const button=document.querySelector('#admin-shipping-code-visibility-settings .admin-action-btn.success'),original=button?.innerHTML;
+if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري الحفظ…'}
+try{
+await set(ref(db,'settings/shippingCodeVisibility'),{hideFromCustomers,updatedAt:Date.now(),updatedBy:state.user.uid});
+state.shippingCodeHidden=hideFromCustomers;applyShippingCodeVisibility();
+if($('admin-shipping-code-visibility-status'))$('admin-shipping-code-visibility-status').textContent=hideFromCustomers?'الحالة الحالية: الكود مخفي عن العملاء.':'الحالة الحالية: الكود ظاهر للعملاء.';
+showToast(hideFromCustomers?'تم إخفاء كود الشحن عن العملاء ✓':'تم إظهار كود الشحن للعملاء ✓','success');
+}catch(error){showToast('فشل حفظ إعداد ظهور الكود: '+(error?.message||'تحقق من الصلاحيات والاتصال'),'error')}
+finally{if(button){button.disabled=false;button.innerHTML=original}}
+};
 
 // ============ ADMIN NOTIFICATIONS ============
 async function loadAdminNotifications(){

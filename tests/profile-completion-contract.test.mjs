@@ -36,3 +36,15 @@ test('protected developer admin is restored from a previous local archive on log
   assert.match(html, /accountStatus:'active'/);
   assert.match(html, /استعادة حساب الإدارة/);
 });
+
+
+test('shipping-code visibility is an administrator setting and does not remove stored codes', () => {
+  assert.match(html, /id="admin-hide-shipping-code"/);
+  assert.match(html, /settings\/shippingCodeVisibility/);
+  assert.match(html, /saveShippingCodeVisibilitySettings/);
+  assert.match(html, /function applyShippingCodeVisibility/);
+  assert.match(html, /customerShippingCode\(i\.shippingCode\)/);
+  assert.match(html, /customerShippingCode\(record\.personalCode/);
+  assert.match(html, /shippingCodeVisibilitySnap/);
+  assert.doesNotMatch(html, /state\.userData\.shippingCode\s*=\s*null/);
+});
