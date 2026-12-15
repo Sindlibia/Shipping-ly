@@ -1,0 +1,150 @@
+'use strict';
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const accounting = require('./accounting-core');
+
+module.exports = (db) => {
+  async function actorFor(request) {
+    if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'سجّل الدخول لمتابعة العملية المالية.');
+    const uid = request.auth.uid;
+    const [admin, role] = await Promise.all([db.ref(`admins/${uid}`).once('value'), db.ref(`accountingRoles/${uid}`).once('value')]);
+    const roleValue = role.val(); const isAdmin = admin.val() === true;
+    if (!isAdmin && !['employee', 'accountant'].includes(roleValue?.role || roleValue)) throw new HttpsError('permission-denied', 'لا توجد صلاحية محاسبية لهذا الحساب.');
+    return { uid, isAdmin, role: isAdmin ? 'admin' : (roleValue?.role || roleValue) };
+  }
+  function dateKey(value = Date.now()) {
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const n = Number(value); if (!Number.isFinite(n)) throw new HttpsError('invalid-argument', 'التاريخ غير صالح.');
+    return accounting.tripoliDateKey(n);
+  }
+  async function dayOpen(key) { if ((await db.ref(`financialAccounting/closings/${key}`).once('value')).exists()) throw new HttpsError('failed-precondition', 'هذا اليوم مقفل؛ سجّل تسوية موثقة بدلاً من تعديل السجل المقفل.'); }
+  function customerCopy(invoice) {
+    const { internal, audit, payments, ...pub } = invoice;
+    if (payments) pub.payments = Object.fromEntries(Object.entries(payments).map(([id, p]) => [id, { amount: p.amount, currency: p.currency, method: p.method, reference: p.reference, paidAt: p.paidAt }]));
+    return pub;
+  }
+  const wrap = (fn) => onCall({ region: 'europe-west1' }, async (request) => { try { return await fn(request); } catch (e) { if (e instanceof HttpsError) throw e; throw new HttpsError('failed-precondition', e?.message || 'تعذر تنفيذ العملية المحاسبية.'); } });
+  const api = {};
+
+  api.accountingGetData = wrap(async (request) => {
+    const actor = await actorFor(request);
+    const [cfg, isnap, esnap, csnap] = await Promise.all([
+      db.ref('financialAccounting/config').once('value'), db.ref('financialAccounting/invoices').once('value'),
+      actor.isAdmin ? db.ref('financialAccounting/expenses').once('value') : Promise.resolve(null),
+      actor.isAdmin ? db.ref('financialAccounting/closings').once('value') : Promise.resolve(null)
+    ]);
+    const invoices = Object.entries(isnap.val() || {}).filter(([, x]) => actor.isAdmin || x.createdBy === actor.uid).map(([id, x]) => {
+      const item = { id, ...x }; if (!actor.isAdmin) delete item.internal; return item;
+    }).sort((a, b) => b.createdAt - a.createdAt);
+    const payments = invoices.flatMap((i) => Object.values(i.payments || {}).map((p) => ({ ...p, invoiceId: i.id, invoiceNo: i.invoiceNo, customerUid: i.customerUid })));
+    const expenses = actor.isAdmin ? Object.entries(esnap?.val() || {}).map(([id, x]) => ({ id, ...x })) : [];
+    const reportDate = dateKey(request.data?.date || Date.now());
+    const summary = accounting.summarizeDay({ invoices, payments, expenses }, reportDate);
+    return { config: actor.isAdmin ? cfg.val() || {} : {}, invoices, payments, expenses,
+      closings: actor.isAdmin ? csnap?.val() || {} : {}, role: actor.role, summary };
+  });
+
+  api.accountingSaveConfig = wrap(async (request) => {
+    const actor = await actorFor(request); if (!actor.isAdmin) throw new HttpsError('permission-denied', 'تعديل الإعدادات للمدير فقط.');
+    const input = request.data?.config; if (!input || typeof input !== 'object') throw new HttpsError('invalid-argument', 'الإعدادات غير صالحة.');
+    let previous = null;
+    const result = await db.ref('financialAccounting/config').transaction((current) => {
+      previous = current || null; const next = { ...input, version: Number(current?.version || 0) + 1, updatedAt: Date.now(), updatedBy: actor.uid };
+      next.categories = next.categories && typeof next.categories === 'object' ? next.categories : {};
+      next.expenseCategories = next.expenseCategories && typeof next.expenseCategories === 'object' ? next.expenseCategories : {};
+      next.commissionTiers = Array.isArray(next.commissionTiers) ? next.commissionTiers : [];
+      next.exchangeRates = next.exchangeRates && typeof next.exchangeRates === 'object' ? next.exchangeRates : {};
+      for (const [k, v] of Object.entries(next.exchangeRates)) accounting.positive(v, `سعر الصرف ${k}`);
+      for (const t of next.commissionTiers) {
+        accounting.nonnegative(t.minCNY, 'حد العمولة'); if (t.maxCNY != null) accounting.nonnegative(t.maxCNY, 'حد العمولة الأعلى');
+        if (t.percent != null && (accounting.units(t.percent) < 0n || accounting.units(t.percent) > accounting.units('100'))) throw new Error('نسبة العمولة يجب أن تكون بين صفر و100.');
+      }
+      return next;
+    });
+    if (!result.committed) throw new HttpsError('aborted', 'تعذر حفظ الإعدادات.');
+    const next = result.snapshot.val(); const history = db.ref('financialAccounting/configHistory').push(); const log = db.ref('financialAccounting/audit').push();
+    await db.ref().update({ [`financialAccounting/configHistory/${history.key}`]: { previous, next, reason: String(request.data?.reason || '').slice(0, 500), changedAt: next.updatedAt, changedBy: actor.uid }, [`financialAccounting/audit/${log.key}`]: { action: 'config-updated', previous, next, reason: String(request.data?.reason || '').slice(0, 500), actorUid: actor.uid, at: next.updatedAt } });
+    return { version: next.version, updatedAt: next.updatedAt };
+  });
+
+  api.accountingCreateInvoice = wrap(async (request) => {
+    const actor = await actorFor(request); const d = request.data || {}; const uid = String(d.customerUid || '').trim(); const currency = String(d.currency || 'LYD').toUpperCase();
+    if (!uid || uid.length > 128 || !accounting.CURRENCIES.includes(currency)) throw new HttpsError('invalid-argument', 'بيانات العميل أو العملة غير صالحة.');
+    const userSnap = await db.ref(`users/${uid}`).once('value'); if (!userSnap.exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
+    if (!Array.isArray(d.items) || !d.items.length || d.items.length > 100) throw new HttpsError('invalid-argument', 'الفاتورة تحتاج بنوداً صالحة.');
+    let total = 0n;
+    const items = d.items.map((x) => {
+      const amount = accounting.nonnegative(x.amount, 'قيمة البند'); const quantity = accounting.positive(x.quantity ?? '1', 'الكمية'); const unitPrice = accounting.nonnegative(x.unitPrice ?? x.amount, 'سعر الوحدة');
+      if (accounting.multiply(quantity, unitPrice) !== accounting.units(amount)) throw new Error('قيمة البند لا تطابق الكمية × سعر الوحدة.');
+      total += accounting.units(amount); return { description: String(x.description || '').slice(0, 240), quantity, unitPrice, amount, currency, image: String(x.image || '').slice(0, 1500), sourceUrl: String(x.sourceUrl || '').slice(0, 1500) };
+    });
+    if (total <= 0n) throw new HttpsError('invalid-argument', 'قيمة الفاتورة يجب أن تكون أكبر من صفر.');
+    const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {}; const fx = accounting.makeFxSnapshot(cfg.exchangeRates || {}, currency, 'LYD');
+    const createdAt = Date.now(); const businessDate = dateKey(createdAt); await dayOpen(businessDate);
+    let number; const counter = await db.ref('financialAccounting/nextInvoiceSequence').transaction((v) => { number = Number(v || 0) + 1; return number; });
+    if (!counter.committed) throw new HttpsError('aborted', 'تعذر حجز رقم فاتورة فريد.');
+    const invoiceRef = db.ref('financialAccounting/invoices').push(); const u = userSnap.val() || {}; const invoiceNo = `SAN-${String(number).padStart(7, '0')}`;
+    const invoice = { id: invoiceRef.key, invoiceNo, customerUid: uid, customerName: String(d.customerName || u.fullName || u.displayName || '').slice(0, 120), customerPhone: String(d.customerPhone || u.whatsapp || u.phone || '').slice(0, 40), reference: String(d.reference || '').slice(0, 120), description: String(d.description || '').slice(0, 500), items, currency, totalAmount: accounting.decimal(total), paidAmount: '0.0000', balance: accounting.decimal(total), paymentStatus: 'unpaid', status: 'issued', createdAt, createdBy: actor.uid, dateKey: businessDate, exchangeRateSnapshot: fx, totalLYDSnapshot: accounting.convert(accounting.decimal(total), fx), configVersion: Number(cfg.version || 0), audit: { createdAt, createdBy: actor.uid } };
+    if (actor.isAdmin && d.internal) invoice.internal = { totalDirectCost: accounting.nonnegative(d.internal.totalDirectCost || '0', 'التكلفة الداخلية'), currency, supplierCost: String(d.internal.supplierCost || '').slice(0, 100), notes: String(d.internal.notes || '').slice(0, 1000) };
+    const log = db.ref('financialAccounting/audit').push(); await db.ref().update({ [`financialAccounting/invoices/${invoiceRef.key}`]: invoice, [`customerInvoices/${uid}/${invoiceRef.key}`]: customerCopy(invoice), [`financialAccounting/audit/${log.key}`]: { action: 'invoice-created', invoiceId: invoiceRef.key, invoiceNo, actorUid: actor.uid, at: createdAt } });
+    return customerCopy(invoice);
+  });
+
+  api.accountingRecordPayment = wrap(async (request) => {
+    const actor = await actorFor(request); const d = request.data || {}; const id = String(d.invoiceId || '').trim(); const idem = String(d.idempotencyKey || '').trim();
+    if (!id || !idem || idem.length > 120) throw new HttpsError('invalid-argument', 'رقم الفاتورة ومعرّف فريد للدفعة مطلوبان.');
+    const now = Date.now(); const key = dateKey(now); await dayOpen(key); const amount = accounting.positive(d.amount, 'مبلغ الدفعة'); const currency = String(d.currency || '').toUpperCase(); const paymentRef = db.ref('financialAccounting/invoices').push(); let reason = '';
+    const ref = db.ref(`financialAccounting/invoices/${id}`);
+    const tx = await ref.transaction((invoice) => {
+      if (!invoice) { reason = 'الفاتورة غير موجودة.'; return; }
+      if (invoice.status !== 'issued') { reason = 'الفاتورة ليست مفتوحة للدفع.'; return; }
+      if (invoice.currency !== currency) { reason = 'عملة الدفعة يجب أن تطابق عملة الفاتورة.'; return; }
+      const pays = invoice.payments || {}; if (Object.values(pays).some((p) => p.idempotencyKey === idem)) return invoice;
+      const paid = accounting.units(invoice.paidAmount || '0') + accounting.units(amount); if (paid > accounting.units(invoice.totalAmount)) { reason = 'الدفعة تتجاوز الرصيد.'; return; }
+      const balance = accounting.invoiceBalance(invoice.totalAmount, accounting.decimal(paid));
+      return { ...invoice, paidAmount: balance.paid, balance: balance.balance, paymentStatus: balance.paymentStatus, payments: { ...pays, [paymentRef.key]: { id: paymentRef.key, amount, currency, method: String(d.method || 'unspecified').slice(0, 50), reference: String(d.reference || '').slice(0, 120), notes: String(d.notes || '').slice(0, 500), paidAt: now, dateKey: key, recordedBy: actor.uid, idempotencyKey: idem } } };
+    });
+    if (reason) throw new HttpsError('failed-precondition', reason); if (!tx.committed) throw new HttpsError('aborted', 'تعذر حفظ الدفعة.');
+    const invoice = tx.snapshot.val(); const payment = Object.values(invoice.payments || {}).find((p) => p.idempotencyKey === idem); if (!payment) throw new HttpsError('internal', 'تعذر العثور على إيصال الدفعة.');
+    const log = db.ref('financialAccounting/audit').push(); await db.ref().update({ [`customerInvoices/${invoice.customerUid}/${id}`]: customerCopy(invoice), [`financialAccounting/audit/${log.key}`]: { action: 'payment-recorded', invoiceId: id, paymentId: payment.id, actorUid: actor.uid, at: now } });
+    return { payment, invoice: customerCopy(invoice) };
+  });
+
+  api.accountingRecordExpense = wrap(async (request) => {
+    const actor = await actorFor(request); const d = request.data || {}; const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {}; const category = String(d.category || '').trim();
+    if (!category || !cfg.expenseCategories?.[category] || cfg.expenseCategories[category].active === false) throw new HttpsError('failed-precondition', 'اختر فئة مصروف مهيأة ونشطة من الإدارة.');
+    const currency = String(d.currency || '').toUpperCase(); if (!accounting.CURRENCIES.includes(currency)) throw new HttpsError('invalid-argument', 'العملة يجب أن تكون CNY أو USD أو LYD.');
+    const date = Number(d.date) || Date.now(); const key = dateKey(date); await dayOpen(key); const amount = accounting.positive(d.amount, 'قيمة المصروف'); const fx = accounting.makeFxSnapshot(cfg.exchangeRates || {}, currency, 'LYD');
+    const ref = db.ref('financialAccounting/expenses').push(); const createdAt = Date.now(); const item = { id: ref.key, category, description: String(d.description || '').slice(0, 500), notes: String(d.notes || '').slice(0, 1000), amount, currency, amountLYDSnapshot: accounting.convert(amount, fx), fxSnapshot: fx, date, createdAt, dateKey: key, association: { type: String(d.associationType || 'general').slice(0, 40), id: String(d.associationId || '').slice(0, 120) }, recordedBy: actor.uid, receiptUrl: String(d.receiptUrl || '').slice(0, 1500) };
+    const log = db.ref('financialAccounting/audit').push(); await db.ref().update({ [`financialAccounting/expenses/${ref.key}`]: item, [`financialAccounting/audit/${log.key}`]: { action: 'expense-recorded', expenseId: ref.key, actorUid: actor.uid, at: createdAt } }); return item;
+  });
+
+  api.accountingCloseDay = wrap(async (request) => {
+    const actor = await actorFor(request); if (!actor.isAdmin) throw new HttpsError('permission-denied', 'الإقفال اليومي للمدير فقط.'); const key = dateKey(request.data?.date);
+    const closeRef = db.ref(`financialAccounting/closings/${key}`); if ((await closeRef.once('value')).exists()) throw new HttpsError('already-exists', 'اليوم مقفل سابقاً؛ لا يُستبدل الإقفال.');
+    const [isnap, esnap] = await Promise.all([db.ref('financialAccounting/invoices').once('value'), db.ref('financialAccounting/expenses').once('value')]);
+    const invoices = Object.entries(isnap.val() || {}).map(([id, x]) => ({ id, ...x })); const records = { invoices, payments: invoices.flatMap((i) => Object.values(i.payments || {}).map((p) => ({ ...p, invoiceId: i.id }))), expenses: Object.entries(esnap.val() || {}).map(([id, x]) => ({ id, ...x })) };
+    const summary = accounting.summarizeDay(records, key); const snapshot = { ...summary, closedAt: Date.now(), closedBy: actor.uid, notes: String(request.data?.notes || '').slice(0, 1000), includedInvoices: invoices.filter((x) => x.dateKey === key), includedPayments: records.payments.filter((x) => x.dateKey === key), includedExpenses: records.expenses.filter((x) => x.dateKey === key) };
+    let existed = false; const tx = await closeRef.transaction((current) => { if (current) { existed = true; return; } return snapshot; }); if (!tx.committed) throw new HttpsError(existed ? 'already-exists' : 'aborted', existed ? 'اليوم مقفل مسبقاً.' : 'تعذر حفظ الإقفال.');
+    const log = db.ref('financialAccounting/audit').push(); await log.set({ action: 'daily-close-created', dateKey: key, actorUid: actor.uid, at: snapshot.closedAt }); return tx.snapshot.val();
+  });
+
+  api.accountingCalculateShipping = wrap(async (request) => {
+    const actor = await actorFor(request); if (!actor.isAdmin) throw new HttpsError('permission-denied', 'تكلفة المورد والربح للمدير فقط.'); const { method, category, quantity } = request.data || {};
+    if (!['air', 'sea'].includes(method) || !category) throw new HttpsError('invalid-argument', 'حدد الطريقة والفئة.'); const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {}; const entry = cfg.categories?.[method]?.[category];
+    if (!entry || entry.active === false) return { complete: false, missing: ['فئة الشحن أو أسعارها غير مهيأة'] };
+    return { ...accounting.calculateShipping({ method, quantity, supplierRate: entry.supplierCostPerUnit, sellingRate: entry.sellingPricePerUnit }), category, unit: entry.unit || (method === 'air' ? 'KG' : 'CBM'), currency: entry.currency || 'USD', configVersion: Number(cfg.version || 0), priceSnapshot: { supplierCostPerUnit: entry.supplierCostPerUnit || null, sellingPricePerUnit: entry.sellingPricePerUnit || null } };
+  });
+  api.accountingCalculatePurchasing = wrap(async (request) => {
+    const actor = await actorFor(request); if (!actor.isAdmin) throw new HttpsError('permission-denied', 'تفاصيل التكلفة والعمولة للمدير فقط.'); const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {};
+    const result = accounting.calculatePurchasing({ ...request.data, commissionTiers: cfg.commissionTiers || [] }); const rates = cfg.exchangeRates || {}; const converted = { CNY: result.finalCustomerPriceCNY || null, USD: null, LYD: null }; const missingRates = [];
+    for (const [c, key] of [['USD', 'CNY_USD'], ['LYD', 'CNY_LYD']]) { if (converted.CNY === null) break; if (!rates[key]) missingRates.push(key); else converted[c] = accounting.convert(converted.CNY, accounting.makeFxSnapshot(rates, 'CNY', c)); }
+    return { ...result, converted, missingRates, configVersion: Number(cfg.version || 0) };
+  });
+  api.accountingSetRole = wrap(async (request) => {
+    const actor = await actorFor(request); if (!actor.isAdmin) throw new HttpsError('permission-denied', 'إدارة الصلاحيات للمدير فقط.'); const uid = String(request.data?.uid || '').trim(); const role = String(request.data?.role || '').trim();
+    if (!uid || uid.length > 128 || uid === actor.uid || !['employee', 'accountant', 'none'].includes(role)) throw new HttpsError('invalid-argument', 'UID أو الدور غير صالح.'); if ((await db.ref(`admins/${uid}`).once('value')).val() === true) throw new HttpsError('failed-precondition', 'حساب المدير محمي.');
+    const ref = db.ref(`accountingRoles/${uid}`); const previous = (await ref.once('value')).val() || null; const now = Date.now(); if (role === 'none') await ref.remove(); else await ref.set({ role, updatedAt: now, updatedBy: actor.uid });
+    const log = db.ref('financialAccounting/audit').push(); await log.set({ action: 'accounting-role-changed', targetUid: uid, previous, next: role === 'none' ? null : role, actorUid: actor.uid, at: now }); return { uid, role, updatedAt: now };
+  });
+  return api;
+};

@@ -366,6 +366,23 @@
           ".validate": "newData.hasChildren(['connectedAt']) && newData.child('connectedAt').isNumber() && newData.child('connectedAt').val() > 0"
         }
       }
+    },
+    "financialAccounting": {
+      ".read": false,
+      ".write": false
+    },
+    "accountingRoles": {
+      ".read": false,
+      ".write": false
+    },
+    "customerInvoices": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": false,
+        ".indexOn": [
+          "createdAt"
+        ]
+      }
     }
   }
 }

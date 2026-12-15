@@ -118,3 +118,52 @@ firebase deploy --only functions:completeCustomerProfile,functions:adminManageTr
 ```
 
 لا ينشر GitHub Pages قواعد Realtime Database أو Cloud Functions تلقائياً؛ تحقق من المشروع والنسخة المستهدفة قبل النشر، وخذ نسخة احتياطية من القواعد الحالية.
+
+## وحدة المحاسبة (فرع `feat/accounting-management`)
+
+أُضيفت وحدة دفتر مالي منفصلة عن فواتير الشحن القديمة في لوحة الإدارة تحت **المحاسبة**. تعتمد على Cloud Functions وRealtime Database، ولا تحفظ دفتر الحسابات في تخزين المتصفح. تشمل الوظائف أرقام فواتير متسلسلة، بنوداً بعملات CNY/USD/LYD، لقطة سعر صرف وقت إصدار الفاتورة، دفعات جزئية مع منع تجاوز الرصيد، مصروفات، حساب هامش الشحن وعمولة الشراء من أسعار مهيأة، سجل تغييرات الأسعار والأدوار، فواتير عميل قابلة للطباعة/الحفظ PDF، وتقرير وإقفال يومي بتوقيت ليبيا.
+
+### بنية البيانات والحماية
+
+- `/financialAccounting/config`: أسعار الصرف لكل زوج مستقل (مثل `USD_LYD`, `CNY_USD`, `CNY_LYD`)، فئات وأسعار المورد/العميل، شرائح العمولة، وفئات المصروف. يبدأ الإعداد فارغاً؛ لا تُملأ أسعار مجهولة تلقائياً.
+- `/financialAccounting/invoices`: دفتر الفواتير الداخلي، رقم متسلسل، البنود، لقطة FX، حالة الدفع، وتكاليف داخلية إدارية اختيارية. كل دفعة تحفظ ذرياً ضمن سجل الفاتورة عبر RTDB transaction.
+- `/financialAccounting/configHistory` و`/financialAccounting/audit`: نسخ الإعداد السابق واللاحق وسجل الفاعل والتوقيت والسبب.
+- `/financialAccounting/expenses` و`/financialAccounting/closings`: المصروفات ولقطات الإقفال.
+- `/customerInvoices/{uid}/{invoiceId}`: نسخة عميل بلا تكاليف المورد أو الهامش الداخلي؛ صاحب الحساب والمدير فقط يقرآنها، والكتابة محجوبة عن العميل.
+- `/accountingRoles/{uid}`: دور `employee` أو `accountant`. يعيّن المدير الدور من تبويب المحاسبة، ويتحقق الخادم من الصلاحية؛ دفتر التكلفة والأرباح لا يُقرأ مباشرة من العميل.
+
+قواعد `/financialAccounting` و`/accountingRoles` تحجب القراءة والكتابة المباشرتين من التطبيق؛ كل وصول جديد يمر عبر Callable Functions مع التحقق من الدور. الوظائف المضافة: `accountingGetData`, `accountingSaveConfig`, `accountingCreateInvoice`, `accountingRecordPayment`, `accountingRecordExpense`, `accountingCloseDay`, `accountingCalculateShipping`, `accountingCalculatePurchasing`, و`accountingSetRole`. لقطة الإقفال تعرض المجاميع لكل عملة منفصلة ولا تجمع CNY وUSD وLYD في رقم واحد. بعد الإقفال ترفض العمليات إدخال فاتورة أو دفعة أو مصروف مؤرخ لذلك اليوم. التصحيح بعد الإقفال يحتاج تسوية موثقة؛ واجهة التسوية لم تُستكمل بعد.
+
+### تهيئة مطلوبة
+
+افتح لوحة الإدارة ← **المحاسبة** ← إعدادات المحاسبة، وأدخل معدلات الصرف المؤكدة والفئات والعمولات وفئات المصروف. عند عدم وجود إعداد محفوظ، يبدأ المحرر بمسودة غير محفوظة بأسعار الفئات المذكورة صراحة في المواصفة المرفقة؛ راجعها واعتمدها يدوياً. تكلفة مورد الهواتف المحمولة وأسعار الصرف غير محددة، لذلك تبقى ناقصة ولا تُخمن. مثال هيكلي فقط، والقيم الفارغة أدناه **ليست معدلات مقترحة** ولا تحفظ قبل استبدالها بقيم مؤكدة:
+
+```json
+{
+  "exchangeRates": { "USD_LYD": "", "CNY_USD": "", "CNY_LYD": "" },
+  "categories": {
+    "air": { "standard": { "supplierCostPerUnit": "", "sellingPricePerUnit": "", "currency": "USD", "unit": "KG", "active": true } },
+    "sea": { "standard": { "supplierCostPerUnit": "", "sellingPricePerUnit": "", "currency": "USD", "unit": "CBM", "active": true } }
+  },
+  "commissionTiers": [],
+  "expenseCategories": { "operational": { "active": true, "label": "تشغيلية" } }
+}
+```
+
+توقّف الحساب عند نقص تكلفة مورد أو سعر بيع أو سعر صرف. أضف شريحة عمولة فوق 100,000 CNY فقط إذا اعتمدتها الإدارة؛ دونها يعيد النظام أن العمولة تحتاج إلى إعداد/موافقة بدلاً من تطبيق نسبة مخمّنة.
+
+### التحقق والنشر
+
+التحقق المحلي: `node --test tests/*.test.mjs`، و`node --check functions/index.js`، و`node -e "JSON.parse(require('fs').readFileSync('database.rules.json'))"`. لم تُنشر الواجهة أو القواعد أو Cloud Functions من هذا الفرع. قبل التفعيل خذ نسخة احتياطية من RTDB، واختبر القواعد على Firebase Emulator أو مشروع اختبار، ثم من بيئة Firebase موثوقة وبعد التحقق من المشروع المستهدف:
+
+```bash
+cd functions && npm ci
+cd ..
+firebase deploy --only functions:accountingGetData,functions:accountingSaveConfig,functions:accountingCreateInvoice,functions:accountingRecordPayment,functions:accountingRecordExpense,functions:accountingCloseDay,functions:accountingCalculateShipping,functions:accountingCalculatePurchasing,functions:accountingSetRole,database
+```
+
+GitHub Pages لا ينشر قواعد Firebase أو Cloud Functions. لا تضع أسعار الصرف الحقيقية في مستودع عام؛ أدخلها بعد نشر الوظائف من لوحة الإدارة.
+
+### ما لم يكتمل بعد
+
+هذه مرحلة تأسيس تشغيلية متصلة بالخادم وليست بعد اكتمال كل النطاق: لم تُرحّل الطلبات والفواتير القديمة تلقائياً إلى الدفتر حتى لا تتكرر الإيرادات أو تتغير القيم التاريخية؛ واجهة الموظف التشغيلية المستقلة لم تُبنَ بعد رغم وجود تحقق الأدوار في الخادم؛ إدارة ديون وسداد الموردين، تعديل المصروف وإرفاق ملف إيصال، تقارير أسبوعية/شهرية/سنوية، ملفات Excel/PDF للتقارير، وتسويات ما بعد الإقفال لا تزال مطلوبة. الأسعار الجديدة تحتاج ربطاً إضافياً مع تدفقات الطلبات والشحن القائمة. الطباعة/حفظ PDF متاحة للفواتير الجديدة وCSV لقائمة الفواتير؛ ولا تُعد تقارير الربح كاملة حتى تُرحّل البيانات القديمة وتُربط بتكاليف المورد المعتمدة.
