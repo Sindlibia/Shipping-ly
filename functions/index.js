@@ -579,3 +579,5 @@ exports.adminManageTracking = onCall({ region: 'europe-west1' }, async (request)
   }
   throw new HttpsError('invalid-argument', 'عملية التتبع غير معروفة.');
 });
+
+Object.assign(exports, require('./accounting-functions')(db));
