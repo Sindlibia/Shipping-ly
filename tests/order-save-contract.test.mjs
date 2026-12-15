@@ -20,3 +20,11 @@ test('order rules continue restricting new orders to their authenticated owner',
   assert.match(orderRules['$orderId']['.validate'], /exchangeRates/);
   assert.equal(orderRules['.write'], undefined, 'do not grant blanket writes at /orders');
 });
+
+test('admin can reject prohibited goods with a visible reason without deleting the order', () => {
+  assert.match(html, /rejectOrderForProhibited/);
+  assert.match(html, /status:'rejected_prohibited'/);
+  assert.match(html, /rejectionNote/);
+  assert.match(html, /سبب الرفض — مواد محظورة/);
+  assert.match(html, /rejected_prohibited/);
+});
