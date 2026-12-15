@@ -58,6 +58,8 @@ test('admin dashboard enriches missing database profiles from Firebase Auth', ()
   assert.match(backend, /authUnavailable: true/);
   assert.match(backend, /using users fallback/);
   assert.match(html, /adminListCustomerAccountsCallable/);
+  assert.match(html, /source: 'database-only'/);
+  assert.doesNotMatch(html, /httpsCallable\(functions, 'adminListCustomerAccounts'\)/);
   assert.match(html, /enrichAdminUsersFromAuth/);
   assert.match(html, /authAccountsResult/);
   assert.match(html, /authPayload\.authUnavailable/);

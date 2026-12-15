@@ -1642,7 +1642,13 @@ const functions = getFunctions(app, 'europe-west1');
 const completeCustomerProfileCallable = httpsCallable(functions, 'completeCustomerProfile');
 const requestOrderReturnCallable = httpsCallable(functions, 'requestOrderReturn');
 const adminManageShippingCodeCallable = httpsCallable(functions, 'adminManageShippingCode');
-const adminListCustomerAccountsCallable = httpsCallable(functions, 'adminListCustomerAccounts');
+// Free-plan dashboard fallback: listing every Firebase Auth account requires
+// an Admin SDK callable and therefore a paid Cloud Functions project. The
+// dashboard already has the authoritative customer/code/order records in RTDB,
+// so keep this read database-only and never fabricate Auth-only accounts.
+const adminListCustomerAccountsCallable = async () => ({
+  data: { accounts: [], source: 'database-only', authUnavailable: true }
+});
 const adminDeleteCustomerWithoutCodeCallable = httpsCallable(functions, 'adminDeleteCustomerWithoutCode');
 const adminManageTrackingCallable = httpsCallable(functions, 'adminManageTracking');
 const adminManageShipmentRecordCallable = httpsCallable(functions, 'adminManageShipmentRecord');
@@ -3388,7 +3394,7 @@ window.loadAdminShippingCodes=async function(){
     if(ordersResult.status==='rejected')warnings.push(`الطلبات (${ordersResult.reason?.code||'خطأ قراءة'})`);
     if(packagesResult.status==='rejected')warnings.push(`الحزم (${packagesResult.reason?.code||'خطأ قراءة'})`);
     if(authAccountsResult.status==='rejected')warnings.push(`حسابات التسجيل القديمة (${authAccountsResult.reason?.code||'خطأ قراءة'})`);
-    else if(authPayload.authUnavailable)warnings.push('تم استخدام سجلات العملاء المحفوظة مؤقتاً؛ حسابات Firebase Auth القديمة غير متاحة حالياً');
+    else if(authPayload.authUnavailable)warnings.push('تم الاعتماد على سجلات العملاء المحفوظة مجاناً؛ حسابات Firebase Auth المنفصلة غير معروضة');
     if(status&&warnings.length){status.textContent=`عرض البيانات المتاحة؛ تعذر تحميل: ${warnings.join('، ')}. تحقق من اتصال Firebase وصلاحية المدير.`;status.style.display='block'}
     renderAdminShippingCodes();
   }catch(error){
