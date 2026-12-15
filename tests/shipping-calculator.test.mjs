@@ -71,3 +71,11 @@ test('air and sea calculations reject missing or non-positive user input', () =>
   assert.match(air.error, /الوزن الإجمالي/);
   assert.match(sea.error, /الحجم الكلي/);
 });
+
+test('shipping quote exposes company cost and profit when configured', () => {
+  const quote = calculateShippingEstimate({ method: 'air', category: { airPricePerKg: 10.5, companyAirPricePerKg: 10 }, settings: { airUsdToLyd: 12 }, weightKg: 10 });
+  assert.equal(quote.totalUSD, 105);
+  assert.equal(quote.companyTotalUSD, 100);
+  assert.equal(quote.profitUSD, 5);
+  assert.equal(quote.profitPercent, 5);
+});

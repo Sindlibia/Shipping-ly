@@ -61,3 +61,17 @@ test('updates preserve uid and personalCode while attributing admin identity', (
   assert.equal(updated.updatedBy, 'editor-admin');
   assert.equal(updated.history.edit.updatedBy, 'editor-admin');
 });
+
+test('shipment statuses use the customer-facing lifecycle requested by SANAD', () => {
+  assert.deepEqual(STATUSES, [
+    'تم تسجيل الشحنة.',
+    'في انتظار وصول البضاعة إلى مخازن الصين.',
+    'وصلت إلى مخازن الشركة في الصين.',
+    'جاهزة للشحن.',
+    'تم شحنها من الصين.',
+    'وصلت الشحنة إلى ليبيا.',
+    'وصلت إلى مخازن شركة سند في طرابلس.',
+    'جاهزة للاستلام.',
+    'تم تسليم الشحنة للزبون.'
+  ]);
+});
