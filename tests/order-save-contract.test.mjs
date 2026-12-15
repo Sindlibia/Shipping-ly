@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const rules = JSON.parse(await readFile(new URL('../database.rules.json', import.meta.url), 'utf8')).rules;
@@ -27,4 +28,43 @@ test('admin can reject prohibited goods with a visible reason without deleting t
   assert.match(html, /rejectionNote/);
   assert.match(html, /سبب الرفض — مواد محظورة/);
   assert.match(html, /rejected_prohibited/);
+});
+
+test('WhatsApp confirmation includes available product and order details without missing-value dashes', () => {
+  const match = html.match(/function buildWhatsAppMessage\(order\)\{([\s\S]*?)\n\}\nfunction normalizeWhatsAppNumber/);
+  assert.ok(match, 'WhatsApp message builder should remain available');
+  const buildMessage = runInNewContext(`(${match[0].replace(/\nfunction normalizeWhatsAppNumber[\s\S]*$/, '')})`, {
+    formatCurrency: value => ({ cny: `${value.toFixed(2)} CNY`, usd: `${(value / 7).toFixed(2)} USD`, lyd: `${(value * 0.7).toFixed(2)} LYD` })
+  });
+  const message = buildMessage({
+    orderId: 'SN-TEST', customer: { name: 'عميل تجريبي', phone: '0910000000', city: 'طرابلس', address: 'العنوان' },
+    items: [{ name: 'حقيبة', store: '1688', color: 'أحمر', size: 'كبير', skuId: 'SKU-1', qty: 2, priceCNY: 10,
+      url: 'https://detail.1688.com/item/1.html', image: 'https://example.com/item.jpg' }],
+    shippingMethod: 'air', subtotal: { cny: '20.00 CNY', lyd: '14.00 LYD' }, discount: { cny: '0.00 CNY', lyd: '0.00 LYD' },
+    total: { cny: '20.00 CNY', usd: '2.86 USD', lyd: '14.00 LYD' }, paymentMethod: 'bank_transfer'
+  });
+  for (const detail of ['SN-TEST', 'عميل تجريبي', '0910000000', 'أحمر', 'كبير', 'SKU-1', 'الكمية: 2', '10.00 CNY',
+    'https://detail.1688.com/item/1.html', 'https://example.com/item.jpg', 'إجمالي المنتجات قبل الشحن', '20.00 CNY', '14.00 LYD']) {
+    assert.ok(message.includes(detail), `WhatsApp message should include ${detail}`);
+  }
+  assert.doesNotMatch(message, /(?:اللون|المقاس|المتجر|المدينة|العنوان):\s*[—-]/);
+  assert.doesNotMatch(message, /(?:اللون|المقاس|المتجر|المدينة|العنوان):\s*(?:—|-|افتراضي|غير محدد)/);
+});
+
+test('WhatsApp message omits unavailable product options rather than showing placeholders', () => {
+  const match = html.match(/function buildWhatsAppMessage\(order\)\{([\s\S]*?)\n\}\nfunction normalizeWhatsAppNumber/);
+  assert.ok(match);
+  const buildMessage = runInNewContext(`(${match[0].replace(/\nfunction normalizeWhatsAppNumber[\s\S]*$/, '')})`, {
+    formatCurrency: value => ({ cny: `${value} CNY`, usd: '', lyd: '' })
+  });
+  const message = buildMessage({ items: [{ name: 'منتج بلا متغيرات', color: '', size: '—', store: '', qty: 1, priceCNY: 5 }], total: {} });
+  assert.match(message, /منتج بلا متغيرات/);
+  assert.match(message, /الكمية: 1/);
+  const itemDetails = message.split('*تفاصيل المنتجات*')[1].split('تكلفة الشحن')[0];
+  assert.doesNotMatch(itemDetails, /اللون:|المقاس:|المتجر:|—|افتراضي/);
+});
+
+test('stored order items do not replace absent product selections or store with defaults', () => {
+  assert.match(html, /color: i\.color \|\| '', size: i\.size \|\| '', skuId:i\.skuId\|\|'', store: i\.store \|\| ''/);
+  assert.doesNotMatch(html, /color: i\.color \|\| 'افتراضي'/);
 });
