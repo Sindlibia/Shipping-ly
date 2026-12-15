@@ -6,6 +6,9 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const transferStart = html.indexOf('<div class="calc-panel" id="calculator-transfer-panel">');
 const transferEnd = html.indexOf('\n</section>', transferStart);
 const transferPanel = html.slice(transferStart, transferEnd);
+const refreshCalculatorStart = html.indexOf('function refreshCalculatorUI(){');
+const refreshCalculatorEnd = html.indexOf('window.switchCalculator=', refreshCalculatorStart);
+const refreshCalculator = html.slice(refreshCalculatorStart, refreshCalculatorEnd);
 const remittanceSaveStart = html.indexOf('window.saveRemittanceCalculatorSettings=async function(){');
 const remittanceSaveEnd = html.indexOf('let adminShippingCodeRows=', remittanceSaveStart);
 const remittanceSave = html.slice(remittanceSaveStart, remittanceSaveEnd);
@@ -33,6 +36,13 @@ test('the panel exposes exactly three named result cards and expandable calculat
   assert.match(transferPanel, /transfer-detail-usd-rate/);
   assert.match(transferPanel, /transfer-detail-cash-rate/);
   assert.match(transferPanel, /transfer-detail-bank-rate/);
+});
+
+test('the remittance input remains visible when pricing is disabled or incomplete', () => {
+  assert.ok(refreshCalculatorStart >= 0, 'calculator UI refresh function exists');
+  assert.match(refreshCalculator, /transfer-calculator-form.*style\.display='block'/);
+  assert.doesNotMatch(refreshCalculator, /transfer-calculator-form.*transferReady\?'block':'none'/);
+  assert.match(refreshCalculator, /إعدادات الحوالة غير مكتملة|لم تعتمد الإدارة أسعار الحوالات بعد/);
 });
 
 test('the admin form exposes direct rates, limits, precision, active summary, and output toggles', () => {

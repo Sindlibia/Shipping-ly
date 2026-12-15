@@ -2207,7 +2207,7 @@ const ship=state.calculators?.shipping,transfer=state.calculators?.remittance,se
 if(su){su.style.display=shipReady?'none':'block';su.textContent=ship?.maintenance?'حاسبة الشحن تحت الصيانة حالياً.':'التسعير غير متاح حالياً؛ لم تعتمد الإدارة إعدادات شحن صالحة.'}
 if($('shipping-calculator-form'))$('shipping-calculator-form').style.display=shipReady?'block':'none';
 if(tu){tu.style.display=transferReady?'none':'block';tu.textContent=transfer?.maintenance?'حاسبة الحوالة تحت الصيانة حالياً.':transfer&&!transfer.enabled?'حاسبة الحوالات متوقفة حالياً من الإدارة.':transfer?.enabled?'إعدادات الحوالة غير مكتملة؛ يرجى مراجعة المعدلات والنتائج المفعّلة.':'لم تعتمد الإدارة أسعار الحوالات بعد.'}
-if($('transfer-calculator-form'))$('transfer-calculator-form').style.display=transferReady?'block':'none';
+if($('transfer-calculator-form'))$('transfer-calculator-form').style.display='block';
 refreshShippingCalculatorCategories();
 if(transferReady)window.calculateSanadTransfer();
 }
