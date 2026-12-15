@@ -81,14 +81,14 @@ test('historical import format supports linked and explicitly unlinked records',
 });
 
 test('calculator settings expose activation controls and save real form fields', () => {
-  for (const marker of ['admin-shipping-enabled', 'admin-transfer-enabled', 'toggleAdminCalculatorForms', 'admin-air-normal', 'admin-sea-normal']) {
+  for (const marker of ['admin-shipping-enabled', 'toggleAdminCalculatorForms', 'admin-air-normal', 'admin-sea-normal']) {
     assert.ok(html.includes(marker), `missing calculator control: ${marker}`);
   }
+  assert.doesNotMatch(html, /id="admin-transfer-enabled"/);
   assert.doesNotMatch(html, /id="admin-calc-(?:divisor|weight-rounding|min-weight|min-cbm)"/);
   assert.doesNotMatch(html, /admin-calc-default-commission/);
   assert.match(html, /const shippingEnabled=\$\('admin-shipping-enabled'\)\?\.checked===true/);
   assert.match(html, /await set\(ref\(db,'calculators\/shipping'\),cfg\)/);
-  assert.match(html, /const remittanceEnabled=\$\('admin-transfer-enabled'\)\?\.checked===true/);
   assert.match(html, /set\(ref\(db,'calculators\/remittance'\),cfg\)/);
   assert.doesNotMatch(html, /set\(ref\(db,'calculators\/transfer',cfg/);
 });
