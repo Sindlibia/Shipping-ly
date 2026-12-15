@@ -1150,6 +1150,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 
 <div class="admin-panel active" id="admin-panel-orders">
 <div class="admin-toolbar"><h3>الطلبات</h3><button class="admin-action-btn secondary" onclick="loadAdminOrders()"><i class="fas fa-sync-alt"></i> تحديث</button></div>
+<div class="calc-settings-section" style="margin-bottom:14px"><h4><i class="fas fa-chart-line" style="color:var(--accent)"></i> الجرد والربح اليومي</h4><p class="admin-help-text">السعر الأصلي من 1688/تاوباو يبقى للإدارة فقط، والزبون يرى السعر النهائي فقط. الطلبات القديمة التي لا تحتوي تكلفة شراء محفوظة تظهر كـ «غير مكتملة» دون تخمين.</p><div class="calc-grid"><label><span>اليوم</span><input id="admin-profit-date" class="form-control" type="date" onchange="renderAdminDailyProfit()"></label></div><div id="admin-daily-profit-report" class="admin-rate-preview">اختر يوماً لعرض الجرد.</div></div>
 <div id="admin-orders-list"></div>
 </div>
 
@@ -1301,6 +1302,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <input type="hidden" id="product-form-id">
 <div class="form-group"><label>الاسم *</label><input type="text" id="product-form-name" class="form-control" placeholder="حقيبة ظهر"></div>
 <div class="form-group"><label>السعر (CNY) *</label><input type="number" id="product-form-price" class="form-control" step="0.5" placeholder="85"></div>
+<div class="form-group"><label>سعر الشراء الأصلي من 1688/تاوباو (CNY) <small style="color:var(--text-muted)">للإدارة والجرد فقط</small></label><input type="number" id="product-form-cost" class="form-control" min="0" step="0.01" placeholder="اتركه فارغاً إذا غير معروف"><small style="display:block;color:var(--text-muted);font-size:.72rem;margin-top:4px">لن يظهر هذا السعر للزبون. اكتب السعر النهائي في الحقل السابق.</small></div>
 <div class="form-group"><label>رابط الصورة *</label><input type="url" id="product-form-image" class="form-control" placeholder="https://..."></div>
 <div class="form-group"><label>رابط المنتج الأصلي (اختياري)</label><input type="url" id="product-form-url" class="form-control" placeholder="https://detail.1688.com/..."></div>
 <div class="form-group"><label for="product-form-store">المتجر الذي سيُعرض فيه المنتج</label><select id="product-form-store" class="form-control" onchange="updateProductFormTitle()"><option value="1688">1688</option><option value="taobao">تاوباو</option></select></div>
@@ -2613,7 +2615,7 @@ orderId: 'SN-' + Date.now().toString(36).toUpperCase(),
 createdAt: Date.now(),
 status: 'pending_admin',
 uid: state.user.uid,
-items: cart.map(i => ({id: i.id, name: i.name, image: i.image || i.images?.[0] || '', url: i.url || '', priceCNY: i.priceCNY, basePriceCNY: i.sourcePriceCNY??null, qty: i.qty, color: i.color || 'افتراضي', size: i.size || 'افتراضي', skuId:i.skuId||'', store: i.store || '—'})),
+	items: cart.map(i => ({id: i.id, name: i.name, image: i.image || i.images?.[0] || '', url: i.url || '', priceCNY: i.priceCNY, basePriceCNY: i.sourcePriceCNY??null, costPriceCNY: i.costPriceCNY ?? i.sourcePriceCNY ?? null, qty: i.qty, color: i.color || 'افتراضي', size: i.size || 'افتراضي', skuId:i.skuId||'', store: i.store || '—'})),
 subtotal: formatCurrency(subCNY),
 commission: {rate: commRate, amount: formatCurrency(commCNY)},
 discount: formatCurrency(discountCNY),
@@ -3504,11 +3506,14 @@ const c = $('admin-orders-list');
 if(!c) return;
 c.innerHTML = '<div class="empty-state"><i class="fas fa-circle-notch fa-spin"></i><h3>جاري التحميل...</h3></div>';
 let orders = cached;
-if(!orders){
-try{const res = await get(ref(db, 'orders'));orders = res.exists() ? Object.entries(res.val()).map(([k, v]) => ({fbKey: k, ...v})) : [];orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))}
-catch(e){orders = []}
-}
-if(orders.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><h3>لا توجد طلبات</h3></div>';return}
+	if(!orders){
+	try{const res = await get(ref(db, 'orders'));orders = res.exists() ? Object.entries(res.val()).map(([k, v]) => ({fbKey: k, ...v})) : [];orders.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))}
+	catch(e){orders = []}
+	}
+	window.__adminOrdersForReport=orders;
+	if(!$('admin-profit-date')?.value){const now=new Date();$('admin-profit-date').value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`}
+	renderAdminDailyProfit();
+	if(orders.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><h3>لا توجد طلبات</h3></div>';return}
 c.innerHTML = '';
 orders.forEach(o => {
 const status = o.status || 'processing';
@@ -3523,8 +3528,19 @@ el.style.flexDirection = 'column';
 el.style.alignItems = 'stretch';
 el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><span class="order-status ${statusClasses[status] || 'status-processing'}">${statusLabels[status] || 'قيد المعالجة'}</span></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><img src="${adminCodeEscape(firstItem.image||'./assets/sanad-brand.webp')}" alt="${adminCodeEscape(firstItem.name||'المنتج')}" style="width:58px;height:58px;border-radius:10px;object-fit:cover"><div><strong>${adminCodeEscape(firstItem.name||'منتج غير محدد')}</strong><p style="font-size:.75rem;color:var(--text-muted);margin-top:4px">${o.items?.length || 0} منتج • ${o.shippingEstimate?.status==='awaiting_measurement'?'قيمة المنتجات قبل الشحن: ':''}${o.total?.lyd || '0'}</p></div></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${adminCodeEscape(o.customer?.name || '—')} • <i class="fas fa-phone"></i> ${adminCodeEscape(o.customer?.phone || '—')}</div>${shippingPendingNote}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="form-control" style="flex:1;min-width:190px" onchange="updateOrderStatus('${o.fbKey}',this.value,this)">${statusOptions}</select><button type="button" class="admin-action-btn danger" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i> حذف</button></div>`;
 c.appendChild(el);
-});
+	});
 }
+
+window.renderAdminDailyProfit=function(){
+ const report=$('admin-daily-profit-report');if(!report)return;
+ const selected=$('admin-profit-date')?.value||'';const start=selected?new Date(`${selected}T00:00:00`).getTime():0,end=start+86400000;
+ const excluded=new Set(['cancelled','returned']);const products=new Map((Array.isArray(state.products)?state.products:[]).map(p=>[String(p.id),p]));
+ const orders=(window.__adminOrdersForReport||[]).filter(o=>!excluded.has(o.status)&&(!selected||(Number(o.createdAt)>=start&&Number(o.createdAt)<end)));
+ let revenue=0,cost=0,qty=0,knownQty=0;const missing=[];
+ orders.forEach(order=>{(Array.isArray(order.items)?order.items:[]).forEach(item=>{const n=Number(item.qty)||0,price=Number(item.priceCNY);if(!n||!Number.isFinite(price))return;const product=products.get(String(item.id));const original=Number(item.costPriceCNY??item.basePriceCNY??product?.costPriceCNY);revenue+=price*n;qty+=n;if(Number.isFinite(original)&&original>=0){cost+=original*n;knownQty+=n}else missing.push(`${item.name||'منتج'} × ${n}`)})});
+ const profit=knownQty===qty?revenue-cost:null, money=value=>Number.isFinite(value)?`${value.toFixed(2)} CNY`: '—';
+ report.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;text-align:center"><div><small>الطلبات</small><strong style="display:block;font-size:1.1rem">${orders.length}</strong></div><div><small>الكمية</small><strong style="display:block;font-size:1.1rem">${qty}</strong></div><div><small>إجمالي البيع</small><strong style="display:block;font-size:1.1rem">${money(revenue)}</strong></div><div><small>التكلفة الأصلية</small><strong style="display:block;font-size:1.1rem">${knownQty===qty?money(cost):'غير مكتملة'}</strong></div><div><small>الربح التقديري</small><strong style="display:block;font-size:1.1rem;color:var(--accent)">${money(profit)}</strong></div></div>${missing.length?`<p style="margin:10px 0 0;font-size:.74rem;color:#9A3412">ناقص سعر الشراء لـ ${missing.slice(0,5).map(adminCodeEscape).join('، ')}${missing.length>5?'…':''}. حدّث المنتج أو سجّل التكلفة قبل اعتماد الجرد.</p>`:'<p style="margin:10px 0 0;font-size:.74rem;color:#047857">الجرد مكتمل لهذا اليوم. الربح محسوب قبل تكلفة الشحن والتحويلات.</p>'}`;
+};
 
 window.updateOrderStatus = async function(fbKey, nextStatus, select){
 if(!requireAdmin())return;
@@ -3552,8 +3568,8 @@ c.innerHTML='';
 if(!filtered.length){const storeName=storeFilter==='taobao'?'تاوباو':storeFilter==='1688'?'1688':'المتجر';c.innerHTML=`<div class="empty-state"><i class="fas fa-box-open"></i><h3>${products.length?'لا توجد منتجات مطابقة':'لا توجد منتجات بعد'}</h3><p>يمكنك إضافة منتج مباشرة إلى ${storeName} من هنا.</p><button type="button" class="admin-action-btn" onclick="openProductForm()"><i class="fas fa-plus"></i> إضافة منتج</button></div>`;return}
 filtered.forEach(product=>{
 const el=document.createElement('div');el.className='admin-item';
-const key=String(product.firebaseKey||product.id),safeKey=key.replace(/'/g,"\\'"),store=normalizeProductStore(product.store),storeName=store==='taobao'?'تاوباو':store==='1688'?'1688':'غير محدد',image=adminCodeEscape(safeProductImageUrl(product.image)||''),name=adminCodeEscape(product.name||'—'),category=adminCodeEscape(product.category||'بدون تصنيف'),price=Number.isFinite(Number(product.priceCNY))?Number(product.priceCNY).toFixed(2):'—',stock=Number(product.stock)||0;
-el.innerHTML=`<img src="${image}" alt=""><div class="admin-item-info"><h4>${name}</h4><p>${price} CNY • متجر ${storeName} • ${category} • مخزون: ${stock}</p></div><div class="admin-item-actions"><button type="button" title="تعديل المنتج" aria-label="تعديل المنتج" class="admin-icon-btn edit" onclick="openProductForm('${safeKey}')"><i class="fas fa-edit"></i></button><button type="button" title="حذف المنتج" aria-label="حذف المنتج" class="admin-icon-btn delete" onclick="deleteProduct('${safeKey}')"><i class="fas fa-trash"></i></button></div>`;
+const key=String(product.firebaseKey||product.id),safeKey=key.replace(/'/g,"\\'"),store=normalizeProductStore(product.store),storeName=store==='taobao'?'تاوباو':store==='1688'?'1688':'غير محدد',image=adminCodeEscape(safeProductImageUrl(product.image)||''),name=adminCodeEscape(product.name||'—'),category=adminCodeEscape(product.category||'بدون تصنيف'),base=Number(product.priceCNY),customerPrice=Number.isFinite(base)?(store==='1688'?base*(1+store1688CommissionPercent/100):base):NaN,price=Number.isFinite(customerPrice)?customerPrice.toFixed(2):'—',rawCost=Number.isFinite(Number(product.costPriceCNY))?Number(product.costPriceCNY):(store==='1688'&&Number.isFinite(base)?base:NaN),cost=Number.isFinite(rawCost)?rawCost.toFixed(2):'—',margin=Number.isFinite(customerPrice)&&Number.isFinite(rawCost)?(customerPrice-rawCost).toFixed(2):'—',stock=Number(product.stock)||0;
+ el.innerHTML=`<img src="${image}" alt=""><div class="admin-item-info"><h4>${name}</h4><p>نهائي: ${price} CNY • أصلي: ${cost} CNY • هامش: ${margin} CNY • متجر ${storeName} • ${category} • مخزون: ${stock}</p></div><div class="admin-item-actions"><button type="button" title="تعديل المنتج" aria-label="تعديل المنتج" class="admin-icon-btn edit" onclick="openProductForm('${safeKey}')"><i class="fas fa-edit"></i></button><button type="button" title="حذف المنتج" aria-label="حذف المنتج" class="admin-icon-btn delete" onclick="deleteProduct('${safeKey}')"><i class="fas fa-trash"></i></button></div>`;
 c.appendChild(el);
 });
 }
@@ -3567,8 +3583,9 @@ $('product-form-title').textContent = id ? 'تعديل منتج' : 'إضافة �
 if(id){
 const p = state.products.find(x => String(x.firebaseKey || x.id) === String(id));
 if(p){
-$('product-form-name').value = p.name || '';
-$('product-form-price').value = p.priceCNY || '';
+	$('product-form-name').value = p.name || '';
+	$('product-form-price').value = p.priceCNY || '';
+	$('product-form-cost').value = p.costPriceCNY ?? '';
 $('product-form-image').value = p.image || '';
 $('product-form-url').value = p.url || '';
 $('product-form-store').value = p.store || '1688';
@@ -3576,8 +3593,9 @@ $('product-form-category').value = p.category || 'أزياء';
 $('product-form-stock').value = p.stock || 10;
 }
 } else {
-$('product-form-name').value = '';
-$('product-form-price').value = '';
+	$('product-form-name').value = '';
+	$('product-form-price').value = '';
+	$('product-form-cost').value = '';
 $('product-form-image').value = '';
 $('product-form-url').value = '';
 $('product-form-stock').value = 10;
@@ -3592,20 +3610,22 @@ window.saveProduct = async function(){
 if(!requireAdmin())return;
 const id = $('product-form-id').value;
 const name = $('product-form-name').value.trim();
-const price = parseFloat($('product-form-price').value);
+	const price = parseFloat($('product-form-price').value);
+	const costRaw = $('product-form-cost').value.trim();
+	const costPriceCNY = costRaw === '' ? null : parseFloat(costRaw);
 const image = $('product-form-image').value.trim();
 const url = $('product-form-url').value.trim();
 const store = $('product-form-store').value;
 const category = $('product-form-category').value;
 const stock = parseInt($('product-form-stock').value) || 0;
-if(!name || !price || !image) return showToast('املأ الحقول المطلوبة','error');
+	if(!name || !price || !image || (costPriceCNY !== null && (!Number.isFinite(costPriceCNY) || costPriceCNY < 0))) return showToast('تحقق من الاسم والأسعار والصورة','error');
 const existing = id ? state.products.find(x => String(x.firebaseKey || x.id) === String(id)) : null;
 const firebaseKey = id || String(Date.now());
 const retained = existing ? Object.fromEntries(Object.entries(existing).filter(([key]) => key !== 'firebaseKey')) : {};
 const productData = {
 ...retained,
 id: existing?.id || (Number.isFinite(Number(id)) ? Number(id) : Date.now()),
-name, priceCNY: price, image, url: url || null, store, category, stock,
+	name, priceCNY: price, costPriceCNY, image, url: url || null, store, category, stock,
 rating: existing?.rating || 4.5, reviews: existing?.reviews || 0, viewers: existing?.viewers || 0,
 images: image === existing?.image && Array.isArray(existing?.images) ? existing.images : [image]
 };

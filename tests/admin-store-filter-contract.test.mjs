@@ -38,3 +38,12 @@ test('admin product controls expose filtering and reflect store context', () => 
   assert.match(html, /selectedStore=\$\('admin-products-store-filter'\)/);
   assert.match(html, /إضافة منتج إلى \$\{store\}/);
 });
+
+test('admin keeps original purchase cost separate from customer price and supports daily stock report', () => {
+  assert.match(html, /id="product-form-cost"/);
+  assert.match(html, /costPriceCNY/);
+  assert.match(html, /costPriceCNY: i\.costPriceCNY \?\? i\.sourcePriceCNY \?\? null/);
+  assert.match(html, /id="admin-profit-date"/);
+  assert.match(html, /renderAdminDailyProfit/);
+  assert.match(html, /الربح التقديري/);
+});
