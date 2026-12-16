@@ -219,12 +219,12 @@ test('profile completion handles concurrent assignment and hides technical inter
   assert.doesNotMatch(html, /profileCompletionError\(error\?\.message\)/);
 });
 
-test('orders support customer return requests and live admin status changes', () => {
-  for (const marker of ['requestOrderReturn', 'return_requested', 'تم الدفع', 'جاري التوصيل', 'وصلت', 'استرجاع قبل الشحن إلى ليبيا', 'updateOrderStatus', 'stat-users']) {
-    assert.ok(html.includes(marker) || backend.includes(marker), `missing order workflow marker: ${marker}`);
+test('orders expose the shipping stages without a return-request workflow', () => {
+  for (const marker of ['قيد التجهيز', 'وصل لمخزن الصين', 'في طريقها الى ليبيا', 'وصلت مقر الشركة', 'updateOrderStatus', 'stat-users']) {
+    assert.ok(html.includes(marker), `missing order workflow marker: ${marker}`);
   }
-  assert.match(backend, /request\.auth\.uid/);
-  assert.match(backend, /pending_admin.*processing/);
+  assert.doesNotMatch(html, /requestOrderReturn|requestOrderReturnCallable|openReturnWhatsApp/);
+  assert.doesNotMatch(backend, /exports\.requestOrderReturn/);
   assert.match(html, /firstItem\.image/);
   assert.match(html, /firstItem\.name/);
 });

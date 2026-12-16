@@ -1754,7 +1754,6 @@ const db = getDatabase(app);
 const auth = getAuth(app);
 const functions = getFunctions(app, 'europe-west1');
 const completeCustomerProfileCallable = httpsCallable(functions, 'completeCustomerProfile');
-const requestOrderReturnCallable = httpsCallable(functions, 'requestOrderReturn');
 const adminManageShippingCodeCallable = httpsCallable(functions, 'adminManageShippingCode');
 // Free-plan dashboard fallback: listing every Firebase Auth account requires
 // an Admin SDK callable and therefore a paid Cloud Functions project. The
@@ -2294,7 +2293,7 @@ userOrders.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
 userOrders.forEach(o => {
 const prevStatus = state.lastOrderStatuses[o.fbKey];
 if(prevStatus && prevStatus !== o.status){
-const statusText = {pending_admin:'بانتظار تأكيد الإدارة',processing:'تم الدفع',shipped:'جاري التوصيل',delivered:'وصلت',return_requested:'طلب استرجاع',return_approved:'تم قبول الاسترجاع — سيتم الرد خلال 72 ساعة',returned:'تم الاسترجاع',cancelled:'ملغي',rejected_prohibited:'مرفوض بسبب مواد محظورة'}[o.status] || 'تم تحديث الطلب';showInAppNotification({notification:{title:'تحديث طلبك',body:`طلبك #${(o.orderId||'').substring(0,10)} أصبح: ${statusText}`}});
+const statusText = legacyOrderStatuses.has(o.status)?'حالة تاريخية':({pending_admin:'بانتظار تأكيد الإدارة',processing:'قيد التجهيز',arrived_china:'وصل لمخزن الصين',shipped:'في طريقها الى ليبيا',arrived_company:'وصلت مقر الشركة',delivered:'تم التوصيل',cancelled:'ملغي',rejected_prohibited:'مرفوض بسبب مواد محظورة'}[o.status] || 'تم تحديث الطلب');showInAppNotification({notification:{title:'تحديث طلبك',body:`طلبك #${(o.orderId||'').substring(0,10)} أصبح: ${statusText}`}});
 }
 state.lastOrderStatuses[o.fbKey] = o.status;
 });
@@ -2992,6 +2991,9 @@ if(!launchWhatsAppUrl(buildWhatsAppUrl(order))){showWhatsAppFallback(order);show
 }catch(err){showToast('تعذر تجهيز رسالة واتساب لهذا الطلب','error')}
 };
 
+const CUSTOMER_ORDER_TIMELINE = ['تم استلام الطلب', 'قيد التجهيز', 'وصل لمخزن الصين', 'في طريقها الى ليبيا', 'وصلت مقر الشركة', 'تم التوصيل'];
+const CUSTOMER_ORDER_TIMELINE_INDEX = {pending_admin:0, processing:1, arrived_china:2, shipped:3, arrived_company:4, delivered:5};
+const legacyOrderStatuses = new Set(['return_requested','return_approved','returned']);
 function renderOrders(){
 const c = $('orders-container');
 if(!c) return;
@@ -3000,14 +3002,16 @@ if(!state.orders || state.orders.length === 0){c.innerHTML = '<div class="empty-
 c.innerHTML = '';
 state.orders.forEach(o => {
 const status = o.status || 'processing';
-	const statusText = {pending_admin: 'بانتظار تأكيد الإدارة', processing: 'تم الدفع', shipped: 'جاري التوصيل', delivered: 'وصلت', return_requested: 'طلب استرجاع', return_approved: 'تم قبول الاسترجاع — سيتم الرد خلال 72 ساعة', returned: 'تم الاسترجاع', cancelled: 'ملغي', rejected_prohibited: 'مرفوض: مواد محظورة'}[status] || 'قيد المعالجة';
-	const statusClass = {pending_admin: 'status-processing', processing: 'status-processing', shipped: 'status-shipped', delivered: 'status-shipped', return_requested: 'status-cancelled', return_approved: 'status-cancelled', returned: 'status-cancelled', cancelled: 'status-cancelled', rejected_prohibited: 'status-cancelled'}[status] || 'status-processing';const firstItem = o.items && o.items[0];
+const timelineIndex = CUSTOMER_ORDER_TIMELINE_INDEX[status] ?? -1;
+const timelineHtml = timelineIndex < 0 ? '' : CUSTOMER_ORDER_TIMELINE.map((label,index)=>`<div class="tl-step ${index < timelineIndex ? 'done' : index === timelineIndex ? 'current' : ''}">${label}</div>`).join('');
+	const statusText = legacyOrderStatuses.has(status) ? 'حالة تاريخية' : ({pending_admin: 'بانتظار تأكيد الإدارة', processing: 'قيد التجهيز', arrived_china: 'وصل لمخزن الصين', shipped: 'في طريقها الى ليبيا', arrived_company: 'وصلت مقر الشركة', delivered: 'تم التوصيل', cancelled: 'ملغي', rejected_prohibited: 'مرفوض: مواد محظورة'}[status] || 'قيد المعالجة');
+	const statusClass = legacyOrderStatuses.has(status) ? 'status-cancelled' : ({pending_admin: 'status-processing', processing: 'status-processing', arrived_china: 'status-processing', shipped: 'status-shipped', arrived_company: 'status-shipped', delivered: 'status-delivered', cancelled: 'status-cancelled', rejected_prohibited: 'status-cancelled'}[status] || 'status-processing');const firstItem = o.items && o.items[0];
 	const shippingPending = o.shippingEstimate?.status === 'awaiting_measurement';
 	const orderWeight=Number(o.shippingWeight||o.shippingEstimate?.weight||((o.shippingPackages||[]).reduce((sum,p)=>sum+(Number(p.weight)||0),0))||0);
 	const orderWeightText=orderWeight>0?`${orderWeight.toFixed(2)} كجم`:'غير محدد';
 const card = document.createElement('div');
 card.className = 'order-card';
-	card.innerHTML = `<div class="order-header"><span class="order-id">#${(o.orderId || o.fbKey || '').substring(0, 12).toUpperCase()}</span><span class="order-status ${statusClass}">${statusText}</span></div>${firstItem ? `<div style="display:flex;gap:10px;margin-bottom:15px"><img src="${firstItem.image}" style="width:55px;height:55px;border-radius:10px;object-fit:cover"><div><h4 style="font-size:.9rem;margin-bottom:4px">${firstItem.name}</h4><p style="font-size:.75rem;color:var(--text-muted)">${o.items.length} منتج • ${shippingPending ? 'قيمة المنتجات قبل الشحن: ' : ''}${o.total?.lyd || ''}</p><small style="color:var(--text-muted)">وزن الشحنة: ${orderWeightText}</small>${shippingPending ? '<small style=\"color:var(--text-muted)\">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}${shippingPending ? '<small style="color:var(--text-muted)">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}</div></div>` : ''}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:10px;border-radius:10px;background:#FEF2F2;color:#991B1B;font-size:.78rem;line-height:1.7"><strong><i class="fas fa-ban"></i> سبب الرفض — مواد محظورة:</strong><br>${adminCodeEscape(o.rejectionNote)}</div>` : ''}<div class="order-timeline"><div class="tl-step done">تم استلام الطلب</div><div class="tl-step ${status === 'processing' ? 'current' : (status !== 'processing' ? 'done' : '')}">قيد التجهيز</div><div class="tl-step ${status === 'shipped' ? 'current' : (status === 'delivered' ? 'done' : '')}">في الشحن</div><div class="tl-step ${status === 'delivered' ? 'current' : ''}">تم التوصيل</div></div>`;
+	card.innerHTML = `<div class="order-header"><span class="order-id">#${(o.orderId || o.fbKey || '').substring(0, 12).toUpperCase()}</span><span class="order-status ${statusClass}">${statusText}</span></div>${firstItem ? `<div style="display:flex;gap:10px;margin-bottom:15px"><img src="${firstItem.image}" style="width:55px;height:55px;border-radius:10px;object-fit:cover"><div><h4 style="font-size:.9rem;margin-bottom:4px">${firstItem.name}</h4><p style="font-size:.75rem;color:var(--text-muted)">${o.items.length} منتج • ${shippingPending ? 'قيمة المنتجات قبل الشحن: ' : ''}${o.total?.lyd || ''}</p><small style="color:var(--text-muted)">وزن الشحنة: ${orderWeightText}</small>${shippingPending ? '<small style=\"color:var(--text-muted)\">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}${shippingPending ? '<small style="color:var(--text-muted)">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}</div></div>` : ''}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:10px;border-radius:10px;background:#FEF2F2;color:#991B1B;font-size:.78rem;line-height:1.7"><strong><i class="fas fa-ban"></i> سبب الرفض — مواد محظورة:</strong><br>${adminCodeEscape(o.rejectionNote)}</div>` : ''}${timelineHtml ? `<div class="order-timeline">${timelineHtml}</div>` : ''}`;
 const shareButton=document.createElement('button');
 shareButton.type='button';
 shareButton.className='contact-btn order-whatsapp';
@@ -3027,16 +3031,6 @@ card.appendChild(deleteButton);
 c.appendChild(card);
 });
 }
-
-window.requestOrderReturn = async function(fbKey, button){
-if(!state.user||!fbKey)return showToast('تعذر تحديد الطلب','error');
-const order=state.orders.find(item=>item.fbKey===fbKey);
-if(!order||!['pending_admin','processing'].includes(order.status))return showToast('يمكن طلب الاسترجاع قبل شحن الطلب إلى ليبيا فقط','error');
-if(!confirm('تأكيد طلب استرجاع هذا الطلب قبل شحنه إلى ليبيا؟'))return;
-if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري إرسال الطلب'}
-try{await requestOrderReturnCallable({orderId:fbKey});showToast('تم إرسال طلب الاسترجاع إلى الإدارة ✓','success')}
-catch(err){if(button){button.disabled=false;button.innerHTML='<i class="fas fa-rotate-left"></i> استرجاع قبل الشحن إلى ليبيا'}showToast(err?.message||'تعذر إرسال طلب الاسترجاع','error')}
-};
 
 window.deleteMyOrder = async function(fbKey, button){
 if(!state.user || !fbKey)return showToast('تعذر تحديد الطلب','error');
@@ -3384,7 +3378,7 @@ activeOrders.forEach(o=>{(o.items||[]).forEach(i=>{const q=Number(i.qty)||0,p=Nu
 const purchaseProfit=purchaseRevenue-purchaseCost,shippingProfit=shippingRevenue-shippingCost;
 $('stat-purchase-profit').textContent=`${purchaseProfit.toFixed(2)} CNY`;$('stat-purchase-margin').textContent=`نسبة المكسب: ${purchaseRevenue>0?(purchaseProfit/purchaseRevenue*100).toFixed(2):'0'}%`;
 $('stat-shipping-profit').textContent=`$${shippingProfit.toFixed(2)}`;$('stat-shipping-margin').textContent=`نسبة المكسب: ${shippingRevenue>0?(shippingProfit/shippingRevenue*100).toFixed(2):'0'}%`;
-const pending = orders.filter(o => ['pending_admin','processing','return_requested'].includes(o.status)).length;
+const pending = orders.filter(o => ['pending_admin','processing'].includes(o.status)).length;
 $('stat-orders').textContent = orders.length;
 $('stat-revenue').textContent = Math.round(totalRev).toLocaleString('ar');
 $('stat-products').textContent = state.products.length;
@@ -3730,6 +3724,13 @@ $('admin-panel-' + tab).classList.add('active');
 };
 window.filterAdminCategory=function(group){const firstTab=Array.from(document.querySelectorAll('.admin-tab')).find(tab=>tab.dataset.adminGroup===group);if(firstTab)window.switchAdminTab(firstTab.dataset.adminTab,firstTab)};
 
+function formatAdminOrderDateTime(value){
+if(value===null||value===undefined||value===''||value===0||value==='0')return 'غير متوفر';
+const numeric=Number(value);
+const date=Number.isFinite(numeric)&&numeric>0?new Date(numeric<1e12?numeric*1000:numeric):new Date(value);
+if(!Number.isFinite(date.getTime()))return 'غير متوفر';
+try{return new Intl.DateTimeFormat('ar-LY',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date)}catch(_){return date.toLocaleString()}
+}
 async function loadAdminOrders(cached = null){
 const c = $('admin-orders-list');
 if(!c) return;
@@ -3745,15 +3746,15 @@ let orders = cached;
 c.innerHTML = '';
 orders.forEach(o => {
 const status = o.status || 'processing';
-    const statusLabels = {pending_admin:'بانتظار تأكيد الإدارة',processing:'تم الدفع',shipped:'جاري التوصيل',delivered:'وصلت',return_requested:'طلب استرجاع',return_approved:'تم قبول الاسترجاع — سيتم الرد خلال 72 ساعة',returned:'تم الاسترجاع',cancelled:'ملغي',rejected_prohibited:'مرفوض: مواد محظورة'};
-    const statusClasses = {pending_admin:'status-processing',processing:'status-processing',shipped:'status-processing',delivered:'status-delivered',return_requested:'status-cancelled',return_approved:'status-cancelled',returned:'status-cancelled',cancelled:'status-cancelled',rejected_prohibited:'status-cancelled'};const firstItem = o.items?.[0] || {};
+    const statusLabels = {pending_admin:'بانتظار تأكيد الإدارة',processing:'قيد التجهيز',arrived_china:'وصل لمخزن الصين',shipped:'في طريقها الى ليبيا',arrived_company:'وصلت مقر الشركة',delivered:'تم التوصيل',cancelled:'ملغي',rejected_prohibited:'مرفوض: مواد محظورة'};
+    const statusClasses = {pending_admin:'status-processing',processing:'status-processing',arrived_china:'status-processing',shipped:'status-processing',arrived_company:'status-shipped',delivered:'status-delivered',cancelled:'status-cancelled',rejected_prohibited:'status-cancelled'};const firstItem = o.items?.[0] || {};const orderDateTime=formatAdminOrderDateTime(o.createdAt);const statusLabel=legacyOrderStatuses.has(status)?'حالة تاريخية':(statusLabels[status]||'قيد المعالجة');
 const shippingPendingNote=o.shippingEstimate?.status==='awaiting_measurement'?`<div style="font-size:.76rem;color:var(--warning);margin-bottom:8px">الشحن ${o.shippingMethod==='air'?'الجوي':'البحري'} بانتظار القياس وتأكيد الإدارة — غير مشمول في الإجمالي</div>`:'';
-    const statusOptions = Object.entries(statusLabels).filter(([value])=>value!=='rejected_prohibited').map(([value,label])=>`<option value="${value}" ${value===status?'selected':''}>${label}</option>`).join('');
+    const legacyStatusOption=legacyOrderStatuses.has(status)?`<option value="${status}" selected disabled>حالة تاريخية</option>`:'';const statusOptions = legacyStatusOption+Object.entries(statusLabels).filter(([value])=>value!=='rejected_prohibited').map(([value,label])=>`<option value="${value}" ${value===status?'selected':''}>${label}</option>`).join('');
 const el = document.createElement('div');
 el.className = 'admin-item';
 el.style.flexDirection = 'column';
 el.style.alignItems = 'stretch';
-    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><span class="order-status ${statusClasses[status] || 'status-processing'}">${statusLabels[status] || 'قيد المعالجة'}</span></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><img src="${adminCodeEscape(firstItem.image||'./assets/sanad-brand.webp')}" alt="${adminCodeEscape(firstItem.name||'المنتج')}" style="width:58px;height:58px;border-radius:10px;object-fit:cover"><div><strong>${adminCodeEscape(firstItem.name||'منتج غير محدد')}</strong><p style="font-size:.75rem;color:var(--text-muted);margin-top:4px">${o.items?.length || 0} منتج • ${o.shippingEstimate?.status==='awaiting_measurement'?'قيمة المنتجات قبل الشحن: ':''}${o.total?.lyd || '0'}</p></div></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${adminCodeEscape(o.customer?.name || '—')} • <i class="fas fa-phone"></i> ${adminCodeEscape(o.customer?.phone || '—')}</div>${shippingPendingNote}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:9px;border-radius:9px;background:#FEF2F2;color:#991B1B;font-size:.76rem">سبب الرفض: ${adminCodeEscape(o.rejectionNote)}</div>` : ''}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="form-control" style="flex:1;min-width:190px" onchange="updateOrderStatus('${o.fbKey}',this.value,this)">${statusOptions}</select>${['pending_admin','processing'].includes(status)?`<button type="button" class="admin-action-btn danger" onclick="rejectOrderForProhibited('${o.fbKey}',this)"><i class="fas fa-ban"></i> رفض مواد محظورة</button>`:''}<button type="button" class="admin-action-btn danger" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i> حذف</button></div>`;
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><span class="order-status ${statusClasses[status] || 'status-processing'}">${statusLabel}</span></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><img src="${adminCodeEscape(firstItem.image||'./assets/sanad-brand.webp')}" alt="${adminCodeEscape(firstItem.name||'المنتج')}" style="width:58px;height:58px;border-radius:10px;object-fit:cover"><div><strong>${adminCodeEscape(firstItem.name||'منتج غير محدد')}</strong><p style="font-size:.75rem;color:var(--text-muted);margin-top:4px">${o.items?.length || 0} منتج • ${o.shippingEstimate?.status==='awaiting_measurement'?'قيمة المنتجات قبل الشحن: ':''}${o.total?.lyd || '0'}</p></div></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${adminCodeEscape(o.customer?.name || '—')} • <i class="fas fa-phone"></i> ${adminCodeEscape(o.customer?.phone || '—')}</div><div style="font-size:.76rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-clock"></i> تاريخ ووقت الطلب: ${adminCodeEscape(orderDateTime)}</div>${shippingPendingNote}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:9px;border-radius:9px;background:#FEF2F2;color:#991B1B;font-size:.76rem">سبب الرفض: ${adminCodeEscape(o.rejectionNote)}</div>` : ''}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="form-control" style="flex:1;min-width:190px" onchange="updateOrderStatus('${o.fbKey}',this.value,this)">${statusOptions}</select>${['pending_admin','processing'].includes(status)?`<button type="button" class="admin-action-btn danger" onclick="rejectOrderForProhibited('${o.fbKey}',this)"><i class="fas fa-ban"></i> رفض مواد محظورة</button>`:''}<button type="button" class="admin-action-btn danger" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i> حذف</button></div>`;
 c.appendChild(el);
 	});
 }
@@ -3794,30 +3795,8 @@ window.updateOrderStatus = async function(fbKey, nextStatus, select){
 if(!requireAdmin())return;
 if(!fbKey)return showToast('تعذر تحديد الطلب','error');
 if(select)select.disabled=true;
-try{const snap=await get(ref(db,`orders/${fbKey}`));const order=snap.exists()?snap.val():{};const now=Date.now();const patch={status:nextStatus,statusUpdatedAt:now,statusUpdatedBy:state.user.uid,...(nextStatus==='return_approved'?{returnApprovedAt:now,returnApprovedBy:state.user.uid}:{})};await update(ref(db, `orders/${fbKey}`), patch);if(nextStatus==='return_approved')openReturnWhatsApp(order);showToast(nextStatus==='return_approved'?'تم قبول الاسترجاع وتجهيز رسالة واتساب ✓':'تم تحديث حالة الطلب وإبلاغ العميل فوراً ✓','success');await loadAdminData()}
+try{const now=Date.now();const patch={status:nextStatus,statusUpdatedAt:now,statusUpdatedBy:state.user.uid};await update(ref(db, `orders/${fbKey}`), patch);showToast('تم تحديث حالة الطلب وإبلاغ العميل فوراً ✓','success');await loadAdminData()}
 catch(err){if(select)select.disabled=false;showToast('فشل تحديث الطلب: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
-};
-function openReturnWhatsApp(order){
-const phone=normalizeWhatsAppNumber(order?.customerPhone||order?.customer?.phone||'');
-if(!phone)return showToast('تم قبول الاسترجاع، لكن لا يوجد رقم واتساب محفوظ للعميل','info');
-const customer=order.customer||{};
-const products=(order.items||[]).map((item,index)=>{const image=String(item.image||item.images?.[0]||'').trim();return [`*${index+1}. ${item.name||'منتج'}*`,item.qty?`الكمية: ${item.qty}`:'',item.color?`اللون: ${item.color}`:'',item.size?`المقاس: ${item.size}`:'',image?`صورة المنتج: ${image}`:''].filter(Boolean).join('\n')}).join('\n\n')||'لا توجد تفاصيل منتجات';
-const total=order.total?.lyd||order.total?.usd||'غير محدد';
-const body=[
-'*SANAD — تحديث طلب الاسترجاع*',
-'',`مرحباً ${customer.name||'زبوننا الكريم'}،`,
-'تم قبول الاسترجاع — سيتم الرد خلال 72 ساعة.',
-'',`*رقم الطلب:* ${order.orderId||order.fbKey||'غير محدد'}`,
-`*طريقة الشحن:* ${order.shippingMethod==='air'?'جوي':order.shippingMethod==='sea'?'بحري':'غير محددة'}`,
-`*الإجمالي المسجل:* ${total} ${order.total?.lyd?'د.ل':''}`,
-`*الهاتف:* ${customer.phone||order.customerPhone||'غير محدد'}`,
-`*المدينة:* ${customer.city||'غير محددة'}`,
-`*العنوان:* ${customer.address||'غير محدد'}`,
-'', '*تفاصيل المنتجات*', products,
-'',`*سبب/ملاحظات الاسترجاع:* ${order.returnReason||order.returnDetails||order.notes||customer.notes||'طلب استرجاع قبل الشحن إلى ليبيا.'}`,
-'', 'يرجى مراجعة الطلب والرد على الزبون بعد التحقق.'
-].join('\n');
-window.open(`https://wa.me/${phone}?text=${encodeURIComponent(body)}`,'_blank','noopener')
 };
 window.markOrderSuccessful = (fbKey, button) => updateOrderStatus(fbKey, 'delivered', button);
 window.deleteOrder = async function(fbKey){
@@ -4151,7 +4130,7 @@ function botList(value){return String(value||'').split(/[,،\n]+/).map(x=>x.trim
 function botMessage(text,role='bot',options={}){const box=$('sanad-bot-messages');if(!box)return;const row=document.createElement('div');row.style.cssText=`display:flex;justify-content:${role==='user'?'flex-start':'flex-end'};margin:7px 0`;const bubble=document.createElement('div');bubble.style.cssText=`max-width:88%;padding:10px 12px;border-radius:14px;line-height:1.7;font-size:.82rem;white-space:pre-wrap;background:${role==='user'?'var(--accent-light)':'var(--bg-alt)'};color:var(--text-main);border:1px solid var(--border)`;bubble.textContent=text;if(options.image&&role==='bot'){const img=document.createElement('img');img.src='./assets/prohibited-items-bot.png';img.alt='صورة المواد المحظورة في الشحن الجوي والبحري';img.style.cssText='display:block;width:min(100%,360px);max-height:280px;object-fit:contain;background:#fff;border:1px solid var(--border);border-radius:12px;margin-top:10px;cursor:zoom-in';img.onclick=()=>window.openZoom?.('./assets/prohibited-items-bot.png');bubble.appendChild(img);const button=document.createElement('button');button.type='button';button.className='admin-action-btn secondary';button.style.cssText='margin-top:8px';button.innerHTML='<i class="fas fa-expand"></i> تكبير صورة المواد المحظورة';button.onclick=()=>window.openZoom?.('./assets/prohibited-items-bot.png');bubble.appendChild(button)}row.appendChild(bubble);box.appendChild(row);box.scrollTop=box.scrollHeight}
 async function loadSanadBotKnowledge(){try{const [entriesSnap,settingsSnap]=await Promise.all([get(ref(db,'sanadBot/knowledgeBase')),get(ref(db,'sanadBot/settings'))]);const settings=settingsSnap.exists()?settingsSnap.val():{};sanadBotDialectSettings=settings;sanadBotKnowledge=entriesSnap.exists()?Object.entries(entriesSnap.val()).map(([id,item])=>({id,...item})):DEFAULT_KNOWLEDGE_BASE.slice();sanadBotThreshold=Number(settings.threshold)||.38;sanadBotLoaded=true}catch(error){console.warn('[SANAD BOT] knowledge:',error);sanadBotKnowledge=DEFAULT_KNOWLEDGE_BASE.slice();sanadBotDialectSettings={};sanadBotThreshold=.38}}
 function prepareSanadBotQuestion(value){let text=String(value||'');for(const [variant,canonical] of Object.entries(sanadBotDialectSettings.dialectDictionary||{})){if(!variant||!canonical)continue;text=text.replace(new RegExp(`(^|\\s)${variant.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')}(?=\\s|$)`,'gu'),`$1${canonical}`)}return text}
-function botDynamicAnswer(question){const q=normalizeArabic(question);if(/تتبع|رقم التتبع|شحنتي|شحناتي/.test(q)){const records=state.customerTracking||[];if(!records.length)return 'لا توجد أرقام تتبع مسجلة على حسابك حالياً. عندما تضيف الإدارة رقم التتبع سيظهر هنا تلقائياً.';return records.map(item=>`${item.trackingNumber||'بدون رقم'} — ${item.status||'بدون حالة'}${item.supplierName?' — المورد: '+item.supplierName:''}`).join('\n')}if(/طلب|طلبات|حاله الطلب|وين طلبي/.test(q)){const orders=state.orders||[];if(!orders.length)return 'لا توجد طلبات محفوظة على حسابك حالياً.';const labels={pending_admin:'بانتظار تأكيد الإدارة',processing:'تم الدفع',shipped:'جاري التوصيل',delivered:'وصلت',return_requested:'طلب استرجاع',returned:'تم الاسترجاع',cancelled:'ملغي',rejected_prohibited:'مرفوض بسبب مواد محظورة'};return orders.slice(0,5).map(item=>`${item.orderId||item.fbKey||'طلب'} — ${labels[item.status]||item.status||'غير محددة'}${item.status==='rejected_prohibited'&&item.rejectionNote?' — السبب: '+item.rejectionNote:''}`).join('\n')}if(/سعر.*جوي|جوي.*سعر/.test(q)){const cfg=state.calculators?.shipping;if(!cfg?.enabled)return 'حاسبة الشحن الجوي غير مفعّلة حالياً. تواصل مع الإدارة للتأكد من السعر.';return 'السعر الجوي الحالي يعتمد على نوع البضاعة والوزن. افتح «احسبها» ليحسب التطبيق السعر من الإعدادات الحالية.'}if(/سعر.*بحري|بحري.*سعر/.test(q)){const cfg=state.calculators?.shipping;if(!cfg?.enabled)return 'حاسبة الشحن البحري غير مفعّلة حالياً. تواصل مع الإدارة للتأكد من السعر.';return 'السعر البحري الحالي يعتمد على نوع البضاعة والحجم CBM. افتح «احسبها» ليحسب التطبيق السعر من الإعدادات الحالية.'}return ''}async function saveBotConversation(question,answer,confidence=0){if(!state.user?.uid)return;try{await push(ref(db,`sanadBot/conversations/${state.user.uid}`),{uid:state.user.uid,question:String(question).slice(0,1000),answer:String(answer).slice(0,5000),confidence,createdAt:Date.now()})}catch(error){console.warn('[SANAD BOT] conversation:',error)}}
+function botDynamicAnswer(question){const q=normalizeArabic(question);if(/تتبع|رقم التتبع|شحنتي|شحناتي/.test(q)){const records=state.customerTracking||[];if(!records.length)return 'لا توجد أرقام تتبع مسجلة على حسابك حالياً. عندما تضيف الإدارة رقم التتبع سيظهر هنا تلقائياً.';return records.map(item=>`${item.trackingNumber||'بدون رقم'} — ${item.status||'بدون حالة'}${item.supplierName?' — المورد: '+item.supplierName:''}`).join('\n')}if(/طلب|طلبات|حاله الطلب|وين طلبي/.test(q)){const orders=state.orders||[];if(!orders.length)return 'لا توجد طلبات محفوظة على حسابك حالياً.';const labels={pending_admin:'بانتظار تأكيد الإدارة',processing:'قيد التجهيز',arrived_china:'وصل لمخزن الصين',shipped:'في طريقها الى ليبيا',arrived_company:'وصلت مقر الشركة',delivered:'تم التوصيل',return_requested:'حالة تاريخية',return_approved:'حالة تاريخية',returned:'حالة تاريخية',cancelled:'ملغي',rejected_prohibited:'مرفوض بسبب مواد محظورة'};return orders.slice(0,5).map(item=>`${item.orderId||item.fbKey||'طلب'} — ${labels[item.status]||item.status||'غير محددة'}${item.status==='rejected_prohibited'&&item.rejectionNote?' — السبب: '+item.rejectionNote:''}`).join('\n')}if(/سعر.*جوي|جوي.*سعر/.test(q)){const cfg=state.calculators?.shipping;if(!cfg?.enabled)return 'حاسبة الشحن الجوي غير مفعّلة حالياً. تواصل مع الإدارة للتأكد من السعر.';return 'السعر الجوي الحالي يعتمد على نوع البضاعة والوزن. افتح «احسبها» ليحسب التطبيق السعر من الإعدادات الحالية.'}if(/سعر.*بحري|بحري.*سعر/.test(q)){const cfg=state.calculators?.shipping;if(!cfg?.enabled)return 'حاسبة الشحن البحري غير مفعّلة حالياً. تواصل مع الإدارة للتأكد من السعر.';return 'السعر البحري الحالي يعتمد على نوع البضاعة والحجم CBM. افتح «احسبها» ليحسب التطبيق السعر من الإعدادات الحالية.'}return ''}async function saveBotConversation(question,answer,confidence=0){if(!state.user?.uid)return;try{await push(ref(db,`sanadBot/conversations/${state.user.uid}`),{uid:state.user.uid,question:String(question).slice(0,1000),answer:String(answer).slice(0,5000),confidence,createdAt:Date.now()})}catch(error){console.warn('[SANAD BOT] conversation:',error)}}
 async function saveBotUnanswered(question,result={}){if(!state.user?.uid)return;try{await push(ref(db,'sanadBot/unanswered'),{uid:state.user.uid,question:String(question).slice(0,1000),normalized:normalizeArabic(question).slice(0,1000),keywords:(result.ranked?.[0]?.keywords||[]).slice(0,20),possibleIntent:result.intent||'UNKNOWN',confidence:Number(result.confidence||0),topMatches:(result.ranked||[]).slice(0,3).map(item=>({id:item.id||'',question:item.question||'',confidence:item.confidence||0})),answer:'',status:'new',createdAt:Date.now()})}catch(error){console.warn('[SANAD BOT] unanswered:',error)}}
 window.openSanadBot=async function(){if(!state.user)return showToast('سجّل الدخول لاستخدام SANAD BOT','info');$('sanad-bot-modal')?.classList.add('active');const box=$('sanad-bot-messages');if(box&&!box.children.length)botMessage('مرحباً بك في سند 👋\nأنا بوت سند، مساعدك للاستفسار عن خدمات الشراء والشحن والحوالات المالية.\n\nكيف نقدر نساعدك اليوم؟');if(!sanadBotLoaded)await loadSanadBotKnowledge();$('sanad-bot-input')?.focus()};
 window.closeSanadBot=function(){$('sanad-bot-modal')?.classList.remove('active')};
