@@ -11,7 +11,7 @@
     "users": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
-        ".write": "auth != null && !((data.child('email').val() === 'waleedabodia1994@gmail.com' || newData.child('email').val() === 'waleedabodia1994@gmail.com') && newData.child('accountStatus').val() === 'disabled') && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $uid && newData.child('shippingCode').val() === data.child('shippingCode').val() && newData.child('shippingCodeHistory').val() === data.child('shippingCodeHistory').val() && newData.child('shippingCodeAssignedAt').val() === data.child('shippingCodeAssignedAt').val()))",
+        ".write": "auth != null && !((data.child('email').val() === 'waleedabodia1994@gmail.com' || newData.child('email').val() === 'waleedabodia1994@gmail.com') && newData.child('accountStatus').val() === 'disabled') && (root.child('admins').child(auth.uid).val() === true || (auth.uid === $uid && newData.child('shippingCode').val() === data.child('shippingCode').val() && newData.child('shippingCodeHistory').val() === data.child('shippingCodeHistory').val() && newData.child('shippingCodeAssignedAt').val() === data.child('shippingCodeAssignedAt').val() && (newData.child('customerId').val() === data.child('customerId').val() || (!data.child('customerId').exists() && newData.child('customerId').val() === root.child('customerIdByUid').child(auth.uid).val()))))",
         "displayName": {
           ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100)"
         },
@@ -50,6 +50,9 @@
         },
         "shippingCodeHistory": {
           ".validate": "!newData.exists() || newData.hasChildren()"
+        },
+        "customerId": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^MM_MW[0-9]{4}$/) && newData.val() === root.child('customerIdByUid').child($uid).val())"
         }
       },
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true"
@@ -301,6 +304,9 @@
           "$eventId": {
             ".validate": "newData.hasChildren(['status','updatedAt','updatedBy','action','note']) && newData.child('status').isString() && newData.child('updatedAt').isNumber() && newData.child('updatedBy').isString() && newData.child('action').isString() && newData.child('note').isString() && newData.child('note').val().length <= 1200 && (newData.child('action').val() === 'created' || newData.child('action').val() === 'status-update' || newData.child('action').val() === 'status-correction' || newData.child('action').val() === 'note-update')"
           }
+        },
+        "trackingCode": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 120)"
         }
       }
     },
@@ -382,6 +388,25 @@
         ".indexOn": [
           "createdAt"
         ]
+      }
+    },
+    "customerIdSequence": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 153) || (newData.val() >= data.val() && newData.val() <= data.val()+1))"
+    },
+    "customerIdByUid": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && auth.uid === $uid && (!data.exists() || newData.val() === data.val())",
+        ".validate": "newData.isString() && newData.val().matches(/^MM_MW[0-9]{4}$/)"
+      }
+    },
+    "customerIdByCode": {
+      "$code": {
+        ".read": "auth != null && (data.val() === auth.uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+        ".validate": "newData.isString() && newData.val().matches(/^MM_MW[0-9]{4}$/) && newData.val() === auth.uid"
       }
     }
   }
