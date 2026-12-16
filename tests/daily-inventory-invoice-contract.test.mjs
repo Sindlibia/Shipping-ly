@@ -4,11 +4,13 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-test('calculator admin exposes the shipping editor and keeps remittance settings out of the dashboard', () => {
+test('calculator admin keeps shipping and remittance editors in separate panels', () => {
   assert.match(html, /id="admin-shipping-calculator-editor"/);
   assert.match(html, /focusCalculatorEditor\('shipping'\)/);
   assert.doesNotMatch(html, /focusCalculatorEditor\('remittance'\)/);
-  assert.doesNotMatch(html, /id="admin-remittance-calculator-editor"/);
+  assert.match(html, /id="admin-panel-remittance-calculator"/);
+  assert.match(html, /data-admin-tab="remittance-calculator"/);
+  assert.match(html, /onclick="saveRemittanceCalculatorSettings\(\)"/);
   assert.match(html, /window\.focusCalculatorEditor=function/);
   assert.match(html, /loadCalculatorAdminForm\(\);const editor=\$\(target\);/);
 });

@@ -35,12 +35,15 @@ test('the panel exposes exactly three named result cards and expandable calculat
   assert.match(transferPanel, /transfer-detail-bank-rate/);
 });
 
-test('the admin form exposes shipping pricing only while keeping remittance logic private', () => {
+test('the admin exposes separate shipping and remittance settings panels', () => {
   for (const id of ['admin-shipping-enabled', 'admin-air-normal', 'admin-sea-normal', 'admin-air-usd-lyd', 'admin-sea-usd-lyd']) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} control exists`);
   }
-  assert.doesNotMatch(html, /id="admin-transfer-enabled"/);
-  assert.doesNotMatch(html, /id="admin-remittance-(?:usd-rate|cash-rate|bank-rate|min|max|decimals|show-usd|show-cash|show-bank|active-summary)"/);
+  assert.match(html, /data-admin-tab="remittance-calculator"[^>]*aria-controls="admin-panel-remittance-calculator"/);
+  assert.match(html, /id="admin-panel-remittance-calculator"/);
+  for (const id of ['admin-transfer-enabled', 'admin-remittance-usd-rate', 'admin-remittance-cash-rate', 'admin-remittance-bank-rate', 'admin-remittance-min', 'admin-remittance-max', 'admin-remittance-decimals', 'admin-remittance-show-usd', 'admin-remittance-show-cash', 'admin-remittance-show-bank', 'admin-remittance-active-summary']) {
+    assert.match(html, new RegExp(`id="${id}"`), `${id} control exists`);
+  }
   assert.match(remittanceSave, /const cfg=\{enabled:remittanceEnabled,maintenance:current\.maintenance===true,settings:\{rates:/);
   assert.match(html, /set\(ref\(db,'calculators\/remittance'\),cfg\)/);
   assert.match(html, /onValue\(ref\(db,'calculators\/remittance'/);
@@ -55,7 +58,7 @@ test('remittance settings save separately from shipping and subscribe to their o
   assert.doesNotMatch(shippingSave, /calculators\/remittance/);
   assert.match(html, /onValue\(ref\(db,'calculators\/shipping'/);
   assert.doesNotMatch(html, /onValue\(ref\(db,'calculators'\)/);
-  assert.doesNotMatch(html, /onclick="saveRemittanceCalculatorSettings\(\)"/);
+  assert.match(html, /onclick="saveRemittanceCalculatorSettings\(\)"/);
   assert.match(html, /onclick="saveCalculatorAdminSettings\(\)"/);
 });
 

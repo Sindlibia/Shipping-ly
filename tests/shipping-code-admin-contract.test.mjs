@@ -84,7 +84,9 @@ test('calculator settings expose activation controls and save real form fields',
   for (const marker of ['admin-shipping-enabled', 'toggleAdminCalculatorForms', 'admin-air-normal', 'admin-sea-normal']) {
     assert.ok(html.includes(marker), `missing calculator control: ${marker}`);
   }
-  assert.doesNotMatch(html, /id="admin-transfer-enabled"/);
+  assert.match(html, /data-admin-tab="remittance-calculator"/);
+  assert.match(html, /id="admin-panel-remittance-calculator"/);
+  assert.match(html, /id="admin-transfer-enabled"/);
   assert.doesNotMatch(html, /id="admin-calc-(?:divisor|weight-rounding|min-weight|min-cbm)"/);
   assert.doesNotMatch(html, /admin-calc-default-commission/);
   assert.match(html, /const shippingEnabled=\$\('admin-shipping-enabled'\)\?\.checked===true/);
