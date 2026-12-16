@@ -689,6 +689,8 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 .auth-phone{background:linear-gradient(135deg,#A80E19,#C8102E);color:#fff}
 .login-input:focus,.form-control:focus,.search-container input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
 .login-toggle a{color:var(--accent)}
+.checkout-total-highlight{margin:12px 0;padding:14px;border:1px solid #F3C4CA;border-right:4px solid var(--accent);border-radius:14px;background:#FFF7F8;display:grid;gap:5px}.checkout-total-highlight span{font-weight:800;color:#7F1D1D}.checkout-total-highlight strong{font-size:1.35rem;color:var(--accent);direction:ltr}.checkout-total-highlight small{font-size:.72rem;color:var(--text-muted)}
+.login-notice{margin:10px 0;padding:10px 12px;border:1px solid #F3C4CA;border-radius:12px;background:#FFF7F8;color:#8B1E2D;font-size:.78rem;line-height:1.6;text-align:center;font-weight:800}
 .top-header{background:linear-gradient(115deg,#971326,#C8102E 72%,#E74759);border-bottom:3px solid #C8101E;border-radius:0 0 22px 22px;box-shadow:0 7px 24px rgba(148,18,37,.15)}
 .header-logo{display:flex;align-items:center;gap:9px}
 .header-logo h1{font-size:1.4rem;line-height:1}
@@ -763,7 +765,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="login-step active" id="login-step-main">
 <div class="login-welcome"><span class="brand-kicker">SANAD • ليبيا</span><h2>أهلاً بيك في سند</h2><p>تسوّق من الصين، وخلي الشحن علينا.</p></div>
 <button class="auth-btn auth-email" onclick="showLoginStep('email')"><i class="fas fa-envelope"></i> البريد الإلكتروني وكلمة المرور</button>
-<button class="auth-btn auth-phone" onclick="showLoginStep('phone')"><i class="fas fa-mobile-alt"></i> الدخول برقم الهاتف</button>
+<div class="login-notice"><i class="fab fa-whatsapp"></i> عند إنشاء حساب، استخدم رقم واتساب المرتبط بك.</div>
 <div class="login-toggle"><span style="font-size:.75rem;color:#64748B;display:block;margin-top:15px"><i class="fas fa-shield-alt"></i> سجّل الدخول أو أنشئ حساباً لمتابعة طلباتك</span></div>
 </div>
 
@@ -781,16 +783,16 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 
 <div class="login-step" id="login-step-phone">
 <h3 style="text-align:center;margin-bottom:10px;color:#941225;font-size:1.1rem">دخول برقم الهاتف</h3>
-<p style="text-align:center;font-size:.8rem;color:#64748B;margin-bottom:16px">بنرسلولك رمز تحقق SMS. اكتب الرقم الليبي أو الدولي مع رمز الدولة.</p>
+<p style="text-align:center;font-size:.8rem;color:#64748B;margin-bottom:16px">تنبيه: استخدم رقم واتساب المرتبط بحسابك. تسجيل الدخول برقم الهاتف غير متاح من داخل التطبيق حالياً.</p>
 <input type="tel" id="phone-input" class="login-input" placeholder="0912345678 أو +218912345678" maxlength="18" inputmode="tel" autocomplete="tel">
 <div id="phone-recaptcha-container" class="recaptcha-container"></div>
-<button class="auth-btn auth-phone" id="phone-send-btn" onclick="loginWithPhone()"><i class="fas fa-sms"></i> إرسال رمز التحقق</button>
+<div class="login-notice"><i class="fab fa-whatsapp"></i> ضروري يكون رقمك مربوط بواتساب لاستلام تحديثات الطلبات.</div>
 <div class="login-toggle"><a onclick="showLoginStep('main')" style="font-size:.75rem"><i class="fas fa-arrow-right"></i> رجوع</a></div>
 </div>
 
 <div class="login-step" id="login-step-phone-code">
 <h3 style="text-align:center;margin-bottom:10px;color:#941225;font-size:1.1rem">تأكيد رقم الهاتف</h3>
-<p id="phone-code-hint" style="text-align:center;font-size:.8rem;color:#64748B;margin-bottom:16px">أدخل رمز التحقق المرسل برسالة SMS.</p>
+<p id="phone-code-hint" style="text-align:center;font-size:.8rem;color:#64748B;margin-bottom:16px">أدخل رمز التحقق المرسل إليك.</p>
 <input type="text" id="sms-code-input" class="login-input" placeholder="رمز التحقق المكوّن من 6 أرقام" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
 <button class="auth-btn auth-phone" onclick="confirmPhoneCode()"><i class="fas fa-check"></i> تأكيد وتسجيل الدخول</button>
 <div class="login-toggle"><a onclick="showLoginStep('phone')" style="font-size:.75rem"><i class="fas fa-redo"></i> تغيير الرقم أو إعادة المحاولة</a></div>
@@ -1133,6 +1135,8 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="stat-card stat-purple"><div class="stat-icon"><i class="fas fa-clock"></i></div><div class="stat-value" id="stat-pending">0</div><div class="stat-label">قيد الانتظار</div></div>
 <div class="stat-card stat-purple"><div class="stat-icon"><i class="fas fa-user-clock"></i></div><div class="stat-value" id="stat-online-users">—</div><div class="stat-label">المستخدمون المتصلون الآن</div></div>
 <div class="stat-card stat-cyan"><div class="stat-icon"><i class="fas fa-users"></i></div><div class="stat-value" id="stat-users">0</div><div class="stat-label">المستخدمون</div></div>
+<div class="stat-card stat-green"><div class="stat-icon"><i class="fas fa-cart-shopping"></i></div><div class="stat-value" id="stat-purchase-profit">0</div><div class="stat-label">أرباح المشتريات</div><small id="stat-purchase-margin">0%</small></div>
+<div class="stat-card stat-blue"><div class="stat-icon"><i class="fas fa-plane"></i></div><div class="stat-value" id="stat-shipping-profit">0</div><div class="stat-label">أرباح الشحن</div><small id="stat-shipping-margin">0%</small></div>
 </div>
 
 <div class="admin-navigation" aria-label="تنقل لوحة الإدارة">
@@ -1210,7 +1214,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 
 <div class="admin-panel active" id="admin-panel-orders">
 <div class="admin-toolbar"><h3>الطلبات</h3><button class="admin-action-btn secondary" onclick="loadAdminOrders()"><i class="fas fa-sync-alt"></i> تحديث</button></div>
-<div class="calc-settings-section" style="margin-bottom:14px"><h4><i class="fas fa-chart-line" style="color:var(--accent)"></i> الجرد والربح اليومي</h4><p class="admin-help-text">السعر الأصلي من 1688/تاوباو يبقى للإدارة فقط، والزبون يرى السعر النهائي فقط. الطلبات القديمة التي لا تحتوي تكلفة شراء محفوظة تظهر كـ «غير مكتملة» دون تخمين.</p><div class="calc-grid"><label><span>اليوم</span><input id="admin-profit-date" class="form-control" type="date" onchange="renderAdminDailyProfit()"></label></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button type="button" class="admin-action-btn secondary" onclick="printAdminDailyProfitInvoice()"><i class="fas fa-print"></i> طباعة فاتورة الجرد</button></div><div id="admin-daily-profit-report" class="admin-rate-preview">اختر يوماً لعرض الجرد.</div></div>
+<div class="calc-settings-section" style="margin-bottom:14px"><h4><i class="fas fa-chart-line" style="color:var(--accent)"></i> الجرد والربح اليومي</h4><p class="admin-help-text">السعر الأصلي من 1688/تاوباو يبقى للإدارة فقط، والزبون يرى السعر النهائي فقط. الطلبات القديمة التي لا تحتوي تكلفة شراء محفوظة تظهر كـ «غير مكتملة» دون تخمين.</p><p class="admin-help-text">هذا الجرد شامل لكل السجلات المتاحة، بدون مدة أو تاريخ محدد.</p><input id="admin-profit-date" type="hidden" value="all"><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button type="button" class="admin-action-btn secondary" onclick="printAdminDailyProfitInvoice()"><i class="fas fa-print"></i> طباعة فاتورة الجرد الشامل</button></div><div id="admin-daily-profit-report" class="admin-rate-preview">اضغط تحديث لعرض الجرد الشامل.</div></div>
 <div id="admin-orders-list"></div>
 </div>
 
@@ -1343,6 +1347,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="form-group"><label>العنوان *</label><input type="text" id="ship-address" class="form-control"></div>
 <div class="form-group"><label>ملاحظات</label><input type="text" id="ship-notes" class="form-control"></div>
 <div id="checkout-shipping-warning" class="shipping-condition" style="display:none"></div>
+<div class="checkout-total-highlight"><span><i class="fas fa-wallet"></i> إجمالي الدفع الآن</span><strong id="checkout-total-value">0.00 د.ل</strong><small>لا يشمل تكلفة الشحن التي تعتمدها الإدارة بعد القياس.</small></div>
 <div class="payment-details" id="modal-bank-payment-details" data-bank-payment="true"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div></div>
 <div class="form-group" id="receipt-form-group"><label for="receipt-image">صورة وصل الحوالة</label><input id="receipt-image" class="file-input" type="file" accept="image/*" onchange="handleReceiptChange(event)"><div id="receipt-preview" class="receipt-preview"><img id="receipt-preview-image" alt="معاينة الوصل"><span id="receipt-file-name"></span></div></div>
 <div id="modal-office-payment-note" style="display:none;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;border-radius:12px;padding:12px;font-size:.8rem;line-height:1.6;text-align:center"><i class="fas fa-building"></i> ستدفع قيمة المنتجات عند استلامها في مقر شركة سند، وتُحدد تكلفة الشحن لاحقاً بعد القياس.</div>
@@ -1978,9 +1983,9 @@ const fullName=$('signup-full-name').value.trim(),whatsapp=$('signup-whatsapp').
 if(!email||!password)return showLoginError('املأ الحقول');
 if(password.length<6)return showLoginError('كلمة المرور 6+ أحرف');
 if(emailMode==='signup'){
-if(Boolean(fullName)!==Boolean(whatsapp))return showLoginError('الاسم ورقم الهاتف اختياريان؛ أدخل الاثنين أو اتركهما فارغين.');
-if(fullName&&fullName.split(/\s+/u).filter(Boolean).length<3)return showLoginError('إذا أضفت الاسم، اكتب الاسم الثلاثي.');
-if(whatsapp&&!normalizePhoneNumber(whatsapp))return showLoginError('إذا أضفت الهاتف، اكتب رقم واتساب ليبي صحيحاً.');
+if(!fullName||!whatsapp)return showLoginError('الاسم الثلاثي ورقم واتساب مطلوبان لإنشاء الحساب.');
+if(fullName.split(/\s+/u).filter(Boolean).length<3)return showLoginError('اكتب الاسم الثلاثي كاملاً.');
+if(!normalizePhoneNumber(whatsapp))return showLoginError('اكتب رقم واتساب ليبي صحيحاً مثل 0927114536.');
 if(password!==confirm)return showLoginError('كلمتا المرور غير متطابقتين');
 }
 const submitButton=$('email-submit-btn');
@@ -1989,10 +1994,8 @@ try{
 if(submitButton){submitButton.disabled=true;submitButton.dataset.authBusy='true';submitButton.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري التحقق…'}
 if(emailMode==='signup'){
 if(auth.currentUser?.isAnonymous){await linkWithCredential(auth.currentUser,EmailAuthProvider.credential(email,password))}else{await createUserWithEmailAndPassword(auth,email,password)}
-if(fullName&&whatsapp){
 try{await completeCustomerProfile(fullName,whatsapp);showToast('تم إنشاء الحساب وإصدار كود الشحن ✓','success')}
-catch(profileError){console.warn('[SANAD] optional profile completion:',profileError);showToast('تم إنشاء الحساب، لكن تعذر حفظ بيانات الملف الشخصي أو كود الشحن.','info')}
-}else showToast('تم إنشاء الحساب بالبريد وكلمة المرور ✓','success');
+catch(profileError){console.warn('[SANAD] profile completion:',profileError);showToast('تم إنشاء الحساب، لكن تعذر حفظ بيانات الملف الشخصي أو كود الشحن.','info')}
 }else await signInWithEmailAndPassword(auth,email,password);
 }catch(err){
 const msgs={'auth/invalid-email':'بريد غير صحيح','auth/user-not-found':'لا يوجد حساب','auth/wrong-password':'كلمة المرور خاطئة','auth/invalid-credential':'بيانات الدخول غير صحيحة','auth/email-already-in-use':'البريد مستخدم','auth/weak-password':'كلمة المرور ضعيفة','auth/too-many-requests':'محاولات كثيرة'};
@@ -2035,9 +2038,9 @@ if(!phoneRecaptchaVerifier) phoneRecaptchaVerifier=new RecaptchaVerifier(auth,'p
 phoneConfirmation=await signInWithPhoneNumber(auth,phone,phoneRecaptchaVerifier);
 $('phone-code-hint').textContent=`أرسلنا رمز التحقق إلى ${phone}.`;
 showLoginStep('phone-code');
-showToast('تم إرسال رمز التحقق عبر SMS','success');
+showToast('تم إرسال تنبيه التحقق؛ أكمل الخطوات الظاهرة داخل التطبيق.','info');
 }catch(err){
-const msgs={'auth/invalid-phone-number':'رقم الهاتف غير صالح.','auth/operation-not-allowed':'فعّل تسجيل الهاتف من Firebase Authentication.','auth/unauthorized-domain':'أضف نطاق الموقع إلى النطاقات المصرّح بها في Firebase.','auth/captcha-check-failed':'تعذّر إكمال اختبار reCAPTCHA؛ أعد المحاولة.','auth/too-many-requests':'محاولات كثيرة؛ انتظر قليلاً ثم أعد المحاولة.','auth/quota-exceeded':'وصل المشروع إلى حد رسائل SMS المتاح.','auth/billing-not-enabled':'تحقق من إعدادات خطة Firebase الخاصة بإرسال SMS.'};
+const msgs={'auth/invalid-phone-number':'رقم الهاتف غير صالح.','auth/operation-not-allowed':'فعّل تسجيل الهاتف من Firebase Authentication.','auth/unauthorized-domain':'أضف نطاق الموقع إلى النطاقات المصرّح بها في Firebase.','auth/captcha-check-failed':'تعذّر إكمال اختبار reCAPTCHA؛ أعد المحاولة.','auth/too-many-requests':'محاولات كثيرة؛ انتظر قليلاً ثم أعد المحاولة.','auth/quota-exceeded':'تعذر إرسال رمز التحقق حالياً؛ جرّب لاحقاً أو استخدم تسجيل الدخول بالبريد.','auth/billing-not-enabled':'تحقق من إعدادات خدمة التحقق في Firebase أو استخدم تسجيل الدخول بالبريد.'};
 showLoginError(msgs[err.code]||'تعذر إرسال رمز التحقق: '+err.message);
 try{phoneRecaptchaVerifier?.clear()}catch(_){}
 phoneRecaptchaVerifier=null;
@@ -2302,9 +2305,9 @@ window.calculateSanadShipping=function(){
  if(quote.error)return showToast(quote.error,'error');
  const safeName=String(category.name||'فئة').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
  const details=method==='air'?`<span><b>الوزن الإجمالي</b><b>${quote.amount.toFixed(2)} كجم</b></span><span><b>سعر الكيلو</b><b>${quote.unitPriceUSD.toFixed(2)} USD${quote.offer?' (عرض خاص)':''}</b></span><span><b>التكلفة بالدولار</b><b>${quote.totalUSD.toFixed(2)} USD</b></span>`:`<span><b>الحجم الإجمالي</b><b>${quote.totalCbm.toFixed(4)} CBM</b></span>${quote.inputMode==='dimensions'?`<span><b>عدد الكراتين</b><b>${quote.cartons}</b></span><span><b>حجم الكرتونة</b><b>${quote.boxCbm.toFixed(4)} CBM</b></span>`:''}<span><b>سعر الـCBM</b><b>${quote.unitPriceUSD.toFixed(2)} USD${quote.offer?' (عرض خاص)':''}</b></span><span><b>التكلفة بالدولار</b><b>${quote.totalUSD.toFixed(2)} USD</b></span>`;
- const profitDetail=state.isAdmin&&quote.profitUSD!==null?`<span><b>تكلفة الشركة</b><b>${quote.companyTotalUSD.toFixed(2)} USD</b></span><span><b>الربح</b><b>${quote.profitUSD.toFixed(2)} USD (${quote.profitPercent.toFixed(2)}%)</b></span>`:'';const result=$('shipping-calculator-result');result.classList.remove('empty');result.innerHTML=`<h4>تقدير تكلفة الشحن ${method==='air'?'الجوي':'البحري'}</h4><p>الفئة: ${safeName}</p><div class="calc-breakdown">${details}${profitDetail}</div><small class="calc-note">التكلفة تقديرية حسب البيانات والأسعار الحالية، ويُعتمد السعر النهائي بعد تأكيد بيانات الشحنة.</small><strong class="calc-final">الإجمالي: ${calculatorMoney(quote.totalLYD)}</strong>`;
+ const result=$('shipping-calculator-result');result.classList.remove('empty');result.innerHTML=`<h4>تقدير تكلفة الشحن ${method==='air'?'الجوي':'البحري'}</h4><p>الفئة: ${safeName}</p><div class="calc-breakdown">${details}</div><small class="calc-note">التكلفة تقديرية حسب البيانات والأسعار الحالية، ويُعتمد السعر النهائي بعد تأكيد بيانات الشحنة.</small><strong class="calc-final">الإجمالي: ${calculatorMoney(quote.totalLYD)}</strong>`;
  const inputData=method==='air'?{method,category:category.name,weightKg:quote.amount}:quote.inputMode==='cbm'?{method,category:category.name,inputMode:'cbm',totalCbm:quote.totalCbm}:{method,category:category.name,inputMode:'dimensions',cartons:quote.cartons,lengthCm:calculatorNumber('calc-length'),widthCm:calculatorNumber('calc-width'),heightCm:calculatorNumber('calc-height'),totalCbm:quote.totalCbm};
- saveCalculationHistory('shipping',inputData,{totalLYD:quote.totalLYD,totalUSD:quote.totalUSD,companyTotalUSD:quote.companyTotalUSD,profitUSD:quote.profitUSD,profitPercent:quote.profitPercent},cfg);
+ saveCalculationHistory('shipping',inputData,{totalLYD:quote.totalLYD,totalUSD:quote.totalUSD},cfg);
 };
 window.calculateSanadTransfer=function(recordHistory=false){
 const cfg=state.calculators?.remittance,settings=cfg?.settings||{},input=$('calc-transfer-amount'),empty=$('transfer-result-empty'),cards=$('transfer-result-cards'),details=$('transfer-calculation-details');
@@ -2675,6 +2678,7 @@ paymentReceiptFile = null;
 if($('receipt-image')) $('receipt-image').value = '';
 	$('receipt-preview')?.classList.remove('show');
 	const warning=$('checkout-shipping-warning');if(warning){const method=$('home-shipping-method')?.value==='sea'?'البحري 🚢':'الجوي ✈️';warning.innerHTML=`<strong>طريقة الشحن المختارة: الشحن ${method}</strong><br>سيتم تحديد تكلفة الشحن لاحقاً من الإدارة بعد استلام الشحنة وقياسها. المبلغ المعروض حالياً يشمل المنتجات فقط.`;warning.style.display='block'}
+	const checkoutTotal=$('checkout-total-value');if(checkoutTotal)checkoutTotal.textContent=$('summary-total')?.textContent||'0.00 د.ل';
 	$('shipping-modal').classList.add('active');
 };
 window.closeShippingForm = function(){$('shipping-modal').classList.remove('active')};
@@ -2712,6 +2716,7 @@ orderId: 'SN-' + Date.now().toString(36).toUpperCase(),
 createdAt: Date.now(),
 status: 'pending_admin',
 uid: state.user.uid,
+	shippingCode: state.userData?.shippingCode || state.userData?.personalShippingCode || state.userData?.personalCode || null,
 		items: cart.map(i => ({id: i.id, name: i.name, image: i.image || i.images?.[0] || '', url: i.url || '', priceCNY: i.priceCNY, basePriceCNY: i.sourcePriceCNY??null, costPriceCNY: i.costPriceCNY ?? i.sourcePriceCNY ?? null, qty: i.qty, color: i.color || '', size: i.size || '', skuId:i.skuId||'', store: i.store || ''})),
 subtotal: formatCurrency(subCNY),
 commission: {rate: commRate, amount: formatCurrency(commCNY)},
@@ -2945,14 +2950,11 @@ const status = o.status || 'processing';
 	const statusText = {pending_admin: 'بانتظار تأكيد الإدارة', processing: 'تم الدفع', shipped: 'جاري التوصيل', delivered: 'وصلت', return_requested: 'طلب استرجاع', return_approved: 'تم قبول الاسترجاع — سيتم الرد خلال 72 ساعة', returned: 'تم الاسترجاع', cancelled: 'ملغي', rejected_prohibited: 'مرفوض: مواد محظورة'}[status] || 'قيد المعالجة';
 	const statusClass = {pending_admin: 'status-processing', processing: 'status-processing', shipped: 'status-shipped', delivered: 'status-shipped', return_requested: 'status-cancelled', return_approved: 'status-cancelled', returned: 'status-cancelled', cancelled: 'status-cancelled', rejected_prohibited: 'status-cancelled'}[status] || 'status-processing';const firstItem = o.items && o.items[0];
 	const shippingPending = o.shippingEstimate?.status === 'awaiting_measurement';
+	const orderWeight=Number(o.shippingWeight||o.shippingEstimate?.weight||((o.shippingPackages||[]).reduce((sum,p)=>sum+(Number(p.weight)||0),0))||0);
+	const orderWeightText=orderWeight>0?`${orderWeight.toFixed(2)} كجم`:'غير محدد';
 const card = document.createElement('div');
 card.className = 'order-card';
-	card.innerHTML = `<div class="order-header"><span class="order-id">#${(o.orderId || o.fbKey || '').substring(0, 12).toUpperCase()}</span><span class="order-status ${statusClass}">${statusText}</span></div>${firstItem ? `<div style="display:flex;gap:10px;margin-bottom:15px"><img src="${firstItem.image}" style="width:55px;height:55px;border-radius:10px;object-fit:cover"><div><h4 style="font-size:.9rem;margin-bottom:4px">${firstItem.name}</h4><p style="font-size:.75rem;color:var(--text-muted)">${o.items.length} منتج • ${shippingPending ? 'قيمة المنتجات قبل الشحن: ' : ''}${shippingPending ? 'قيمة المنتجات قبل الشحن: ' : ''}${o.total?.lyd || ''}</p>${shippingPending ? '<small style=\"color:var(--text-muted)\">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}${shippingPending ? '<small style="color:var(--text-muted)">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}</div></div>` : ''}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:10px;border-radius:10px;background:#FEF2F2;color:#991B1B;font-size:.78rem;line-height:1.7"><strong><i class="fas fa-ban"></i> سبب الرفض — مواد محظورة:</strong><br>${adminCodeEscape(o.rejectionNote)}</div>` : ''}<div class="order-timeline"><div class="tl-step done">تم استلام الطلب</div><div class="tl-step ${status === 'processing' ? 'current' : (status !== 'processing' ? 'done' : '')}">قيد التجهيز</div><div class="tl-step ${status === 'shipped' ? 'current' : (status === 'delivered' ? 'done' : '')}">في الشحن</div><div class="tl-step ${status === 'delivered' ? 'current' : ''}">تم التوصيل</div></div>`;
-if(['pending_admin','processing'].includes(status)){
-const returnButton=document.createElement('button');
-returnButton.type='button';returnButton.className='contact-btn';returnButton.style.cssText='margin-top:8px;background:#FFF7ED;color:#C2410C;border-color:#FED7AA';returnButton.innerHTML='<i class="fas fa-rotate-left"></i> استرجاع قبل الشحن إلى ليبيا';
-returnButton.addEventListener('click',event=>{event.stopPropagation();requestOrderReturn(o.fbKey,returnButton)});card.appendChild(returnButton);
-}
+	card.innerHTML = `<div class="order-header"><span class="order-id">#${(o.orderId || o.fbKey || '').substring(0, 12).toUpperCase()}</span><span class="order-status ${statusClass}">${statusText}</span></div>${firstItem ? `<div style="display:flex;gap:10px;margin-bottom:15px"><img src="${firstItem.image}" style="width:55px;height:55px;border-radius:10px;object-fit:cover"><div><h4 style="font-size:.9rem;margin-bottom:4px">${firstItem.name}</h4><p style="font-size:.75rem;color:var(--text-muted)">${o.items.length} منتج • ${shippingPending ? 'قيمة المنتجات قبل الشحن: ' : ''}${o.total?.lyd || ''}</p><small style="color:var(--text-muted)">وزن الشحنة: ${orderWeightText}</small>${shippingPending ? '<small style=\"color:var(--text-muted)\">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}${shippingPending ? '<small style="color:var(--text-muted)">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}</div></div>` : ''}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:10px;border-radius:10px;background:#FEF2F2;color:#991B1B;font-size:.78rem;line-height:1.7"><strong><i class="fas fa-ban"></i> سبب الرفض — مواد محظورة:</strong><br>${adminCodeEscape(o.rejectionNote)}</div>` : ''}<div class="order-timeline"><div class="tl-step done">تم استلام الطلب</div><div class="tl-step ${status === 'processing' ? 'current' : (status !== 'processing' ? 'done' : '')}">قيد التجهيز</div><div class="tl-step ${status === 'shipped' ? 'current' : (status === 'delivered' ? 'done' : '')}">في الشحن</div><div class="tl-step ${status === 'delivered' ? 'current' : ''}">تم التوصيل</div></div>`;
 const shareButton=document.createElement('button');
 shareButton.type='button';
 shareButton.className='contact-btn order-whatsapp';
@@ -3322,7 +3324,13 @@ try{
 const [ordersSnap, usersSnap] = await Promise.all([get(ref(db, 'orders')), get(ref(db, 'users'))]);
 try{const revenueResetSnap = await get(ref(db, 'settings/revenueResetAt'));state.revenueResetAt = revenueResetSnap.exists() ? Number(revenueResetSnap.val()) || 0 : 0}catch(_){state.revenueResetAt = 0}
 const orders = ordersSnap.exists() ? Object.entries(ordersSnap.val()).map(([fbKey, order]) => ({fbKey, ...order})) : [];
-const totalRev = orders.filter(o => (o.createdAt || 0) > state.revenueResetAt).reduce((s, o) => s + (o.total?.rawLyd || 0), 0);
+const activeOrders=orders.filter(o=>!['cancelled','returned','rejected_prohibited'].includes(o.status)&&(o.createdAt||0)>state.revenueResetAt);
+const totalRev=activeOrders.reduce((s,o)=>s+(o.total?.rawLyd||0),0);
+let purchaseRevenue=0,purchaseCost=0,shippingRevenue=0,shippingCost=0;
+activeOrders.forEach(o=>{(o.items||[]).forEach(i=>{const q=Number(i.qty)||0,p=Number(i.priceCNY),c=Number(i.costPriceCNY??i.basePriceCNY);if(q&&Number.isFinite(p)){purchaseRevenue+=p*q;if(Number.isFinite(c))purchaseCost+=c*q}});const sr=Number(o.shippingCostUSD??o.shippingEstimate?.costUSD??0),sc=Number(o.companyShippingCostUSD??o.shippingEstimate?.companyCostUSD??0);if(sr>0){shippingRevenue+=sr;shippingCost+=sc}});
+const purchaseProfit=purchaseRevenue-purchaseCost,shippingProfit=shippingRevenue-shippingCost;
+$('stat-purchase-profit').textContent=`${purchaseProfit.toFixed(2)} CNY`;$('stat-purchase-margin').textContent=`نسبة المكسب: ${purchaseRevenue>0?(purchaseProfit/purchaseRevenue*100).toFixed(2):'0'}%`;
+$('stat-shipping-profit').textContent=`$${shippingProfit.toFixed(2)}`;$('stat-shipping-margin').textContent=`نسبة المكسب: ${shippingRevenue>0?(shippingProfit/shippingRevenue*100).toFixed(2):'0'}%`;
 const pending = orders.filter(o => ['pending_admin','processing','return_requested'].includes(o.status)).length;
 $('stat-orders').textContent = orders.length;
 $('stat-revenue').textContent = Math.round(totalRev).toLocaleString('ar');
@@ -3631,7 +3639,6 @@ let orders = cached;
 	catch(e){orders = []}
 	}
 	window.__adminOrdersForReport=orders;
-	if(!$('admin-profit-date')?.value){const now=new Date();$('admin-profit-date').value=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`}
 	renderAdminDailyProfit();
 	if(orders.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><h3>لا توجد طلبات</h3></div>';return}
 c.innerHTML = '';
@@ -3652,24 +3659,23 @@ c.appendChild(el);
 
 window.renderAdminDailyProfit=function(){
  const report=$('admin-daily-profit-report');if(!report)return;
- const selected=$('admin-profit-date')?.value||'';const start=selected?new Date(`${selected}T00:00:00`).getTime():0,end=start+86400000;
+ const selected='';const start=0,end=Infinity;
  const excluded=new Set(['cancelled','returned','rejected_prohibited']);const products=new Map((Array.isArray(state.products)?state.products:[]).map(p=>[String(p.id),p]));
- const orders=(window.__adminOrdersForReport||[]).filter(o=>!excluded.has(o.status)&&(!selected||(Number(o.createdAt)>=start&&Number(o.createdAt)<end)));
+ const orders=(window.__adminOrdersForReport||[]).filter(o=>!excluded.has(o.status)&&(Number(o.createdAt)>=start&&Number(o.createdAt)<end));
  let revenue=0,cost=0,qty=0,knownQty=0;const missing=[];
  orders.forEach(order=>{(Array.isArray(order.items)?order.items:[]).forEach(item=>{const n=Number(item.qty)||0,price=Number(item.priceCNY);if(!n||!Number.isFinite(price))return;const product=products.get(String(item.id));const original=Number(item.costPriceCNY??item.basePriceCNY??product?.costPriceCNY);revenue+=price*n;qty+=n;if(Number.isFinite(original)&&original>=0){cost+=original*n;knownQty+=n}else missing.push(`${item.name||'منتج'} × ${n}`)})});
  const profit=knownQty===qty?revenue-cost:null, money=value=>Number.isFinite(value)?`${value.toFixed(2)} CNY / $${(value/state.rateCNY).toFixed(2)}`: '—';
- report.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;text-align:center"><div><small>الطلبات</small><strong style="display:block;font-size:1.1rem">${orders.length}</strong></div><div><small>الكمية</small><strong style="display:block;font-size:1.1rem">${qty}</strong></div><div><small>إجمالي البيع</small><strong style="display:block;font-size:1.1rem">${money(revenue)}</strong></div><div><small>التكلفة الأصلية</small><strong style="display:block;font-size:1.1rem">${knownQty===qty?money(cost):'غير مكتملة'}</strong></div><div><small>الربح التقديري</small><strong style="display:block;font-size:1.1rem;color:var(--accent)">${money(profit)}</strong></div></div>${missing.length?`<p style="margin:10px 0 0;font-size:.74rem;color:#9A3412">ناقص سعر الشراء لـ ${missing.slice(0,5).map(adminCodeEscape).join('، ')}${missing.length>5?'…':''}. حدّث المنتج أو سجّل التكلفة قبل اعتماد الجرد.</p>`:'<p style="margin:10px 0 0;font-size:.74rem;color:#047857">الجرد مكتمل لهذا اليوم. الربح محسوب قبل تكلفة الشحن والتحويلات.</p>'}`;
+ report.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;text-align:center"><div><small>الطلبات</small><strong style="display:block;font-size:1.1rem">${orders.length}</strong></div><div><small>الكمية</small><strong style="display:block;font-size:1.1rem">${qty}</strong></div><div><small>إجمالي البيع</small><strong style="display:block;font-size:1.1rem">${money(revenue)}</strong></div><div><small>التكلفة الأصلية</small><strong style="display:block;font-size:1.1rem">${knownQty===qty?money(cost):'غير مكتملة'}</strong></div><div><small>ربح المشتريات للمدير (الربح التقديري)</small><strong style="display:block;font-size:1.1rem;color:var(--accent)">${money(profit)}</strong></div></div>${missing.length?`<p style="margin:10px 0 0;font-size:.74rem;color:#9A3412">ناقص سعر الشراء لـ ${missing.slice(0,5).map(adminCodeEscape).join('، ')}${missing.length>5?'…':''}. حدّث المنتج أو سجّل التكلفة قبل اعتماد الجرد.</p>`:'<p style="margin:10px 0 0;font-size:.74rem;color:#047857">الجرد مكتمل لهذا اليوم. الربح محسوب قبل تكلفة الشحن والتحويلات.</p>'}`;
 };
 
 
 window.printAdminDailyProfitInvoice=function(){
- const selected=$('admin-profit-date')?.value||'';if(!selected)return showToast('اختر تاريخ الجرد أولاً','error');
- const start=new Date(`${selected}T00:00:00`).getTime(),end=start+86400000,excluded=new Set(['cancelled','returned','rejected_prohibited']);
- const products=new Map((Array.isArray(state.products)?state.products:[]).map(p=>[String(p.id),p]));const rows=new Map();let orders=0,totalQty=0,revenue=0,cost=0,knownQty=0;const missing=[];
- (window.__adminOrdersForReport||[]).filter(o=>!excluded.has(o.status)&&Number(o.createdAt)>=start&&Number(o.createdAt)<end).forEach(order=>{orders++;(Array.isArray(order.items)?order.items:[]).forEach(item=>{const qty=Number(item.qty)||0,price=Number(item.priceCNY);if(!qty||!Number.isFinite(price))return;const product=products.get(String(item.id)),raw=item.costPriceCNY??item.basePriceCNY??product?.costPriceCNY,hasCost=raw!==null&&raw!==undefined&&Number.isFinite(Number(raw))&&Number(raw)>=0,costValue=hasCost?Number(raw):null,key=String(item.id||item.name||'unknown');const row=rows.get(key)||{name:item.name||product?.name||'منتج غير محدد',id:item.id||'',qty:0,revenue:0,cost:0,knownQty:0};row.qty+=qty;row.revenue+=price*qty;if(hasCost){row.cost+=costValue*qty;row.knownQty+=qty;cost+=costValue*qty;knownQty+=qty}else missing.push(`${row.name} × ${qty}`);revenue+=price*qty;totalQty+=qty;rows.set(key,row)})});
+ const selected='all';const start=0,end=Infinity,excluded=new Set(['cancelled','returned','rejected_prohibited']);
+ const products=new Map((Array.isArray(state.products)?state.products:[]).map(p=>[String(p.id),p]));const rows=new Map();const customerCodes=new Set();let orders=0,totalQty=0,revenue=0,cost=0,knownQty=0;const missing=[];
+ (window.__adminOrdersForReport||[]).filter(o=>!excluded.has(o.status)&&Number(o.createdAt)>=start&&Number(o.createdAt)<end).forEach(order=>{orders++;const customerCode=order.shippingCode||order.personalShippingCode||order.customer?.shippingCode||order.customer?.personalShippingCode;if(customerCode)customerCodes.add(String(customerCode));(Array.isArray(order.items)?order.items:[]).forEach(item=>{const qty=Number(item.qty)||0,price=Number(item.priceCNY);if(!qty||!Number.isFinite(price))return;const product=products.get(String(item.id)),raw=item.costPriceCNY??item.basePriceCNY??product?.costPriceCNY,hasCost=raw!==null&&raw!==undefined&&Number.isFinite(Number(raw))&&Number(raw)>=0,costValue=hasCost?Number(raw):null,key=String(item.id||item.name||'unknown');const row=rows.get(key)||{name:item.name||product?.name||'منتج غير محدد',id:item.id||'',qty:0,revenue:0,cost:0,knownQty:0};row.qty+=qty;row.revenue+=price*qty;if(hasCost){row.cost+=costValue*qty;row.knownQty+=qty;cost+=costValue*qty;knownQty+=qty}else missing.push(`${row.name} × ${qty}`);revenue+=price*qty;totalQty+=qty;rows.set(key,row)})});
  const rate=Number(state.rateCNY)||1,fmt=v=>`${v.toFixed(2)} CNY / $${(v/rate).toFixed(2)}`,profit=knownQty===totalQty?revenue-cost:null,detail=[...rows.values()].map(r=>`<tr><td>${adminCodeEscape(r.name)}<small>${adminCodeEscape(r.id||'')}</small></td><td>${r.qty}</td><td>${fmt(r.revenue)}</td><td>${r.knownQty===r.qty?fmt(r.cost):'غير مكتملة'}</td><td>${r.knownQty===r.qty?fmt(r.revenue-r.cost):'—'}</td></tr>`).join('');
  const popup=window.open('','_blank','width=1100,height=800');if(!popup)return showToast('اسمح بالنوافذ المنبثقة لطباعة الفاتورة','error');
- popup.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة جرد ${selected}</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#172033}h1{margin:0 0 6px;color:#0f766e}p{color:#475569}table{width:100%;border-collapse:collapse;margin-top:22px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:right}th{background:#e2e8f0}small{display:block;color:#64748b;direction:ltr} .totals{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:20px}.box{border:1px solid #cbd5e1;padding:12px;border-radius:8px}.missing{margin-top:18px;color:#9a3412}@media print{button{display:none}}</style></head><body><h1>فاتورة الجرد اليومي — SANAD Shipping</h1><p>التاريخ: ${selected} | التقرير يستبعد الطلبات الملغاة والمرتجعة والمرفوضة للمواد المحظورة.</p><table><thead><tr><th>المنتج / المعرّف</th><th>الكمية</th><th>سعر البيع</th><th>تكلفة الشراء</th><th>الربح</th></tr></thead><tbody>${detail||'<tr><td colspan="5">لا توجد حركة مكتملة في هذا اليوم.</td></tr>'}</tbody></table><div class="totals"><div class="box">الطلبات<br><b>${orders}</b></div><div class="box">الكمية<br><b>${totalQty}</b></div><div class="box">المبيعات<br><b>${fmt(revenue)}</b></div><div class="box">التكلفة<br><b>${knownQty===totalQty?fmt(cost):'غير مكتملة'}</b></div><div class="box">الربح<br><b>${fmt(profit===null?NaN:profit)}</b></div></div>${missing.length?`<div class="missing"><b>منتجات ناقصة التكلفة — لم يتم التخمين:</b><br>${missing.map(adminCodeEscape).join('، ')}</div>`:''}<script>window.onload=()=>window.print()<\/script></body></html>`);popup.document.close();
+ popup.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة الجرد الشامل</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#172033}.brand{display:flex;align-items:center;gap:14px}.brand img{width:100px;height:70px;object-fit:contain}h1{margin:0 0 6px;color:#0f766e}p{color:#475569}table{width:100%;border-collapse:collapse;margin-top:22px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:right}th{background:#e2e8f0}small{display:block;color:#64748b;direction:ltr} .totals{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:20px}.box{border:1px solid #cbd5e1;padding:12px;border-radius:8px}.missing{margin-top:18px;color:#9a3412}@media print{button{display:none}}</style></head><body><div class="brand"><img src="./assets/sanad-brand.webp" alt="شعار سند"><h1>فاتورة الجرد الشامل — SANAD Shipping</h1></div><p>النطاق: كل السجلات | التقرير يستبعد الطلبات الملغاة والمرتجعة والمرفوضة للمواد المحظورة.</p><p><b>أكواد العملاء:</b> ${[...customerCodes].map(adminCodeEscape).join("، ")||"غير متوفرة في السجلات"}</p><table><thead><tr><th>المنتج / المعرّف</th><th>الكمية</th><th>سعر البيع</th><th>تكلفة الشراء</th><th>الربح</th></tr></thead><tbody>${detail||'<tr><td colspan="5">لا توجد حركة مكتملة في هذا اليوم.</td></tr>'}</tbody></table><div class="totals"><div class="box">الطلبات<br><b>${orders}</b></div><div class="box">الكمية<br><b>${totalQty}</b></div><div class="box">المبيعات<br><b>${fmt(revenue)}</b></div><div class="box">التكلفة<br><b>${knownQty===totalQty?fmt(cost):'غير مكتملة'}</b></div><div class="box">الربح<br><b>${fmt(profit===null?NaN:profit)}</b></div></div>${missing.length?`<div class="missing"><b>منتجات ناقصة التكلفة — لم يتم التخمين:</b><br>${missing.map(adminCodeEscape).join('، ')}</div>`:''}<script>window.onload=()=>window.print()<\/script></body></html>`);popup.document.close();
 };
 
 window.rejectOrderForProhibited=async function(fbKey,button){
