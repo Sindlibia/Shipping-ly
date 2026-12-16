@@ -1,12 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateRemittance } from '../remittance-calculator-core.mjs';
+import { calculateRemittance, resolveRemittanceEnabledResults } from '../remittance-calculator-core.mjs';
 
 const exampleRates = {
   usdDeliveryPerCny: '0.1571',
   lydCashPerCny: '1.8473',
   lydBankPerCny: '1.894'
 };
+
+test('infers legacy remittance outputs from saved positive rates and respects explicit off switches', () => {
+  const rates = { usdDeliveryPerCny: '0.1571', lydCashPerCny: '1.8473' };
+  const flags = resolveRemittanceEnabledResults(rates);
+  assert.deepEqual(flags, { usdDelivery: true, lydCash: true, lydBank: false });
+  const quote = calculateRemittance({ amountCNY: '100', rates, enabledResults: flags });
+  assert.equal(quote.valid, true);
+  assert.deepEqual(Object.keys(quote.results), ['usdDelivery', 'lydCash']);
+  assert.equal(quote.results.lydCash.value, '184.73');
+
+  assert.deepEqual(resolveRemittanceEnabledResults(exampleRates, { usdDelivery: false }), {
+    usdDelivery: false,
+    lydCash: true,
+    lydBank: true
+  });
+});
 
 test('calculates all three independent outputs from CNY using direct rates', () => {
   const quote = calculateRemittance({ amountCNY: '100', rates: exampleRates });

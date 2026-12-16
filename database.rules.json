@@ -243,6 +243,11 @@
         ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
         ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['enabled','settings']) && newData.child('enabled').isBoolean() && newData.child('settings').hasChildren())"
       },
+      "shippingProfit": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "newData.hasChildren(['air','sea','updatedAt','updatedBy']) && newData.child('air').hasChildren(['mukhtarRateLYDPerKg','sanadRateLYDPerKg']) && newData.child('air/mukhtarRateLYDPerKg').isNumber() && newData.child('air/mukhtarRateLYDPerKg').val() > 0 && newData.child('air/sanadRateLYDPerKg').isNumber() && newData.child('air/sanadRateLYDPerKg').val() > 0 && newData.child('sea').hasChildren(['mukhtarRateLYDPerCbm','sanadRateLYDPerCbm']) && newData.child('sea/mukhtarRateLYDPerCbm').isNumber() && newData.child('sea/mukhtarRateLYDPerCbm').val() > 0 && newData.child('sea/sanadRateLYDPerCbm').isNumber() && newData.child('sea/sanadRateLYDPerCbm').val() > 0 && newData.child('updatedAt').isNumber() && newData.child('updatedBy').val() === auth.uid"
+      },
       "history": {
         "$uid": {
           ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",

@@ -1162,6 +1162,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <button type="button" class="admin-tab" data-admin-tab="sanad-bot" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-sanad-bot" hidden onclick="switchAdminTab('sanad-bot',this)"><i class="fas fa-robot"></i> SANAD BOT</button>
 <button type="button" class="admin-tab" data-admin-tab="calculators" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-calculators" hidden onclick="switchAdminTab('calculators',this)"><i class="fas fa-calculator"></i> تسعيرة احسبها</button>
 <button type="button" class="admin-tab" data-admin-tab="remittance-calculator" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-remittance-calculator" hidden onclick="switchAdminTab('remittance-calculator',this)"><i class="fas fa-money-bill-transfer"></i> حاسبة الحوالة</button>
+<button type="button" id="admin-tab-shipping-profit" class="admin-tab" data-admin-tab="shipping-profit" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-shipping-profit" hidden onclick="switchAdminTab('shipping-profit',this)"><i class="fas fa-chart-line"></i> أرباحي من الشحن</button>
 <button type="button" class="admin-tab" data-admin-tab="china-warehouse" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-china-warehouse" hidden onclick="switchAdminTab('china-warehouse',this)"><i class="fas fa-warehouse"></i> مستودع الصين</button>
 <button type="button" class="admin-tab" data-admin-tab="settings" data-admin-group="settings" role="tab" aria-selected="false" aria-controls="admin-panel-settings" hidden onclick="switchAdminTab('settings',this)"><i class="fas fa-cog"></i> الإعدادات المالية</button>
 </div>
@@ -1308,6 +1309,14 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="calc-settings-section"><h4><i class="fas fa-sliders"></i> حدود المبلغ ودقة النتائج</h4><div class="calc-grid"><label>أقل مبلغ باليوان (0 = بلا حد)<input id="admin-remittance-min" class="form-control" type="number" min="0" step="0.01" inputmode="decimal"></label><label>أعلى مبلغ باليوان (0 = بلا حد)<input id="admin-remittance-max" class="form-control" type="number" min="0" step="0.01" inputmode="decimal"></label><label>عدد منازل التقريب<select id="admin-remittance-decimals" class="form-control"><option value="0">عدد صحيح</option><option value="2">منزلتان عشريتان</option><option value="3">3 منازل عشرية</option></select></label></div></div>
 <div class="admin-rate-preview" id="admin-remittance-active-summary" style="margin:12px 0">جاري تحميل إعدادات الحوالة…</div>
 <button class="admin-action-btn success" style="width:100%;justify-content:center" onclick="saveRemittanceCalculatorSettings()"><i class="fas fa-save"></i> حفظ إعدادات الحوالة فقط</button>
+</div>
+
+<div class="admin-panel" id="admin-panel-shipping-profit">
+<div class="admin-toolbar"><h3><i class="fas fa-chart-line" style="color:var(--accent)"></i> أرباحي من الشحن</h3><button class="admin-action-btn secondary" onclick="loadShippingProfitSettings()"><i class="fas fa-sync-alt"></i> تحديث الأسعار</button></div>
+<p class="admin-help-text" style="background:var(--accent-light);color:var(--text-muted);border:1px solid var(--border);border-radius:10px;padding:10px;line-height:1.75">حاسبة داخلية لمقارنة تكلفة الشحن لدى شركة مختار بسعر الشحن لدى شركة سند. النتيجة تخص الشحن فقط، ولا تشمل قيمة المشتريات أو فاتورتها، ولا تفترض مدة أو موعداً ثابتاً للشحن.</p>
+<div id="admin-shipping-profit-load-status" role="status" aria-live="polite" style="display:none;margin:0 0 12px;padding:10px;border-radius:10px;background:var(--bg-alt);color:var(--text-muted);font-size:.78rem;line-height:1.7"></div>
+<div class="calc-settings-section"><h4><i class="fas fa-sliders"></i> أسعار شركات الشحن (د.ل)</h4><p class="admin-help-text">أدخل السعر لكل وحدة؛ تُحفظ هذه المعدلات في إعدادات الإدارة وتُستخدم في حساب الأرباح.</p><div class="calc-grid"><label><span>مختار — جوي لكل كجم (د.ل)</span><input id="admin-profit-air-mukhtar" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 8.00"></label><label><span>سند — جوي لكل كجم (د.ل)</span><input id="admin-profit-air-sanad" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 11.00"></label><label><span>مختار — بحري لكل CBM (د.ل)</span><input id="admin-profit-sea-mukhtar" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 400.00"></label><label><span>سند — بحري لكل CBM (د.ل)</span><input id="admin-profit-sea-sanad" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 500.00"></label></div><button type="button" class="admin-action-btn success" style="margin-top:12px" onclick="saveShippingProfitSettings()"><i class="fas fa-save"></i> حفظ أسعار مختار وسند</button></div>
+<div class="calc-settings-section"><h4><i class="fas fa-calculator"></i> احسب ربح الشحنة</h4><div class="calc-grid"><label><span>طريقة الشحن</span><select id="admin-shipping-profit-method" onchange="updateAdminShippingProfitUnit()"><option value="air">جوي</option><option value="sea">بحري</option></select></label><label><span id="admin-shipping-profit-quantity-label">وزن الشحنة (كجم)</span><input id="admin-shipping-profit-quantity" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="أدخل وزن الشحنة"></label></div><p id="admin-shipping-profit-rate-note" class="admin-help-text" style="margin-top:8px">التعرفة المحفوظة: دينار لكل كجم.</p><button type="button" class="admin-action-btn" onclick="calculateAdminShippingProfit()"><i class="fas fa-equals"></i> احسب الربح</button><div id="admin-shipping-profit-result" class="calc-result empty" aria-live="polite" style="margin-top:12px">احفظ الأسعار، ثم أدخل وزن الشحنة لحساب الفرق بين سعر سند وتكلفة مختار.</div></div>
 </div>
 
 <div class="admin-panel" id="admin-panel-china-warehouse">
@@ -1515,7 +1524,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
       refreshedForWorker = true;
       window.location.reload();
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=19', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=20', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1687,7 +1696,8 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js";
 import { extractBulkProductData, hasChineseText, isBulkProductReady, normalizeBulkImageUrl } from "./bulk-import-core.mjs";
 import { buildAdminCustomerLookup, buildAdminShippingCodeRows } from "./shipping-code-admin-core.mjs";
-import { calculateRemittance } from "./remittance-calculator-core.mjs";
+import { calculateRemittance, resolveRemittanceEnabledResults } from "./remittance-calculator-core.mjs";
+import { calculateShippingProfit as calculateShippingProfitQuote } from "./shipping-profit-core.mjs";
 import { DEFAULT_KNOWLEDGE_BASE, matchKnowledge, contextualQuestion, normalizeArabic, createConversationContext, updateConversationContext, SMART_RESPONSE_TEMPLATES } from "./sanad-bot-core.mjs";
 import { createSoundController } from "./ui-sound-core.mjs";
 import { countUniqueNotificationViews, isNotificationForUser } from "./notification-core.mjs";
@@ -2298,7 +2308,7 @@ function calculatorNumber(id){return Number.parseFloat($(id)?.value)}
 const COMPANY_PRICING_DEFAULTS={air:{normal:10,copy:10,electronics:11,cosmetics:10.5,medical:12},sea:{normal:215,copy:220,cosmetics:215,heavy:220}};
 function activeCalculatorCategories(method){const categories=state.calculators?.shipping?.categories;return (categories&&typeof categories==='object'?Object.values(categories):[]).map(c=>({...c,airPricePerKg:c.airPricePerKg??c.air_price_per_kg??c.airPrice??c.priceAir,seaPricePerCbm:c.seaPricePerCbm??c.sea_price_per_cbm??c.seaPrice,companyAirPricePerKg:c.companyAirPricePerKg??c.company_air_price_per_kg??c.companyAirPrice??COMPANY_PRICING_DEFAULTS.air[c.id],companySeaPricePerCbm:c.companySeaPricePerCbm??c.company_sea_price_per_cbm??c.companySeaPrice??COMPANY_PRICING_DEFAULTS.sea[c.id]})).filter(c=>c&&c.active!==false&&c[method+'Enabled']!==false&&Number(c[method==='air'?'airPricePerKg':'seaPricePerCbm'])>0).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0))}
 function refreshCalculatorUI(){
-const ship=state.calculators?.shipping,transfer=state.calculators?.remittance,settings=transfer?.settings||{},rates=settings.rates||{},flags=settings.enabledResults||{},rateKeys={usdDelivery:'usdDeliveryPerCny',lydCash:'lydCashPerCny',lydBank:'lydBankPerCny'},activeResults=Object.keys(rateKeys).filter(key=>flags[key]===true),ratesReady=activeResults.length>0&&activeResults.every(key=>Number(rates[rateKeys[key]])>0),shipReady=!!(ship?.enabled&&!ship.maintenance),transferReady=!!(transfer?.enabled&&!transfer.maintenance&&ratesReady),su=$('shipping-calculator-unavailable'),tu=$('transfer-calculator-unavailable');
+const ship=state.calculators?.shipping,transfer=state.calculators?.remittance,settings=transfer?.settings||{},rates=settings.rates||{},flags=resolveRemittanceEnabledResults(rates,settings.enabledResults||{}),rateKeys={usdDelivery:'usdDeliveryPerCny',lydCash:'lydCashPerCny',lydBank:'lydBankPerCny'},activeResults=Object.keys(rateKeys).filter(key=>flags[key]===true),ratesReady=activeResults.length>0&&activeResults.every(key=>Number(rates[rateKeys[key]])>0),shipReady=!!(ship?.enabled&&!ship.maintenance),transferReady=!!(transfer?.enabled&&!transfer.maintenance&&ratesReady),su=$('shipping-calculator-unavailable'),tu=$('transfer-calculator-unavailable');
 if(su){su.style.display=shipReady?'none':'block';su.textContent=ship?.maintenance?'حاسبة الشحن تحت الصيانة حالياً.':'التسعير غير متاح حالياً؛ لم تعتمد الإدارة إعدادات شحن صالحة.'}
 if($('shipping-calculator-form'))$('shipping-calculator-form').style.display=shipReady?'block':'none';
 if(tu){tu.style.display=transferReady?'none':'block';tu.textContent=transfer?.maintenance?'حاسبة الحوالة تحت الصيانة حالياً.':transfer&&!transfer.enabled?'حاسبة الحوالات متوقفة حالياً من الإدارة.':transfer?.enabled?'إعدادات الحوالة غير مكتملة؛ يرجى مراجعة المعدلات والنتائج المفعّلة.':'لم تعتمد الإدارة أسعار الحوالات بعد.'}
@@ -2359,7 +2369,7 @@ const raw=input.value.trim();
 const showMessage=message=>{empty.textContent=message;empty.hidden=false;cards.hidden=true;details.hidden=true};
 if(!raw){showMessage('أدخل مبلغاً باليوان الصيني لعرض النتائج.');return}
 if(!cfg?.enabled||cfg.maintenance){showMessage('الحاسبة غير متاحة حالياً.');return}
-const flags=settings.enabledResults||{},rateKeys={usdDelivery:'usdDeliveryPerCny',lydCash:'lydCashPerCny',lydBank:'lydBankPerCny'};
+const flags=resolveRemittanceEnabledResults(settings.rates||{},settings.enabledResults||{}),rateKeys={usdDelivery:'usdDeliveryPerCny',lydCash:'lydCashPerCny',lydBank:'lydBankPerCny'};
 const quote=calculateRemittance({amountCNY:raw,rates:settings.rates||{},enabledResults:flags,minAmountCNY:Number(settings.minAmountCNY)>0?String(settings.minAmountCNY):undefined,maxAmountCNY:Number(settings.maxAmountCNY)>0?String(settings.maxAmountCNY):undefined,decimalPlaces:Number(settings.decimalPlaces??2)});
 if(!quote.valid){const errors=quote.errors||[];let message='تعذر الحساب. تحقق من المبلغ وإعدادات الحوالة.';if(errors.some(e=>e.includes('below minAmountCNY')))message='المبلغ أقل من الحد الأدنى المسموح.';else if(errors.some(e=>e.includes('above maxAmountCNY')))message='المبلغ يتجاوز الحد الأقصى المسموح.';else if(errors.some(e=>e.includes('amountCNY')))message='أدخل مبلغاً صحيحاً أكبر من صفر باليوان الصيني.';showMessage(message);return}
 const cardIds={usdDelivery:'transfer-card-usd',lydCash:'transfer-card-cash',lydBank:'transfer-card-bank'},valueIds={usdDelivery:'transfer-value-usd',lydCash:'transfer-value-cash',lydBank:'transfer-value-bank'},rateDetailIds={usdDelivery:['transfer-detail-usd-row','transfer-detail-usd-rate'],lydCash:['transfer-detail-cash-row','transfer-detail-cash-rate'],lydBank:['transfer-detail-bank-row','transfer-detail-bank-rate']},arabicNames={usdDelivery:'دولار تسليم ليبيا',lydCash:'دينار كاش',lydBank:'دينار حوالة مصرفية'};
@@ -3434,7 +3444,7 @@ finally{if(button){button.disabled=false;button.innerHTML=original}}
 };
 
 window.loadCalculatorAdminForm=function(){
-const c=state.calculators||{},s=c.shipping?.settings||{},r=c.remittance||{},rs=r.settings||{},rates=rs.rates||{},enabledResults=rs.enabledResults||{},t=c.transfer?.settings||{},m=c.transfer?.paymentMethods||{},cats=c.shipping?.categories||{};
+const c=state.calculators||{},s=c.shipping?.settings||{},r=c.remittance||{},rs=r.settings||{},rates=rs.rates||{},enabledResults=resolveRemittanceEnabledResults(rates,rs.enabledResults||{}),t=c.transfer?.settings||{},m=c.transfer?.paymentMethods||{},cats=c.shipping?.categories||{};
 const setField=(id,value)=>{const field=$(id);if(field)field.value=value??''};
 const findCategory=(ids)=>ids.map(id=>cats[id]||Object.values(cats).find(x=>String(x.id||'').toLowerCase()===id||String(x.name||'').includes(id))).find(Boolean)||{};
 const values={normal:findCategory(['normal','general','عادية']),copy:findCategory(['copy','كوبي']),electronics:findCategory(['electronics','إلكترونيات']),phones:findCategory(['phones','هواتف']),cosmetics:findCategory(['cosmetics','تجميل']),medical:findCategory(['medical','طبية']),heavy:findCategory(['heavy','ثقيلة'])};const defaults={air:{normal:10.5,copy:11.5,electronics:12.5,phones:12,cosmetics:11.5,medical:13.5},sea:{normal:220,copy:225,cosmetics:225,heavy:230},companyAir:{normal:10,copy:10,electronics:11,cosmetics:10.5,medical:12},companySea:{normal:215,copy:220,cosmetics:215,heavy:220}};
@@ -3465,7 +3475,7 @@ const categories=[make('normal','بضائع عادية',n('admin-air-normal'),n(
 const cfg={...current,enabled:true,settings:{...(current.settings||{}),airUsdToLyd:n('admin-air-usd-lyd'),seaUsdToLyd:n('admin-sea-usd-lyd'),airOffer:{enabled:$('admin-air-offer-enabled')?.checked===true,thresholdKg:500,pricePerKg:n('admin-air-offer-price')},seaOffer:{enabled:$('admin-sea-offer-enabled')?.checked===true,thresholdCbm:10,pricePerCbm:n('admin-sea-offer-price')}},categories:Object.fromEntries(categories.map(c=>[c.id,c]))};renderShippingProfitSummary(cfg.categories);
 try{await set(ref(db,'calculators/shipping'),cfg);showToast('تم حفظ إعدادات الشحن فقط ✓','success')}catch(e){console.error('[SANAD] save shipping calculator settings:',e);showToast('فشل حفظ إعدادات الشحن: '+(e?.message||'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
-function refreshRemittanceAdminSummary(remittance=state.calculators?.remittance){const output=$('admin-remittance-active-summary');if(!output)return;const settings=remittance?.settings||{},rates=settings.rates||{},enabled=settings.enabledResults||{},status=remittance?.enabled?'مفعّلة':'متوقفة';output.textContent=`الحاسبة ${status} — USD لكل 1 CNY: ${rates.usdDeliveryPerCny??'—'} (${enabled.usdDelivery?'نشط':'متوقف'}) — LYD كاش لكل 1 CNY: ${rates.lydCashPerCny??'—'} (${enabled.lydCash?'نشط':'متوقف'}) — LYD حوالة لكل 1 CNY: ${rates.lydBankPerCny??'—'} (${enabled.lydBank?'نشط':'متوقف'})`;}
+function refreshRemittanceAdminSummary(remittance=state.calculators?.remittance){const output=$('admin-remittance-active-summary');if(!output)return;const settings=remittance?.settings||{},rates=settings.rates||{},enabled=resolveRemittanceEnabledResults(rates,settings.enabledResults||{}),status=remittance?.enabled?'مفعّلة':'متوقفة';output.textContent=`الحاسبة ${status} — USD لكل 1 CNY: ${rates.usdDeliveryPerCny??'—'} (${enabled.usdDelivery?'نشط':'متوقف'}) — LYD كاش لكل 1 CNY: ${rates.lydCashPerCny??'—'} (${enabled.lydCash?'نشط':'متوقف'}) — LYD حوالة لكل 1 CNY: ${rates.lydBankPerCny??'—'} (${enabled.lydBank?'نشط':'متوقف'})`;}
 window.saveRemittanceCalculatorSettings=async function(){
 if(!requireAdmin())return;
 const raw=id=>String($(id)?.value??'').trim(),n=id=>{const value=Number(raw(id));return Number.isFinite(value)?value:0};
@@ -3481,6 +3491,52 @@ if(missing.length)return showToast('أكمل/تحقق من الحقول التا
 const rateValue=id=>raw(id)===''?null:raw(id),current=state.calculators?.remittance||{};
 const cfg={enabled:remittanceEnabled,maintenance:current.maintenance===true,settings:{rates:{usdDeliveryPerCny:rateValue('admin-remittance-usd-rate'),lydCashPerCny:rateValue('admin-remittance-cash-rate'),lydBankPerCny:rateValue('admin-remittance-bank-rate')},enabledResults,minAmountCNY:minCny>0?String(minCny):null,maxAmountCNY:maxCny>0?String(maxCny):null,decimalPlaces}};
 try{await set(ref(db,'calculators/remittance'),cfg);refreshRemittanceAdminSummary(cfg);showToast('تم حفظ إعدادات الحوالة وتطبيقها مباشرة ✓','success')}catch(e){showToast('فشل حفظ إعدادات الحوالة: '+e.message,'error')}
+};
+let adminShippingProfitSettings=null;
+window.loadShippingProfitSettings=async function(){
+if(!requireAdmin())return;
+const status=$('admin-shipping-profit-load-status'),result=$('admin-shipping-profit-result');
+if(status){status.style.display='none';status.textContent=''}
+if(result){result.className='calc-result empty';result.textContent='اختر طريقة الشحن وأدخل الوزن أو الحجم ثم احسب الربح.'}
+try{
+const snapshot=await get(ref(db,'calculators/shippingProfit'));
+adminShippingProfitSettings=snapshot.exists()?snapshot.val():null;
+const rates=adminShippingProfitSettings||{};
+const fields={'admin-profit-air-mukhtar':rates.air?.mukhtarRateLYDPerKg,'admin-profit-air-sanad':rates.air?.sanadRateLYDPerKg,'admin-profit-sea-mukhtar':rates.sea?.mukhtarRateLYDPerCbm,'admin-profit-sea-sanad':rates.sea?.sanadRateLYDPerCbm};
+Object.entries(fields).forEach(([id,value])=>{const field=$(id);if(field)field.value=value??''});
+if(status){status.textContent=snapshot.exists()?'تم تحميل أسعار مختار وسند المحفوظة.':'لا توجد أسعار محفوظة بعد؛ أدخل أسعار الشركتين ثم احفظها.';status.style.display='block'}
+window.updateAdminShippingProfitUnit();
+}catch(error){console.error('[SANAD] load shipping-profit settings:',error);if(status){status.textContent=`تعذر تحميل أسعار أرباح الشحن: ${error?.message||'تحقق من صلاحية المدير والاتصال'}`;status.style.display='block'}}
+};
+window.saveShippingProfitSettings=async function(){
+if(!requireAdmin())return;
+const number=id=>Number.parseFloat(String($(id)?.value??'').trim());
+const values={airMukhtar:number('admin-profit-air-mukhtar'),airSanad:number('admin-profit-air-sanad'),seaMukhtar:number('admin-profit-sea-mukhtar'),seaSanad:number('admin-profit-sea-sanad')};
+const labels={airMukhtar:'سعر مختار الجوي لكل كجم',airSanad:'سعر سند الجوي لكل كجم',seaMukhtar:'سعر مختار البحري لكل CBM',seaSanad:'سعر سند البحري لكل CBM'};
+const missing=Object.entries(values).filter(([,value])=>!Number.isFinite(value)||value<=0).map(([key])=>labels[key]);
+if(missing.length)return showToast('أدخل أسعاراً صحيحة أكبر من صفر: '+missing.join('، '),'error');
+const config={air:{mukhtarRateLYDPerKg:values.airMukhtar,sanadRateLYDPerKg:values.airSanad},sea:{mukhtarRateLYDPerCbm:values.seaMukhtar,sanadRateLYDPerCbm:values.seaSanad},updatedAt:Date.now(),updatedBy:state.user.uid};
+const button=$('admin-panel-shipping-profit')?.querySelector('.admin-action-btn.success');if(button){button.disabled=true}
+try{await set(ref(db,'calculators/shippingProfit'),config);adminShippingProfitSettings=config;showToast('تم حفظ أسعار مختار وسند في إعدادات الإدارة ✓','success');window.calculateAdminShippingProfit()}
+catch(error){console.error('[SANAD] save shipping-profit settings:',error);showToast('تعذر حفظ الأسعار: '+(error?.message||'تحقق من قواعد Firebase والاتصال'),'error')}
+finally{if(button)button.disabled=false}
+};
+window.updateAdminShippingProfitUnit=function(){
+const method=$('admin-shipping-profit-method')?.value||'air',label=$('admin-shipping-profit-quantity-label'),field=$('admin-shipping-profit-quantity'),note=$('admin-shipping-profit-rate-note');
+if(label)label.textContent=method==='air'?'وزن الشحنة (كجم)':'حجم الشحنة (CBM)';
+if(field){field.placeholder=method==='air'?'أدخل الوزن بالكيلوجرام':'أدخل الحجم بالمتر المكعب';field.value=''}
+if(note)note.textContent=method==='air'?'المقارنة: دينار لكل كجم × الوزن الإجمالي.':'المقارنة: دينار لكل CBM × الحجم الإجمالي.';
+const result=$('admin-shipping-profit-result');if(result){result.className='calc-result empty';result.textContent=method==='air'?'أدخل وزن الشحنة لحساب الفرق بين سعر سند وتكلفة مختار.':'أدخل حجم الشحنة لحساب الفرق بين سعر سند وتكلفة مختار.'}
+};
+window.calculateAdminShippingProfit=function(){
+if(!requireAdmin())return;
+const method=$('admin-shipping-profit-method')?.value||'air',rates=adminShippingProfitSettings?.[method]||{},quantity=$('admin-shipping-profit-quantity')?.value;
+const quote=calculateShippingProfitQuote({method,quantity,mukhtarRate:method==='air'?rates.mukhtarRateLYDPerKg:rates.mukhtarRateLYDPerCbm,sanadRate:method==='air'?rates.sanadRateLYDPerKg:rates.sanadRateLYDPerCbm}),result=$('admin-shipping-profit-result');
+if(!result)return;
+if(!quote.valid){result.className='calc-result empty';result.textContent=quote.error;return}
+const profitColor=quote.profit<0?'#B91C1C':'#047857',profitLabel=quote.profit<0?'خسارة الشحن':'ربح الشحن';
+result.className='calc-result';
+result.innerHTML=`<h4>نتيجة الشحن ${method==='air'?'الجوي':'البحري'}</h4><div class="calc-breakdown"><span><b>الكمية</b><b>${quote.quantity.toLocaleString('ar-LY')} ${quote.unit}</b></span><span><b>تكلفة مختار</b><b>${calculatorMoney(quote.mukhtarCost)}</b></span><span><b>سعر سند للشحن</b><b>${calculatorMoney(quote.sanadRevenue)}</b></span><span><b>الفرق لكل ${quote.unit}</b><b>${calculatorMoney(quote.sanadRate-quote.mukhtarRate)}</b></span></div><strong class="calc-final" style="background:${profitColor}">${profitLabel}: ${calculatorMoney(quote.profit)}</strong><small class="calc-note">حساب الشحن فقط؛ لا يشمل قيمة المشتريات أو فاتورتها، ولا يتضمن تقديراً لمدة الشحن.</small>`;
 };
 let adminShippingCodeRows=[];
 function adminCodeEscape(value){const el=document.createElement('div');el.textContent=String(value??'');return el.innerHTML}
@@ -3667,9 +3723,10 @@ $('admin-panel-' + tab).classList.add('active');
 	if(tab === 'notifications') loadAdminNotifications();
 	if(tab === 'shipping-codes'){loadAdminShippingCodes();loadCustomerIdDirectory();}
 		if(tab === 'tracking') loadAdminTracking();
-		if(tab === 'shipments') loadAdminShipmentRecords();
-		if(tab === 'calculators'||tab === 'remittance-calculator') loadCalculatorAdminForm();
-		if(tab === 'sanad-bot') loadAdminSanadBot();
+			if(tab === 'shipments') loadAdminShipmentRecords();
+			if(tab === 'calculators'||tab === 'remittance-calculator') loadCalculatorAdminForm();
+			if(tab === 'shipping-profit') loadShippingProfitSettings();
+			if(tab === 'sanad-bot') loadAdminSanadBot();
 };
 window.filterAdminCategory=function(group){const firstTab=Array.from(document.querySelectorAll('.admin-tab')).find(tab=>tab.dataset.adminGroup===group);if(firstTab)window.switchAdminTab(firstTab.dataset.adminTab,firstTab)};
 

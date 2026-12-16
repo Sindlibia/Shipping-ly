@@ -76,6 +76,16 @@ function invalidResult(errors) {
   return { valid: false, errors, results: {} };
 }
 
+export function resolveRemittanceEnabledResults(rates = {}, enabledResults = {}) {
+  return Object.fromEntries(Object.entries(RESULT_DEFINITIONS).map(([key, definition]) => {
+    const configured = enabledResults?.[key];
+    if (configured === true || configured === false) return [key, configured];
+    if (configured !== undefined) return [key, false];
+    const rate = parseDecimal(rates?.[definition.rateKey]);
+    return [key, !!rate && rate.coefficient > 0n];
+  }));
+}
+
 /**
  * Calculate the independently configured delivery-USD, cash-LYD, and bank-LYD
  * quotes from a positive CNY amount. All monetary arithmetic and rounding use

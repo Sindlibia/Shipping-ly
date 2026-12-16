@@ -7,7 +7,7 @@ const transferStart = html.indexOf('<div class="calc-panel" id="calculator-trans
 const transferEnd = html.indexOf('\n</section>', transferStart);
 const transferPanel = html.slice(transferStart, transferEnd);
 const remittanceSaveStart = html.indexOf('window.saveRemittanceCalculatorSettings=async function(){');
-const remittanceSaveEnd = html.indexOf('let adminShippingCodeRows=', remittanceSaveStart);
+const remittanceSaveEnd = html.indexOf('let adminShippingProfitSettings=', remittanceSaveStart);
 const remittanceSave = html.slice(remittanceSaveStart, remittanceSaveEnd);
 const shippingSaveStart = html.indexOf('window.saveCalculatorAdminSettings=async function(){');
 const shippingSaveEnd = html.indexOf('function refreshRemittanceAdminSummary', shippingSaveStart);
