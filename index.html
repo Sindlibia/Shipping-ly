@@ -1365,6 +1365,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <h3 id="whatsapp-fallback-title"><i class="fab fa-whatsapp"></i> تم حفظ الطلب بنجاح</h3>
 <p>تعذر فتح واتساب تلقائياً في هذا المتصفح. استخدم الزر أدناه لفتح نفس المحادثة، أو انسخ الرسالة والصقها داخل واتساب أو WhatsApp Business.</p>
 <textarea id="whatsapp-fallback-message" class="whatsapp-fallback-message" readonly aria-label="رسالة الطلب الجاهزة"></textarea>
+<div id="whatsapp-fallback-attachment" hidden style="margin-top:10px;padding:10px;border:1px solid #BBF7D0;border-radius:11px;background:#F7FFF9;color:#166534;font-size:.78rem"></div>
 <div class="whatsapp-fallback-actions">
 <button type="button" class="whatsapp-fallback-open" onclick="openWhatsAppFallback()"><i class="fab fa-whatsapp"></i> فتح المحادثة في واتساب</button>
 <button type="button" class="whatsapp-fallback-copy" onclick="copyWhatsAppFallbackMessage()"><i class="far fa-copy"></i> نسخ الرسالة</button>
@@ -1776,6 +1777,7 @@ function persistCart(){try{localStorage.setItem(cartStorageKey(),JSON.stringify(
 function loadCart(uid){try{const saved=JSON.parse(localStorage.getItem(cartStorageKey(uid))||'[]');return Array.isArray(saved)?saved.filter(item=>item&&Number.isFinite(Number(item.priceCNY))&&Number(item.priceCNY)>=0&&Number.isFinite(Number(item.qty))&&Number(item.qty)>0).map((item,index)=>({...item,cartId:item.cartId??Date.now()+index,qty:Math.max(1,Math.floor(Number(item.qty)))})):[]}catch(err){console.warn('[SANAD] cart restore:',err);return []}}
 let orderSaving = false;
 let pendingWhatsAppOrder = null;
+let pendingWhatsAppReceiptFile = null;
 let paymentReceiptFile = null;
 const BULK_IMPORT_STORAGE_KEY = 'sanad_bulk_import_v1';
 const BULK_TRANSLATION_CACHE_KEY = 'sanad_bulk_translation_cache_v1';
@@ -2763,7 +2765,7 @@ if(whatsappOpened){
 showToast(paymentMethod === 'office_payment' ? 'تم حفظ الطلب مع اختيار الدفع في مقر الشركة ✓' : 'تم حفظ الطلب. أرسل الرسالة وأرفق صورة الوصل يدويًا ✓','success');
 }else{
 pendingWhatsAppOrder = orderData;
-showWhatsAppFallback(orderData);
+showWhatsAppFallback(orderData, paymentMethod === 'bank_transfer' ? receiptFile : null);
 showToast('تم حفظ الطلب، استخدم زر فتح المحادثة في واتساب لإرسال التفاصيل','info');
 }
 setTimeout(() => {showScreen('screen-orders');loadOrders(true)}, 800);
@@ -2871,28 +2873,38 @@ return true;
 }catch(err){console.warn('[SANAD] open WhatsApp:',err);return false}
 }
 async function shareOrderToWhatsApp(order, receiptFile = null, targetWindow = null){
+const message=buildWhatsAppMessage(order);
 try{
+if(receiptFile && navigator.share && navigator.canShare){
+const shareData={title:'طلب سند',text:message,files:[receiptFile]};
+if(navigator.canShare(shareData)){
+try{if(targetWindow&&!targetWindow.closed)targetWindow.close();await navigator.share(shareData);return true}catch(error){if(error?.name==='AbortError')return false;console.warn('[SANAD] native WhatsApp share:',error)}
+}
+}
 const opened=launchWhatsAppUrl(buildWhatsAppUrl(order),targetWindow);
-if(!opened&&targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){}}
-return opened;
+return opened && !receiptFile;
 }catch(err){
 console.error('[SANAD] WhatsApp order link:',err);
-if(targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){}}
+if(targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){} }
 return false;
 }
 }
-function showWhatsAppFallback(order){
+function showWhatsAppFallback(order, receiptFile = null){
 pendingWhatsAppOrder=order;
+pendingWhatsAppReceiptFile=receiptFile;
 const modal=$('whatsapp-fallback-modal');
 const message=$('whatsapp-fallback-message');
 if(message)message.value=buildWhatsAppMessage(order);
+const attachment=$('whatsapp-fallback-attachment');
+if(attachment){attachment.hidden=!receiptFile;attachment.replaceChildren();if(receiptFile){const label=document.createElement('div');label.innerHTML='<i class="fas fa-receipt"></i> صورة الوصل جاهزة للإرفاق: <b></b>';label.querySelector('b').textContent=receiptFile.name||'وصل الدفع';const img=document.createElement('img');img.alt='معاينة صورة الوصل';img.style.cssText='display:block;width:100%;max-height:180px;object-fit:contain;border-radius:8px;margin-top:8px;background:#fff';img.src=URL.createObjectURL(receiptFile);attachment.append(label,img)}}
 modal?.classList.add('active');
 }
-window.openWhatsAppFallback = function(){
+window.openWhatsAppFallback = async function(){
 if(!pendingWhatsAppOrder)return;
 try{
+if(pendingWhatsAppReceiptFile && navigator.share && navigator.canShare){const shareData={title:'طلب سند',text:buildWhatsAppMessage(pendingWhatsAppOrder),files:[pendingWhatsAppReceiptFile]};if(navigator.canShare(shareData)){await navigator.share(shareData);closeWhatsAppFallback();showToast('تم تجهيز الرسالة والصورة للمشاركة؛ اضغط إرسال داخل واتساب ✓','success');return}}
 const opened=launchWhatsAppUrl(buildWhatsAppUrl(pendingWhatsAppOrder));
-if(opened){closeWhatsAppFallback();showToast('تم فتح واتساب؛ راجع الرسالة واضغط إرسال ✓','success')}
+if(opened){showToast(pendingWhatsAppReceiptFile?'تم فتح واتساب. أرفق صورة الوصل الظاهرة ثم اضغط إرسال ✓':'تم فتح واتساب؛ راجع الرسالة واضغط إرسال ✓','success')}
 else showToast('تعذر فتح واتساب. انسخ الرسالة والصقها داخل التطبيق','error');
 }catch(err){console.error('[SANAD] WhatsApp fallback:',err);showToast('تعذر تجهيز رابط واتساب؛ انسخ الرسالة يدويًا','error')}
 };
@@ -2908,6 +2920,7 @@ showToast('تم نسخ رسالة الطلب ✓','success');
 window.closeWhatsAppFallback = function(){
 $('whatsapp-fallback-modal')?.classList.remove('active');
 pendingWhatsAppOrder=null;
+pendingWhatsAppReceiptFile=null;
 showScreen('screen-orders');
 };
 window.openConfiguredWhatsApp = function(){
@@ -3283,6 +3296,19 @@ window.editShippingInvoice=async function(id){if(!requireAdmin())return;try{cons
 window.markShippingInvoicePaid=async function(id,uid){if(!requireAdmin())return;try{const snap=await get(ref(db,`shippingInvoices/${id}`));if(!snap.exists()||snap.val().status!=='approved')return showToast('لا يمكن تسجيل الدفع قبل اعتماد الفاتورة','error');const old=snap.val(),now=Date.now(),history=[...(old.history||[]),{status:'paid',createdAt:now,by:state.user.uid}];await update(ref(db,`shippingInvoices/${id}`),{paymentStatus:'paid',paidAt:now,paidBy:state.user.uid,history});await set(push(ref(db,'financialTransactions')),{type:'shipping_invoice_payment',invoiceId:id,customerUid:uid,amountLYD:old.totalLYD,amountUSD:old.totalUSD,createdAt:now,recordedBy:state.user.uid});const notified=await notifyCustomer(uid,'تم تسجيل الدفع',`تم تسجيل دفع فاتورة الشحن للكود ${old.shippingCode}.`);showToast(notified?'تم تسجيل الدفع وإرسال الإشعار ✓':'تم تسجيل الدفع؛ تعذر إرسال الإشعار','success');loadAdminInvoices()}catch(e){showToast('فشل تسجيل الدفع: '+e.message,'error')}};
 window.printShippingInvoice=function(id){if(!requireAdmin())return;const invoice=window.__shippingInvoices?.find(item=>item.id===id);if(!invoice)return showToast('الفاتورة غير موجودة','error');const esc=window.adminCodeEscape||((v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));const unit=invoice.method==='air'?'كجم':'CBM',status=invoice.status==='approved'?'معتمدة':'تقديرية',payment=invoice.paymentStatus==='paid'?'مدفوع':'غير مدفوع';const w=window.open('','_blank','width=820,height=900');if(!w)return showToast('اسمح بالنوافذ المنبثقة لطباعة الفاتورة','error');w.opener=null;w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة شحن ${esc(invoice.shippingCode||'')}</title><style>*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#172033;font-family:Arial,Tahoma,sans-serif}.sheet{max-width:780px;margin:28px auto;background:#fff;padding:34px;border-radius:18px;box-shadow:0 8px 30px #15223818}header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;padding-bottom:22px;border-bottom:3px solid #c8102e}.brand{font-size:30px;font-weight:900;color:#c8102e}.brand span{color:#26364a}.muted{color:#64748b;font-size:13px;line-height:1.8}.invoice-no{text-align:left;font-size:13px;line-height:1.9}.badge{display:inline-block;padding:5px 10px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:bold;font-size:12px}.badge.ok{background:#dcfce7;color:#166534}.details{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:22px 0}.detail{padding:12px;border:1px solid #e2e8f0;border-radius:10px}.detail b{display:block;margin-top:4px}.table{width:100%;border-collapse:collapse;margin-top:10px}.table th,.table td{padding:13px 10px;border-bottom:1px solid #e2e8f0;text-align:right}.table th{background:#f8fafc;color:#475569;font-size:13px}.summary{margin-top:22px;margin-right:auto;width:min(100%,340px)}.sum{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #e2e8f0}.sum.total{font-size:19px;font-weight:900;color:#c8102e;border-bottom:0}.note{margin-top:24px;padding:12px;background:#fff7ed;border-right:4px solid #f59e0b;color:#92400e;font-size:12px;line-height:1.8}.print{margin-top:20px;border:0;border-radius:9px;padding:11px 18px;background:#c8102e;color:#fff;font-weight:bold;cursor:pointer}@media print{body{background:#fff}.sheet{margin:0;box-shadow:none;border-radius:0;padding:10px}.print{display:none}}@media(max-width:560px){.sheet{margin:0;padding:20px;border-radius:0}.details{grid-template-columns:1fr}header{display:block}.invoice-no{text-align:right;margin-top:15px}}</style></head><body><main class="sheet"><header><div><div class="brand">SANAD <span>سند</span></div><div class="muted">فاتورة خدمات الشحن الجوي والبحري</div></div><div class="invoice-no"><b>كود الشحن: ${esc(invoice.shippingCode||'—')}</b><br>${new Date(invoice.createdAt||Date.now()).toLocaleDateString('ar-LY')}<br><span class="badge ${invoice.status==='approved'?'ok':''}">${status} • ${payment}</span></div></header><section class="details"><div class="detail"><span class="muted">العميل</span><b>${esc(invoice.customerUid||'—')}</b></div><div class="detail"><span class="muted">طريقة الشحن</span><b>${invoice.method==='air'?'جوي':'بحري'}</b></div></section><table class="table"><thead><tr><th>الوصف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody><tr><td>خدمة الشحن ${invoice.method==='air'?'الجوي':'البحري'}</td><td>${esc(invoice.method==='air'?invoice.weight||0:invoice.volume||0)} ${unit}</td><td>${invoiceMoney(invoice.rate||0)} USD</td><td>${invoiceMoney(invoice.totalUSD||0)} USD</td></tr></tbody></table><div class="summary"><div class="sum"><span>الإجمالي بالدولار</span><b>${invoiceMoney(invoice.totalUSD||0)} USD</b></div><div class="sum"><span>سعر الصرف</span><b>${invoiceMoney(invoice.exchangeRate||0)}</b></div><div class="sum total"><span>الإجمالي المستحق</span><b>${invoiceMoney(invoice.totalLYD||0)} د.ل</b></div></div><div class="note">هذه الفاتورة لا تتضمن تكلفة الشركة أو بيانات الربح الداخلية. الفاتورة التقديرية لا تصبح قابلة للدفع إلا بعد اعتماد الإدارة.</div><button class="print" onclick="print()">طباعة / حفظ PDF</button></main><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()};
 window.loadAdminInvoices=async function(){if(!requireAdmin())return;const c=$('admin-invoices-list');if(!c)return;try{const snap=await get(ref(db,'shippingInvoices'));const entries=snap.exists()?Object.entries(snap.val()).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0)):[];window.__shippingInvoices=entries.map(([id,item])=>({id,...item}));if(!entries.length){c.innerHTML='<div class="empty-state"><i class="fas fa-file-invoice"></i><h3>لا توجد فواتير</h3><p>أنشئ أول فاتورة تقديرية من النموذج أعلاه.</p></div>';return}c.innerHTML=entries.map(([id,i])=>{const paid=i.paymentStatus==='paid',approved=i.status==='approved',statusClass=paid?'paid':approved?'approved':'',statusText=paid?'مدفوعة':approved?'معتمدة':'تقديرية';return `<article class="invoice-card ${statusClass}"><div class="invoice-card-header"><div><div class="invoice-card-title"><i class="fas fa-receipt"></i><strong dir="ltr">${i.shippingCode||'بدون كود'}</strong></div><div class="invoice-card-meta">${i.method==='air'?'شحن جوي':'شحن بحري'} • ${new Date(i.createdAt||0).toLocaleString('ar-LY')}</div></div><span class="invoice-status ${statusClass}">${statusText}</span></div><div class="invoice-card-grid"><div><span>الكمية</span><b>${i.method==='air'?`${i.weight||0} كجم`:`${i.volume||0} CBM`}</b></div><div><span>سعر البيع</span><b>${invoiceMoney(i.rate||0)} USD</b></div><div><span>الإجمالي</span><b>${invoiceMoney(i.totalUSD||0)} USD</b></div><div><span>بسعر الصرف</span><b>${invoiceMoney(i.exchangeRate||0)}</b></div><div><span>الإجمالي بالدينار</span><b>${invoiceMoney(i.totalLYD||0)} د.ل</b></div><div><span>حالة الدفع</span><b>${paid?'مكتمل':'غير مدفوع'}</b></div></div><div class="invoice-card-profit"><span><i class="fas fa-chart-line"></i> الربح الداخلي</span><strong>${invoiceMoney(i.profitUSD||0)} USD (${Number(i.profitPercent||0).toFixed(2)}%)</strong></div><div class="invoice-card-actions"><button class="admin-action-btn secondary" onclick="printShippingInvoice('${id}')"><i class="fas fa-print"></i> طباعة</button><button class="admin-action-btn secondary" onclick="editShippingInvoice('${id}')"><i class="fas fa-edit"></i> تعديل</button>${!approved?`<button class="admin-action-btn success" onclick="approveShippingInvoice('${id}','${i.customerUid||''}')"><i class="fas fa-check"></i> اعتماد</button>`:''}${approved&&!paid?`<button class="admin-action-btn secondary" onclick="markShippingInvoicePaid('${id}','${i.customerUid||''}')"><i class="fas fa-money-bill"></i> تسجيل الدفع</button>`:''}</div></article>`}).join('')}catch(e){c.innerHTML='<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><h3>تعذر تحميل الفواتير</h3><p>تحقق من الاتصال والصلاحيات ثم حاول مرة أخرى.</p></div>'}};
+async function loadAdminData(){
+try{
+const [ordersSnap, usersSnap] = await Promise.all([get(ref(db, 'orders')), get(ref(db, 'users'))]);
+try{const revenueResetSnap = await get(ref(db,'settings/revenueResetAt'));state.revenueResetAt = revenueResetSnap.exists() ? Number(revenueResetSnap.val()) || 0 : 0}catch(_){state.revenueResetAt = 0}
+const orders = ordersSnap.exists() ? Object.entries(ordersSnap.val()).map(([fbKey, order]) => ({fbKey, ...order})) : [];
+const totalRev = orders.filter(o => (o.createdAt || 0) > state.revenueResetAt).reduce((sum, o) => sum + (o.total?.rawLyd || 0), 0);
+const pending = orders.filter(o => ['pending_admin','processing','return_requested'].includes(o.status)).length;
+$('stat-orders').textContent = orders.length;
+$('stat-revenue').textContent = Math.round(totalRev).toLocaleString('ar');
+$('stat-products').textContent = state.products.length;
+$('stat-pending').textContent = pending;
+$('stat-users').textContent = usersSnap.exists() ? Object.keys(usersSnap.val() || {}).length : 0;
+
 loadAdminInvoices();
 loadAdminProducts();
 	loadAdminBanners();
@@ -3642,7 +3668,28 @@ if(select)select.disabled=true;
 try{const snap=await get(ref(db,`orders/${fbKey}`));const order=snap.exists()?snap.val():{};const now=Date.now();const patch={status:nextStatus,statusUpdatedAt:now,statusUpdatedBy:state.user.uid,...(nextStatus==='return_approved'?{returnApprovedAt:now,returnApprovedBy:state.user.uid}:{})};await update(ref(db, `orders/${fbKey}`), patch);if(nextStatus==='return_approved')openReturnWhatsApp(order);showToast(nextStatus==='return_approved'?'تم قبول الاسترجاع وتجهيز رسالة واتساب ✓':'تم تحديث حالة الطلب وإبلاغ العميل فوراً ✓','success');await loadAdminData()}
 catch(err){if(select)select.disabled=false;showToast('فشل تحديث الطلب: ' + (err?.message || 'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
-function openReturnWhatsApp(order){const phone=String(order?.customerPhone||order?.customer?.phone||'').replace(/[^0-9+]/g,'').replace(/^0/,'218');if(!phone)return showToast('تم قبول الاسترجاع، لكن لا يوجد رقم واتساب محفوظ للعميل','info');const productNames=(order.items||[]).map(item=>item.name||'منتج').join('، ');const body=`مرحباً ${order.customer?.name||''}، تم قبول طلب الاسترجاع.\nسيتم الرد خلال 72 ساعة.\nالمنتج: ${productNames}\nرقم الطلب: ${order.orderId||order.fbKey||''}\nطريقة الشحن: ${order.shippingMethod==='air'?'جوي':'بحري'}\nالإجمالي المسجل: ${order.total?.lyd||'غير محدد'} د.ل\nالعنوان: ${order.customer?.address||'غير محدد'}\nالتفاصيل: ${order.notes||order.customer?.notes||'طلب استرجاع قبل الشحن إلى ليبيا.'}`;window.open(`https://wa.me/${phone.replace('+','')}?text=${encodeURIComponent(body)}`,'_blank','noopener')};
+function openReturnWhatsApp(order){
+const phone=normalizeWhatsAppNumber(order?.customerPhone||order?.customer?.phone||'');
+if(!phone)return showToast('تم قبول الاسترجاع، لكن لا يوجد رقم واتساب محفوظ للعميل','info');
+const customer=order.customer||{};
+const products=(order.items||[]).map((item,index)=>{const image=String(item.image||item.images?.[0]||'').trim();return [`*${index+1}. ${item.name||'منتج'}*`,item.qty?`الكمية: ${item.qty}`:'',item.color?`اللون: ${item.color}`:'',item.size?`المقاس: ${item.size}`:'',image?`صورة المنتج: ${image}`:''].filter(Boolean).join('\n')}).join('\n\n')||'لا توجد تفاصيل منتجات';
+const total=order.total?.lyd||order.total?.usd||'غير محدد';
+const body=[
+'*SANAD — تحديث طلب الاسترجاع*',
+'',`مرحباً ${customer.name||'زبوننا الكريم'}،`,
+'تم قبول الاسترجاع — سيتم الرد خلال 72 ساعة.',
+'',`*رقم الطلب:* ${order.orderId||order.fbKey||'غير محدد'}`,
+`*طريقة الشحن:* ${order.shippingMethod==='air'?'جوي':order.shippingMethod==='sea'?'بحري':'غير محددة'}`,
+`*الإجمالي المسجل:* ${total} ${order.total?.lyd?'د.ل':''}`,
+`*الهاتف:* ${customer.phone||order.customerPhone||'غير محدد'}`,
+`*المدينة:* ${customer.city||'غير محددة'}`,
+`*العنوان:* ${customer.address||'غير محدد'}`,
+'', '*تفاصيل المنتجات*', products,
+'',`*سبب/ملاحظات الاسترجاع:* ${order.returnReason||order.returnDetails||order.notes||customer.notes||'طلب استرجاع قبل الشحن إلى ليبيا.'}`,
+'', 'يرجى مراجعة الطلب والرد على الزبون بعد التحقق.'
+].join('\n');
+window.open(`https://wa.me/${phone}?text=${encodeURIComponent(body)}`,'_blank','noopener')
+};
 window.markOrderSuccessful = (fbKey, button) => updateOrderStatus(fbKey, 'delivered', button);
 window.deleteOrder = async function(fbKey){
 if(!requireAdmin())return;
