@@ -6,9 +6,6 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const transferStart = html.indexOf('<div class="calc-panel" id="calculator-transfer-panel">');
 const transferEnd = html.indexOf('\n</section>', transferStart);
 const transferPanel = html.slice(transferStart, transferEnd);
-const refreshCalculatorStart = html.indexOf('function refreshCalculatorUI(){');
-const refreshCalculatorEnd = html.indexOf('window.switchCalculator=', refreshCalculatorStart);
-const refreshCalculator = html.slice(refreshCalculatorStart, refreshCalculatorEnd);
 const remittanceSaveStart = html.indexOf('window.saveRemittanceCalculatorSettings=async function(){');
 const remittanceSaveEnd = html.indexOf('let adminShippingCodeRows=', remittanceSaveStart);
 const remittanceSave = html.slice(remittanceSaveStart, remittanceSaveEnd);
@@ -38,25 +35,13 @@ test('the panel exposes exactly three named result cards and expandable calculat
   assert.match(transferPanel, /transfer-detail-bank-rate/);
 });
 
-test('the remittance input remains visible when pricing is disabled or incomplete', () => {
-  assert.ok(refreshCalculatorStart >= 0, 'calculator UI refresh function exists');
-  assert.match(refreshCalculator, /transfer-calculator-form.*style\.display='block'/);
-  assert.doesNotMatch(refreshCalculator, /transfer-calculator-form.*transferReady\?'block':'none'/);
-  assert.match(refreshCalculator, /إعدادات الحوالة غير مكتملة|لم تعتمد الإدارة أسعار الحوالات بعد/);
-});
-
-test('the admin form exposes direct rates, limits, precision, active summary, and output toggles', () => {
-  for (const id of [
-    'admin-remittance-usd-rate', 'admin-remittance-cash-rate', 'admin-remittance-bank-rate',
-    'admin-remittance-min', 'admin-remittance-max', 'admin-remittance-decimals',
-    'admin-transfer-enabled', 'admin-remittance-show-usd',
-    'admin-remittance-show-cash', 'admin-remittance-show-bank', 'admin-remittance-active-summary'
-  ]) {
+test('the admin form exposes shipping pricing only while keeping remittance logic private', () => {
+  for (const id of ['admin-shipping-enabled', 'admin-air-normal', 'admin-sea-normal', 'admin-air-usd-lyd', 'admin-sea-usd-lyd']) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} control exists`);
   }
-  assert.doesNotMatch(html, /id="admin-remittance-enabled"/);
+  assert.doesNotMatch(html, /id="admin-transfer-enabled"/);
+  assert.doesNotMatch(html, /id="admin-remittance-(?:usd-rate|cash-rate|bank-rate|min|max|decimals|show-usd|show-cash|show-bank|active-summary)"/);
   assert.match(remittanceSave, /const cfg=\{enabled:remittanceEnabled,maintenance:current\.maintenance===true,settings:\{rates:/);
-  assert.match(remittanceSave, /admin-transfer-enabled/);
   assert.match(html, /set\(ref\(db,'calculators\/remittance'\),cfg\)/);
   assert.match(html, /onValue\(ref\(db,'calculators\/remittance'/);
   assert.match(html, /remittance-calculator-core\.mjs/);
@@ -70,7 +55,7 @@ test('remittance settings save separately from shipping and subscribe to their o
   assert.doesNotMatch(shippingSave, /calculators\/remittance/);
   assert.match(html, /onValue\(ref\(db,'calculators\/shipping'/);
   assert.doesNotMatch(html, /onValue\(ref\(db,'calculators'\)/);
-  assert.match(html, /onclick="saveRemittanceCalculatorSettings\(\)"/);
+  assert.doesNotMatch(html, /onclick="saveRemittanceCalculatorSettings\(\)"/);
   assert.match(html, /onclick="saveCalculatorAdminSettings\(\)"/);
 });
 

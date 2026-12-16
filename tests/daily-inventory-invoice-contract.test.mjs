@@ -4,11 +4,11 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-test('calculator admin exposes direct editors and focus navigation', () => {
+test('calculator admin exposes the shipping editor and keeps remittance settings out of the dashboard', () => {
   assert.match(html, /id="admin-shipping-calculator-editor"/);
-  assert.match(html, /id="admin-remittance-calculator-editor"/);
   assert.match(html, /focusCalculatorEditor\('shipping'\)/);
-  assert.match(html, /focusCalculatorEditor\('remittance'\)/);
+  assert.doesNotMatch(html, /focusCalculatorEditor\('remittance'\)/);
+  assert.doesNotMatch(html, /id="admin-remittance-calculator-editor"/);
   assert.match(html, /window\.focusCalculatorEditor=function/);
   assert.match(html, /loadCalculatorAdminForm\(\);const editor=\$\(target\);/);
 });
