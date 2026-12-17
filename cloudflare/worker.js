@@ -95,7 +95,11 @@ export default {
     try {
       const input = await request.json();
       const action = String(input.action || '');
-      if (action === 'test') return responseJson({ ok: true, configured: Boolean(env.UAD_API_KEY) });
+      if (action === 'status') return responseJson({ ok: true, configured: Boolean(env.UAD_API_KEY) });
+      if (action === 'test') {
+        const result = await callUad('/search', { keyword: 'shoes', channel: channelNumber(input.channel), page: 1, pageSize: 1 }, env);
+        return responseJson({ ok: true, configured: true, requestId: result.requestId || null, count: Array.isArray(result?.data?.records) ? result.data.records.length : 0, usage: result.usage || null });
+      }
       const channel = channelNumber(input.channel);
       if (action === 'search') {
         const keyword = cleanText(input.keyword, 100);
