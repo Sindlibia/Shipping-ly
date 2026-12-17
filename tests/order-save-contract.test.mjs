@@ -65,6 +65,11 @@ test('WhatsApp message omits unavailable product options rather than showing pla
 });
 
 test('stored order items do not replace absent product selections or store with defaults', () => {
-  assert.match(html, /color: i\.color \|\| '', size: i\.size \|\| '', skuId:i\.skuId\|\|'', store: i\.store \|\| ''/);
+  assert.match(html, /goodsId:i\.goodsId\|\|i\.originalProduct\?\.goodsId\|\|''/);
+  assert.match(html, /sourceUrl:i\.sourceUrl\|\|i\.url\|\|''/);
+  assert.match(html, /color: i\.color \|\| ''/);
+  assert.match(html, /size: i\.size \|\| ''/);
+  assert.match(html, /skuId:i\.skuId\|\|''/);
+  assert.match(html, /store: i\.store \|\| ''/);
   assert.doesNotMatch(html, /color: i\.color \|\| 'افتراضي'/);
 });

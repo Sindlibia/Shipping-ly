@@ -23,10 +23,18 @@ test('legacy cleanup is restricted to the six known keys and exact name/image pa
   assert.match(html, /legacy demo cleanup requires admin permission/);
 });
 
-test('UAD Worker verifies signed Firebase tokens and returns the frontend product contract', () => {
+test('UAD Worker verifies Firebase tokens and supports authenticated search and image search', () => {
   assert.match(worker, /crypto\.subtle\.verify\('RSASSA-PKCS1-v1_5'/);
   assert.match(worker, /securetoken@system\.gserviceaccount\.com/);
   assert.doesNotMatch(worker, /const decodeJwt\s*=/);
   assert.match(worker, /return responseJson\(\{ requestId: result\.requestId \|\| null, usage: result\.usage \|\| null, product: normaliseItem\(result, channel\) \}\)/);
-  assert.match(worker, /records: \(Array\.isArray\(records\) \? records : \[\]\)\.map\(row => normaliseSearchRecord/);
+  assert.match(worker, /function normaliseRecords\(payload, channel\)/);
+  assert.match(worker, /action === 'imageSearch'/);
+  assert.match(worker, /UAD_API_KEY/);
+});
+
+test('store automatically loads live suggestions for both supported stores', () => {
+  assert.match(html, /autoLoadedStoreChannels\.has\(s\)/);
+  assert.match(html, /currentStore==='taobao'\?'女装':'wireless headphones'/);
+  assert.match(html, /p\.store===currentStore/);
 });
