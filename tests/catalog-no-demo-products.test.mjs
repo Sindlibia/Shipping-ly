@@ -30,6 +30,9 @@ test('UAD Worker verifies Firebase tokens and supports authenticated search and 
   assert.match(worker, /return responseJson\(\{ requestId: result\.requestId \|\| null, usage: result\.usage \|\| null, product: normaliseItem\(result, channel\) \}\)/);
   assert.match(worker, /descriptionHtml: description\.slice\(0, 40000\), specifications: specs/);
   assert.match(worker, /function normaliseRecords\(payload, channel\)/);
+  assert.match(worker, /url: sourceUrl,/);
+  assert.match(worker, /https:\/\/item\.taobao\.com\/item\.htm\?id=/);
+  assert.match(worker, /https:\/\/detail\.1688\.com\/offer\/\$\{encodeURIComponent\(goodsId\)\}\.html/);
   assert.match(worker, /action === 'imageSearch'/);
   assert.match(worker, /UAD_API_KEY/);
 });

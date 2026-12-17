@@ -90,12 +90,27 @@ async function callUad(path, params, env) {
 }
 function normaliseSearchRecord(record, channel) {
   if (!record || !(record.goodsId || record.id)) return null;
+  const goodsId = String(record.goodsId || record.id);
   const price = Number(record.price);
   const discountPrice = Number(record.discountPrice);
+  const candidateUrl = cleanText(record.url || record.detailUrl || record.detail_url || '', 2000);
+  let sourceUrl = '';
+  if (candidateUrl) {
+    try {
+      const parsed = new URL(candidateUrl);
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      if (parsed.protocol === 'https:' && ['1688.com', 'taobao.com', 'tmall.com'].some(domain => host === domain || host.endsWith(`.${domain}`))) sourceUrl = parsed.href;
+    } catch (_) {}
+  }
+  if (!sourceUrl) sourceUrl = channel === 2
+    ? `https://item.taobao.com/item.htm?id=${encodeURIComponent(goodsId)}`
+    : `https://detail.1688.com/offer/${encodeURIComponent(goodsId)}.html`;
   return {
-    goodsId: String(record.goodsId || record.id),
+    goodsId,
     title: cleanText(record.title || record.titleEn || record.name || 'منتج بدون اسم'),
     image: cleanText(record.image || record.mainImage || record.picUrl || '', 2000),
+    url: sourceUrl,
+    sourceUrl,
     priceCNY: Number.isFinite(price) && price >= 0 ? price : null,
     priceCurrency: Number.isFinite(Number(record.priceCurrency)) ? Number(record.priceCurrency) : null,
     discountPriceCNY: Number.isFinite(discountPrice) && discountPrice >= 0 ? discountPrice : null,

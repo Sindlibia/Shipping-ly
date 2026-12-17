@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+
+function section(startMarker, endMarker) {
+  const start = html.indexOf(startMarker);
+  const end = html.indexOf(endMarker, start);
+  assert.notEqual(start, -1, `missing start marker: ${startMarker}`);
+  assert.notEqual(end, -1, `missing end marker: ${endMarker}`);
+  return html.slice(start, end);
+}
+
+test('UAD success cache is bounded, expires, and reports local-only cache hits', () => {
+  assert.match(html, /UAD_SEARCH_CACHE_TTL_MS=6\*60\*60\*1000/);
+  assert.match(html, /UAD_ITEM_CACHE_TTL_MS=24\*60\*60\*1000/);
+  assert.match(html, /UAD_CACHE_MAX_ENTRY_CHARS=220000/);
+  assert.match(html, /UAD_CACHE_MAX_TOTAL_CHARS=1200000/);
+  assert.match(html, /sanad_uad_success_v1:/);
+  assert.match(html, /نتائج محفوظة من هذا الجهاز • لم يُرسل طلب جديد إلى UAD/);
+  assert.match(html, /تحديث حي من UAD \(قد يستهلك وحدات\)/);
+});
+
+test('keyword and image searches cache only complete successful responses, never caught errors', () => {
+  const keywordSearch = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
+  const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
+  assert.match(keywordSearch, /if\(!Array\.isArray\(data\.records\)\)throw/);
+  assert.match(keywordSearch, /writeUadResultCache\(cacheKey,data,UAD_SEARCH_CACHE_TTL_MS\)/);
+  assert.match(imageSearch, /if\(!Array\.isArray\(data\.records\)\)throw/);
+  assert.match(imageSearch, /writeUadResultCache\(cacheKey,data,UAD_SEARCH_CACHE_TTL_MS\)/);
+  assert.match(imageSearch, /file\?null:remoteSearchPage\.imageId/);
+  assert.match(imageSearch, /'SHA-256'/);
+  assert.match(keywordSearch, /catch\(error\)/);
+  assert.match(imageSearch, /catch\(error\)/);
+});
+
+test('receipt-bearing confirmation never pre-opens a text-only WhatsApp URL', () => {
+  const confirmOrder = section('window.confirmOrder = async function(){', '// ============ ORDERS ============');
+  assert.match(confirmOrder, /paymentMethod === 'bank_transfer' && receiptFile \? null : reserveWhatsAppWindow/);
+  assert.ok(confirmOrder.indexOf("await set(newRef,orderData)") < confirmOrder.indexOf('showWhatsAppFallback('));
+  assert.match(confirmOrder, /paymentMethod==='bank_transfer'&&receiptFile\?'تم حفظ الطلب\. اضغط زر مشاركة الرسالة وصورة الوصل/);
+});
+
+test('receipt fallback uses direct system-share tap and clearly documents manual attachment limits', () => {
+  const shareOrder = section('async function shareOrderToWhatsApp(', 'function showWhatsAppFallback');
+  const fallback = section('window.openWhatsAppFallback = async function(){', 'window.copyWhatsAppFallbackMessage');
+  assert.match(shareOrder, /if\(receiptFile\)[\s\S]*?return false/);
+  assert.doesNotMatch(shareOrder, /navigator\.share/);
+  assert.match(fallback, /files:\[file\]/);
+  assert.match(fallback, /navigator\.share\(shareData\)/);
+  assert.match(fallback, /error\?\.name==='AbortError'/);
+  assert.match(fallback, /رابط الرسالة لا يضم الصورة/);
+  assert.match(html, /رابط wa\.me لا يستطيع إرفاق الصورة تلقائياً/);
+});

@@ -962,7 +962,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="action-row">
 <button class="action-btn wa" onclick="shareWhatsApp()"><i class="fab fa-whatsapp"></i> واتساب</button>
 <button class="action-btn" onclick="shareProduct()"><i class="fas fa-share-alt"></i> مشاركة</button>
-<button class="action-btn original hidden" id="detail-original-btn" onclick="openOriginalUrl()"><i class="fas fa-external-link-alt"></i> الرابط الأصلي</button>
+<button class="action-btn original hidden" id="detail-original-btn" onclick="openOriginalUrl()"><i class="fas fa-external-link-alt"></i> الرابط الأصلي</button> <button class="action-btn original hidden" id="detail-uad-refresh-btn" onclick="refreshUadProductDetails()"><i class="fas fa-rotate"></i> تحديث التفاصيل (قد يستهلك وحدة)</button>
 </div>
 <div id="detail-product-copy" class="product-import-details" hidden style="margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--card-bg)"><div id="detail-product-description" style="line-height:1.7;white-space:pre-wrap"></div><div id="detail-description-html" style="line-height:1.7;overflow-wrap:anywhere"></div><div id="detail-description-images" style="display:grid;gap:8px;margin-top:10px"></div><div id="detail-product-specifications" style="margin-top:10px;line-height:1.7;white-space:pre-wrap;color:var(--text-muted)"></div></div>
 
@@ -1408,11 +1408,11 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="modal-overlay" id="whatsapp-fallback-modal" role="dialog" aria-modal="true" aria-labelledby="whatsapp-fallback-title">
 <div class="modal-content whatsapp-fallback-card">
 <h3 id="whatsapp-fallback-title"><i class="fab fa-whatsapp"></i> تم حفظ الطلب بنجاح</h3>
-<p>تعذر فتح واتساب تلقائياً في هذا المتصفح. استخدم الزر أدناه لفتح نفس المحادثة، أو انسخ الرسالة والصقها داخل واتساب أو WhatsApp Business.</p>
+<p id="whatsapp-fallback-instructions">تعذر فتح واتساب تلقائياً في هذا المتصفح. استخدم الزر أدناه لإعادة المحاولة.</p>
 <textarea id="whatsapp-fallback-message" class="whatsapp-fallback-message" readonly aria-label="رسالة الطلب الجاهزة"></textarea>
 <div id="whatsapp-fallback-attachment" hidden style="margin-top:10px;padding:10px;border:1px solid #BBF7D0;border-radius:11px;background:#F7FFF9;color:#166534;font-size:.78rem"></div>
 <div class="whatsapp-fallback-actions">
-<button type="button" class="whatsapp-fallback-open" onclick="openWhatsAppFallback()"><i class="fab fa-whatsapp"></i> فتح المحادثة في واتساب</button>
+<button type="button" id="whatsapp-fallback-open-button" class="whatsapp-fallback-open" onclick="openWhatsAppFallback()"><i class="fab fa-whatsapp"></i> فتح المحادثة في واتساب</button>
 <button type="button" class="whatsapp-fallback-copy" onclick="copyWhatsAppFallbackMessage()"><i class="far fa-copy"></i> نسخ الرسالة</button>
 </div>
 <button type="button" class="whatsapp-fallback-close" onclick="closeWhatsAppFallback()">المتابعة إلى طلباتي</button>
@@ -2506,13 +2506,53 @@ window.filterHomeProducts = function(){const t = ($('home-search')?.value||'').t
 window.filterByCategory = function(cat){showScreen('screen-stores');setTimeout(()=>{currentCat=cat;filterStoreProducts()},100)};
 let storeSearchTerms={1688:'',taobao:''};
 window.switchStore=function(s){if(!['1688','taobao'].includes(s))return;const search=$('store-search'),grid=$('store-products');if(search)storeSearchTerms[currentStore]=search.value||'';const applySwitch=()=>{currentStore=s;if(search){search.value=storeSearchTerms[s]||'';search.placeholder=s==='1688'?'ابحث مباشرة في 1688':'ابحث مباشرة في تاوباو'}$('tab-1688')?.classList.toggle('active',s==='1688');$('tab-taobao')?.classList.toggle('active',s==='taobao');$('tab-1688')?.setAttribute('aria-selected',String(s==='1688'));$('tab-taobao')?.setAttribute('aria-selected',String(s==='taobao'));if($('store-1688-search-tools'))$('store-1688-search-tools').style.display='grid';if($('store-1688-search-status'))$('store-1688-search-status').style.display='block';if($('store-taobao-hint'))$('store-taobao-hint').style.display='none';currentCat='الكل';document.querySelectorAll('#screen-stores .categories-scroll .tab').forEach(tab=>tab.classList.toggle('active',tab.textContent.trim()==='الكل'));filterStoreProducts();requestAnimationFrame(()=>grid?.classList.remove('store-switching'));if(!search?.value?.trim()&&!autoLoadedStoreChannels.has(s)){autoLoadedStoreChannels.add(s);setTimeout(()=>window.search1688Store(1),80)}};if(grid){grid.classList.add('store-switching');requestAnimationFrame(applySwitch)}else applySwitch()};
+const UAD_CLIENT_CACHE_PREFIX='sanad_uad_success_v1:';
+const UAD_SEARCH_CACHE_TTL_MS=6*60*60*1000;
+const UAD_ITEM_CACHE_TTL_MS=24*60*60*1000;
+const UAD_CACHE_MAX_ENTRY_CHARS=220000;
+const UAD_CACHE_MAX_TOTAL_CHARS=1200000;
+async function createUadCacheKey(kind,fields){
+try{if(!globalThis.crypto?.subtle)return null;const input=new TextEncoder().encode(JSON.stringify([kind,fields]));const digest=await crypto.subtle.digest('SHA-256',input);return UAD_CLIENT_CACHE_PREFIX+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')}catch(_){return null}
+}
+function readUadResultCache(key){if(!key)return null;try{const entry=JSON.parse(localStorage.getItem(key)||'null');if(!entry||entry.expiresAt<=Date.now()||!entry.data){localStorage.removeItem(key);return null}return entry}catch(_){return null}}
+function writeUadResultCache(key,data,ttlMs){if(!key||!data)return false;try{const now=Date.now(),serialized=JSON.stringify({savedAt:now,expiresAt:now+ttlMs,data});if(serialized.length>UAD_CACHE_MAX_ENTRY_CHARS)return false;const entries=[];for(const itemKey of Object.keys(localStorage)){if(!itemKey.startsWith(UAD_CLIENT_CACHE_PREFIX)||itemKey===key)continue;try{const entry=JSON.parse(localStorage.getItem(itemKey)||'null');if(!entry||entry.expiresAt<=now){localStorage.removeItem(itemKey);continue}entries.push({key:itemKey,savedAt:Number(entry.savedAt)||0,size:(localStorage.getItem(itemKey)||'').length})}catch(_){localStorage.removeItem(itemKey)}}entries.sort((a,b)=>a.savedAt-b.savedAt);let total=entries.reduce((sum,item)=>sum+item.size,serialized.length);while(total>UAD_CACHE_MAX_TOTAL_CHARS&&entries.length){const oldest=entries.shift();localStorage.removeItem(oldest.key);total-=oldest.size}localStorage.setItem(key,serialized);return true}catch(_){return false}}
+function showUadStatus(status,message,refresh){if(!status)return;status.textContent=message;if(typeof refresh==='function'){const button=document.createElement('button');button.type='button';button.className='btn-outline';button.style.cssText='display:inline-flex;margin-top:7px;font-size:.76rem';button.textContent='تحديث حي من UAD (قد يستهلك وحدات)';button.onclick=refresh;status.appendChild(document.createElement('br'));status.appendChild(button)}}
+function uadCacheExpiryLabel(expiresAt){return new Date(expiresAt).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}
 window.filterStoreProducts = function(){const query=($('store-search')?.value||'').trim();storeSearchTerms[currentStore]=query;const t=query.toLowerCase();let f=state.products.filter(p=>p.store===currentStore&&String(p.name||'').toLowerCase().includes(t));{const remoteFilter=t&&last1688SearchQuery.toLowerCase()===t?'':t;f=f.concat(remote1688Products.filter(p=>p.store===currentStore&&String(p.name||'').toLowerCase().includes(remoteFilter)&&!f.some(x=>(x.url&&x.url===p.url)||(x.id&&x.id===p.id))))}f=f.concat(remoteUrlProducts.filter(p=>p.store===currentStore&&!f.some(x=>x.url&&x.url===p.url)));if(currentCat!=='الكل')f=f.filter(p=>p.category===currentCat);renderProducts(f,'store-products')};
 window.filterStoreCategory = function(cat, el){currentCat = cat;document.querySelectorAll('#screen-stores .categories-scroll .tab').forEach(t=>t.classList.remove('active'));if(el) el.classList.add('active');filterStoreProducts()};
 window.handleStoreSearchKeydown=function(event){if(event.key==='Enter'){event.preventDefault();window.search1688Store()}};
-window.search1688Store=async function(page=1){const keyword=(($('store-search')?.value||'').trim()||(currentStore==='taobao'?'女装':'wireless headphones'));if(keyword.length<2)return showToast('اكتب كلمتين على الأقل للبحث','info');if(!state.user||state.user.isAnonymous)return showToast('سجّل الدخول للبحث عن المنتجات','error');const status=$('store-1688-search-status');if(status){status.textContent='جاري البحث في المصدر…';status.style.display='block'}try{const result=await adminManageUadStarsCallable({action:'search',keyword,channel:currentStore==='taobao'?2:1,page,pageSize:20});const data=result.data||{};remote1688Products=(data.records||[]).map(r=>({id:`uad-${currentStore}-${r.goodsId}`,goodsId:r.goodsId,name:r.title,image:r.image,images:r.image?[r.image]:[],priceCNY:r.discountPriceCNY??r.priceCNY,stock:r.stock,url:r.url||'',store:currentStore,sourceUrl:r.url||'',category:'منتجات مستوردة',uadSearchResult:true,originalProduct:{goodsId:r.goodsId,channel:currentStore==='taobao'?2:1}}));last1688SearchQuery=keyword;remoteSearchPage={current:data.page?.current||page,pages:data.page?.pages||1,keyword,channel:currentStore==='taobao'?2:1,imageId:null};if(status)status.textContent=`عُثر على ${data.records?.length||0} نتيجة مباشرة من ${currentStore==='taobao'?'تاوباو':'1688'}${data.usage?.units?` • الاستهلاك: ${data.usage.units} وحدات`:''}`;const pg=$('store-search-pagination');if(pg){pg.style.display=remoteSearchPage.pages>1?'flex':'none';$('store-search-page-label').textContent=`${remoteSearchPage.current} / ${remoteSearchPage.pages}`}filterStoreProducts()}catch(error){if(status)status.textContent=error.message||'تعذر البحث';showToast(error.message||'تعذر البحث','error')}};
+window.search1688Store=async function(page=1,forceFresh=false){
+const keyword=(($('store-search')?.value||'').trim()||(currentStore==='taobao'?'女装':'wireless headphones'));
+if(keyword.length<2)return showToast('اكتب كلمتين على الأقل للبحث','info');
+if(!state.user||state.user.isAnonymous)return showToast('سجّل الدخول للبحث عن المنتجات','error');
+const store=currentStore,channel=store==='taobao'?2:1,status=$('store-1688-search-status'),cacheKey=await createUadCacheKey('search',{keyword,channel,page,pageSize:20});
+if(status){status.style.display='block';status.textContent='جاري البحث في المصدر…'}
+try{
+let data,cached=forceFresh?null:readUadResultCache(cacheKey);
+if(cached){data=cached.data;showUadStatus(status,`نتائج محفوظة من هذا الجهاز • لم يُرسل طلب جديد إلى UAD • صالحة حتى ${uadCacheExpiryLabel(cached.expiresAt)}`,()=>window.search1688Store(page,true))}
+else{const result=await adminManageUadStarsCallable({action:'search',keyword,channel,page,pageSize:20});data=result.data||{};if(!Array.isArray(data.records))throw new Error(data.message||'استجابة البحث غير مكتملة؛ لم تُحفظ في الكاش.');writeUadResultCache(cacheKey,data,UAD_SEARCH_CACHE_TTL_MS);if(status)status.textContent=`عُثر على ${data.records.length} نتيجة مباشرة من ${store==='taobao'?'تاوباو':'1688'}${data.usage?.units?` • الاستهلاك المبلّغ: ${data.usage.units} وحدات`:''}`}
+remote1688Products=(data.records||[]).map(r=>({id:`uad-${store}-${r.goodsId}`,goodsId:r.goodsId,name:r.title,image:r.image,images:r.image?[r.image]:[],priceCNY:r.discountPriceCNY??r.priceCNY,stock:r.stock,url:r.url||'',store,sourceUrl:r.url||'',category:'منتجات مستوردة',uadSearchResult:true,originalProduct:{goodsId:r.goodsId,channel}}));
+last1688SearchQuery=keyword;remoteSearchPage={current:data.page?.current||page,pages:data.page?.pages||1,keyword,channel,imageId:null};
+const pg=$('store-search-pagination');if(pg){pg.style.display=remoteSearchPage.pages>1?'flex':'none';$('store-search-page-label').textContent=`${remoteSearchPage.current} / ${remoteSearchPage.pages}`}filterStoreProducts()
+}catch(error){if(status)status.textContent=error.message||'تعذر البحث';showToast(error.message||'تعذر البحث','error')}};
 window.changeStoreSearchPage=function(delta){const next=remoteSearchPage.current+delta;if(next<1||next>remoteSearchPage.pages)return;if(remoteSearchPage.imageId)window.searchStoreByImage(null,next);else window.search1688Store(next)};
-window.searchProductByUrl=async function(){const url=($('store-product-url')?.value||'').trim(),status=$('store-url-search-status');if(!url)return showToast('الصق رابط المنتج أولاً','info');if(!state.user||state.user.isAnonymous)return showToast('سجّل الدخول لجلب المنتج','error');if(status){status.style.display='block';status.textContent='جاري جلب تفاصيل المنتج…'}try{const channel=/taobao|tmall/i.test(new URL(url).hostname)?2:1;const result=await adminManageUadStarsCallable({action:'item',url,channel});const product=result.data?.product;if(!product)throw new Error('لم تصل تفاصيل المنتج');product.store=channel===2?'taobao':'1688';product.id=`uad-${product.store}-${product.id}`;remoteUrlProducts=[product,...remoteUrlProducts.filter(p=>p.url!==product.url)];if(status)status.textContent=`تم جلب المنتج • ${result.data?.usage?.units||1} وحدة`;openProduct(product)}catch(error){if(status)status.textContent=error.message||'تعذر جلب الرابط';showToast(error.message||'تعذر جلب المنتج','error')}};
-window.searchStoreByImage=async function(event,page=1){const file=event?.target?.files?.[0];if(!file&&!remoteSearchPage.imageId)return;if(file&&file.size>5*1024*1024)return showToast('اختر صورة أصغر من 5 ميغابايت','error');if(!state.user||state.user.isAnonymous)return showToast('سجّل الدخول للبحث بالصورة','error');const status=$('store-1688-search-status');if(status)status.textContent='جاري البحث بالصورة…';try{let imageId=remoteSearchPage.imageId,image;if(file&&!imageId)image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});const result=await adminManageUadStarsCallable({action:'imageSearch',image,imageId,channel:currentStore==='taobao'?2:1,page,pageSize:20});const data=result.data||{};remoteSearchPage={current:data.page?.current||page,pages:data.page?.pages||1,keyword:'',channel:currentStore==='taobao'?2:1,imageId:data.imageId||imageId};remote1688Products=(data.records||[]).map(r=>({id:`uad-image-${r.goodsId}`,goodsId:r.goodsId,name:r.title,image:r.image,images:r.image?[r.image]:[],priceCNY:r.discountPriceCNY??r.priceCNY,stock:r.stock,url:r.url||'',store:currentStore,sourceUrl:r.url||'',category:'منتجات مستوردة',uadSearchResult:true}));last1688SearchQuery='';if(status)status.textContent=`نتائج البحث بالصورة: ${data.records?.length||0}${data.usage?.units?` • ${data.usage.units} وحدات`:''}`;const pg=$('store-search-pagination');if(pg){pg.style.display=remoteSearchPage.pages>1?'flex':'none';$('store-search-page-label').textContent=`${remoteSearchPage.current} / ${remoteSearchPage.pages}`}filterStoreProducts()}catch(error){if(status)status.textContent=error.message;showToast(error.message||'تعذر البحث بالصورة','error')}finally{if(event?.target)event.target.value=''}};
+window.searchProductByUrl=async function(forceFresh=false,overrideUrl=''){
+const url=String(overrideUrl||$('store-product-url')?.value||'').trim(),status=$('store-url-search-status');if(!url)return showToast('الصق رابط المنتج أولاً','info');if(!state.user||state.user.isAnonymous)return showToast('سجّل الدخول لجلب المنتج','error');
+if(status){status.style.display='block';status.textContent='جاري جلب تفاصيل المنتج…'}
+try{const channel=/taobao|tmall/i.test(new URL(url).hostname)?2:1,cacheKey=await createUadCacheKey('item',{url:new URL(url).href,channel});let data,cached=forceFresh?null:readUadResultCache(cacheKey);
+if(cached){data=cached.data;if(status)status.textContent=`تفاصيل محفوظة من هذا الجهاز؛ لا يوجد طلب جديد إلى UAD (صالحة حتى ${uadCacheExpiryLabel(cached.expiresAt)})`}
+else{const result=await adminManageUadStarsCallable({action:'item',url,channel});data=result.data||{};if(!data.product)throw new Error(data.message||'لم تصل تفاصيل منتج صالحة؛ لم تُحفظ في الكاش.');writeUadResultCache(cacheKey,data,UAD_ITEM_CACHE_TTL_MS);if(status)status.textContent=`تم جلب المنتج • ${data.usage?.units||1} وحدة`}
+const product=data.product;if(!product)throw new Error('لم تصل تفاصيل المنتج');product.store=channel===2?'taobao':'1688';product.id=`uad-${product.store}-${product.id}`;remoteUrlProducts=[product,...remoteUrlProducts.filter(p=>p.url!==product.url)];openProduct(product)
+}catch(error){if(status)status.textContent=error.message||'تعذر جلب الرابط';showToast(error.message||'تعذر جلب المنتج','error')}};
+window.searchStoreByImage=async function(event,page=1,forceFresh=false){
+const file=event?.target?.files?.[0];if(!file&&!remoteSearchPage.imageId)return;if(file&&file.size>5*1024*1024)return showToast('اختر صورة أصغر من 5 ميغابايت','error');if(!state.user||state.user.isAnonymous)return showToast('سجّل الدخول للبحث بالصورة','error');
+const store=currentStore,channel=store==='taobao'?2:1,status=$('store-1688-search-status');if(status)status.textContent='جاري البحث بالصورة…';
+try{let imageId=file?null:remoteSearchPage.imageId,image,identity;if(file&&!imageId){try{if(globalThis.crypto?.subtle){const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());identity=await createUadCacheKey('image-file',{fingerprint:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''),channel})}}catch(_){identity=null}}else identity=await createUadCacheKey('image-id',{imageId,channel});
+const cacheKey=identity?await createUadCacheKey('image-page',{identity,page,channel,pageSize:20}):null;let data,cached=forceFresh?null:readUadResultCache(cacheKey);
+if(cached){data=cached.data;showUadStatus(status,`نتائج الصورة محفوظة من هذا الجهاز • لم يُرسل طلب جديد إلى UAD • صالحة حتى ${uadCacheExpiryLabel(cached.expiresAt)}`,()=>window.searchStoreByImage(file?{target:{files:[file]}}:null,page,true))}
+else{if(file&&!imageId)image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});const result=await adminManageUadStarsCallable({action:'imageSearch',image,imageId,channel,page,pageSize:20});data=result.data||{};if(!Array.isArray(data.records))throw new Error(data.message||'استجابة البحث بالصورة غير مكتملة؛ لم تُحفظ في الكاش.');writeUadResultCache(cacheKey,data,UAD_SEARCH_CACHE_TTL_MS);if(data.imageId){const imageIdentity=await createUadCacheKey('image-id',{imageId:data.imageId,channel}),imagePageKey=await createUadCacheKey('image-page',{identity:imageIdentity,page,channel,pageSize:20});writeUadResultCache(imagePageKey,data,UAD_SEARCH_CACHE_TTL_MS)}if(status)status.textContent=`نتائج البحث بالصورة: ${data.records.length}${data.usage?.units?` • ${data.usage.units} وحدات`:''}`}
+remoteSearchPage={current:data.page?.current||page,pages:data.page?.pages||1,keyword:'',channel,imageId:data.imageId||imageId};remote1688Products=(data.records||[]).map(r=>({id:`uad-image-${channel}-${r.goodsId}`,goodsId:r.goodsId,name:r.title,image:r.image,images:r.image?[r.image]:[],priceCNY:r.discountPriceCNY??r.priceCNY,stock:r.stock,url:r.url||'',store,sourceUrl:r.url||'',category:'منتجات مستوردة',uadSearchResult:true}));last1688SearchQuery='';const pg=$('store-search-pagination');if(pg){pg.style.display=remoteSearchPage.pages>1?'flex':'none';$('store-search-page-label').textContent=`${remoteSearchPage.current} / ${remoteSearchPage.pages}`}filterStoreProducts()
+}catch(error){if(status)status.textContent=error.message||'تعذر البحث بالصورة';showToast(error.message||'تعذر البحث بالصورة','error')}finally{if(event?.target)event.target.value=''}};
 
 
 // ============ PRODUCT DETAILS ============
@@ -2548,6 +2588,7 @@ if(p.store==='1688'&&(numberOrNull(p.minOrderQuantity)||0)>1)sw.innerHTML+=`<div
 // Original URL button
 const origBtn = $('detail-original-btn');
 if(p.url){origBtn.classList.remove('hidden')} else {origBtn.classList.add('hidden')}
+const uadRefreshBtn=$('detail-uad-refresh-btn');if(uadRefreshBtn)uadRefreshBtn.classList.toggle('hidden',!(p.uadDetailsLoaded||p.uadSearchResult||p.originalProduct?.uadStars));
 renderProductVariantOptions(p);
 updateDetailPrice();
 const copy=$('detail-product-copy'),description=$('detail-product-description'),specifications=$('detail-product-specifications'),htmlBox=$('detail-description-html'),descriptionImages=$('detail-description-images');const hasCopy=Boolean(p.description||p.specifications||p.descriptionHtml||p.descriptionImages?.length);if(copy)copy.hidden=!hasCopy;if(description)description.textContent=p.description||'';if(htmlBox)htmlBox.innerHTML=sanitize1688Description(p.descriptionHtml||'');if(descriptionImages){descriptionImages.replaceChildren();for(const url of (Array.isArray(p.descriptionImages)?p.descriptionImages:[]).map(safeProductImageUrl).filter(Boolean).slice(0,30)){const img=document.createElement('img');img.src=url;img.alt='صورة من وصف المنتج';img.loading='lazy';img.style.cssText='max-width:100%;height:auto;border-radius:8px';img.onerror=()=>img.remove();descriptionImages.appendChild(img)}}if(specifications){specifications.textContent=p.specifications||'';specifications.hidden=!p.specifications}
@@ -2556,6 +2597,7 @@ showScreen('screen-product-details');
 };
 
 window.openOriginalUrl = function(){if(currentProduct && currentProduct.url) window.open(currentProduct.url, '_blank')};
+window.refreshUadProductDetails=function(){if(!currentProduct?.url)return showToast('لا يوجد رابط مصدر لإعادة جلب التفاصيل','error');return window.searchProductByUrl(true,currentProduct.url)};
 
 function updateDetailPrice(){if(!currentProduct)return;const priceCNY=currentProduct.store==='1688'?get1688FinalPrice(currentProduct,detailQty,selected1688Variant):numberOrNull(currentProduct.priceCNY);if(priceCNY===null){$('detail-price-lyd').textContent='السعر يحتاج تأكيد الإدارة';$('detail-price-sub').textContent='لا تتوفر حالياً قيمة مؤكدة لهذا الخيار والكمية';return}const price=formatCurrency(priceCNY);$('detail-price-lyd').textContent=price.lyd.replace(' د.ل','');$('detail-price-sub').textContent=`يوان: ${price.cny} | دولار: ${price.usd}${currentProduct.store==='1688'?' • يشمل عمولة الشركة':''}`}
 
@@ -2827,7 +2869,7 @@ exchangeRates: {rateLYD: state.rateLYD, rateCNY: state.rateCNY}
 };
 if(has1688Order)orderData.store1688Pricing={commissionPercent:store1688CommissionPercent,exchangeRates:{rateLYD:state.rateLYD,rateCNY:state.rateCNY}};
 orderSaving = true;
-const whatsappWindow = reserveWhatsAppWindow(buildWhatsAppUrl(orderData));
+const whatsappWindow = paymentMethod === 'bank_transfer' && receiptFile ? null : reserveWhatsAppWindow(buildWhatsAppUrl(orderData));
 const confirmButton = $('confirm-order-btn');
 if(confirmButton){confirmButton.disabled = true;confirmButton.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري حفظ الطلب...'}
 showToast('جاري الحفظ...','info');
@@ -2857,7 +2899,7 @@ showToast(paymentMethod === 'office_payment' ? 'تم حفظ الطلب مع اخ
 }else{
 pendingWhatsAppOrder = orderData;
 showWhatsAppFallback(orderData, paymentMethod === 'bank_transfer' ? receiptFile : null);
-showToast('تم حفظ الطلب، استخدم زر فتح المحادثة في واتساب لإرسال التفاصيل','info');
+showToast(paymentMethod==='bank_transfer'&&receiptFile?'تم حفظ الطلب. اضغط زر مشاركة الرسالة وصورة الوصل ثم اختر WhatsApp.':'تم حفظ الطلب، استخدم زر فتح المحادثة في واتساب لإرسال التفاصيل','info');
 }
 setTimeout(() => {showScreen('screen-orders');loadOrders(true)}, 800);
 orderSaving = false;
@@ -2964,40 +3006,24 @@ return true;
 }catch(err){console.warn('[SANAD] open WhatsApp:',err);return false}
 }
 async function shareOrderToWhatsApp(order, receiptFile = null, targetWindow = null){
-const message=buildWhatsAppMessage(order);
-try{
-if(receiptFile && navigator.share && navigator.canShare){
-const shareData={title:'طلب سند',text:message,files:[receiptFile]};
-if(navigator.canShare(shareData)){
-try{if(targetWindow&&!targetWindow.closed)targetWindow.close();await navigator.share(shareData);return true}catch(error){if(error?.name==='AbortError')return false;console.warn('[SANAD] native WhatsApp share:',error)}
-}
-}
-const opened=launchWhatsAppUrl(buildWhatsAppUrl(order),targetWindow);
-return opened && !receiptFile;
-}catch(err){
-console.error('[SANAD] WhatsApp order link:',err);
-if(targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){} }
-return false;
-}
+if(receiptFile){if(targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){}}return false}
+try{return launchWhatsAppUrl(buildWhatsAppUrl(order),targetWindow)}catch(err){console.error('[SANAD] WhatsApp order link:',err);if(targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){}}return false}
 }
 function showWhatsAppFallback(order, receiptFile = null){
-pendingWhatsAppOrder=order;
-pendingWhatsAppReceiptFile=receiptFile;
-const modal=$('whatsapp-fallback-modal');
-const message=$('whatsapp-fallback-message');
+pendingWhatsAppOrder=order;pendingWhatsAppReceiptFile=receiptFile;
+const modal=$('whatsapp-fallback-modal'),message=$('whatsapp-fallback-message'),instructions=$('whatsapp-fallback-instructions'),openButton=$('whatsapp-fallback-open-button');
 if(message)message.value=buildWhatsAppMessage(order);
-const attachment=$('whatsapp-fallback-attachment');
-if(attachment){attachment.hidden=!receiptFile;attachment.replaceChildren();if(receiptFile){const label=document.createElement('div');label.innerHTML='<i class="fas fa-receipt"></i> صورة الوصل جاهزة للإرفاق: <b></b>';label.querySelector('b').textContent=receiptFile.name||'وصل الدفع';const img=document.createElement('img');img.alt='معاينة صورة الوصل';img.style.cssText='display:block;width:100%;max-height:180px;object-fit:contain;border-radius:8px;margin-top:8px;background:#fff';img.src=URL.createObjectURL(receiptFile);attachment.append(label,img)}}
-modal?.classList.add('active');
+if(receiptFile){if(instructions)instructions.textContent='تم حفظ الطلب. اضغط «مشاركة الرسالة وصورة الوصل» مباشرة، ثم اختر WhatsApp من قائمة المشاركة. رابط wa.me لا يستطيع إرفاق الصورة تلقائياً.';if(openButton)openButton.innerHTML='<i class="fas fa-share-nodes"></i> مشاركة الرسالة وصورة الوصل'}else{if(instructions)instructions.textContent='تعذر فتح واتساب تلقائياً في هذا المتصفح. استخدم الزر أدناه لفتح المحادثة، أو انسخ الرسالة والصقها داخل واتساب.';if(openButton)openButton.innerHTML='<i class="fab fa-whatsapp"></i> فتح المحادثة في واتساب'}
+const attachment=$('whatsapp-fallback-attachment');if(attachment){attachment.hidden=!receiptFile;attachment.replaceChildren();if(receiptFile){const label=document.createElement('div');label.innerHTML='<i class="fas fa-receipt"></i> الوصل جاهز للمشاركة: <b></b>';label.querySelector('b').textContent=receiptFile.name||'وصل الدفع';const img=document.createElement('img');img.alt='معاينة صورة الوصل';img.style.cssText='display:block;width:100%;max-height:180px;object-fit:contain;border-radius:8px;margin-top:8px;background:#fff';img.src=URL.createObjectURL(receiptFile);attachment.append(label,img)}}
+modal?.classList.add('active')
 }
 window.openWhatsAppFallback = async function(){
 if(!pendingWhatsAppOrder)return;
 try{
-if(pendingWhatsAppReceiptFile && navigator.share && navigator.canShare){const shareData={title:'طلب سند',text:buildWhatsAppMessage(pendingWhatsAppOrder),files:[pendingWhatsAppReceiptFile]};if(navigator.canShare(shareData)){await navigator.share(shareData);closeWhatsAppFallback();showToast('تم تجهيز الرسالة والصورة للمشاركة؛ اضغط إرسال داخل واتساب ✓','success');return}}
-const opened=launchWhatsAppUrl(buildWhatsAppUrl(pendingWhatsAppOrder));
-if(opened){showToast(pendingWhatsAppReceiptFile?'تم فتح واتساب. أرفق صورة الوصل الظاهرة ثم اضغط إرسال ✓':'تم فتح واتساب؛ راجع الرسالة واضغط إرسال ✓','success')}
-else showToast('تعذر فتح واتساب. انسخ الرسالة والصقها داخل التطبيق','error');
-}catch(err){console.error('[SANAD] WhatsApp fallback:',err);showToast('تعذر تجهيز رابط واتساب؛ انسخ الرسالة يدويًا','error')}
+if(pendingWhatsAppReceiptFile){const file=pendingWhatsAppReceiptFile,shareData={title:'طلب سند',text:buildWhatsAppMessage(pendingWhatsAppOrder),files:[file]};let canShareFile=false;try{canShareFile=Boolean(navigator.share&&navigator.canShare&&navigator.canShare(shareData))}catch(_){}if(canShareFile){try{await navigator.share(shareData);closeWhatsAppFallback();showToast('اخترت مشاركة الطلب؛ أرسل الرسالة والصورة من داخل WhatsApp ✓','success');return}catch(error){if(error?.name==='AbortError'){showToast('أُلغيت المشاركة؛ لم تُرسل الرسالة أو الصورة. اضغط مشاركة مرة أخرى عند الاستعداد.','info');return}console.warn('[SANAD] native WhatsApp share:',error)}}
+const opened=launchWhatsAppUrl(buildWhatsAppUrl(pendingWhatsAppOrder));if(opened)showToast('هذا المتصفح لا يدعم مشاركة الملف مباشرة. أرفق صورة الوصل يدوياً داخل واتساب؛ رابط الرسالة لا يضم الصورة.','info');else showToast('تعذر فتح واتساب. انسخ الرسالة وأرفق صورة الوصل يدوياً داخل التطبيق.','error');return}
+const opened=launchWhatsAppUrl(buildWhatsAppUrl(pendingWhatsAppOrder));if(opened)showToast('تم فتح واتساب؛ راجع الرسالة واضغط إرسال ✓','success');else showToast('تعذر فتح واتساب. انسخ الرسالة والصقها داخل التطبيق','error')
+}catch(err){console.error('[SANAD] WhatsApp fallback:',err);showToast('تعذر تجهيز رابط واتساب؛ انسخ الرسالة يدوياً','error')}
 };
 window.copyWhatsAppFallbackMessage = async function(){
 const text=$('whatsapp-fallback-message')?.value||'';
