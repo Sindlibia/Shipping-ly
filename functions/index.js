@@ -564,3 +564,94 @@ exports.adminManageTracking = onCall({ region: 'europe-west1' }, async (request)
 });
 
 Object.assign(exports, require('./accounting-functions')(db));
+
+// UAD Stars Product API v2 integration. The API key is only read server-side
+// from settings/uadStarsApiKey and is never returned to the browser.
+const UAD_STARS_BASE_URL = 'https://services.uadstars.com/api/v2';
+const UAD_KEY_PATH = 'settings/uadStarsApiKey';
+function cleanUadChannel(value) {
+  const channel = String(value ?? '').toLowerCase();
+  if (channel === 'taobao' || channel === '2') return 2;
+  return 1;
+}
+function cleanUadText(value, max = 100) { return String(value ?? '').trim().slice(0, max); }
+function requireUadAdmin(request) { return requireAdmin(request); }
+async function getUadApiKey() {
+  const snap = await db.ref(UAD_KEY_PATH).once('value');
+  const stored = snap.val();
+  const key = String(typeof stored === 'string' ? stored : stored?.value || '').trim();
+  if (!key) throw new HttpsError('failed-precondition', 'لم يتم حفظ API Key الخاص بـ UAD Stars بعد.');
+  return key;
+}
+async function callUad(path, params) {
+  const key = await getUadApiKey();
+  const response = await fetch(`${UAD_STARS_BASE_URL}/${path}`, {
+    method: 'POST',
+    headers: { 'X-API-Key': key, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(params)
+  });
+  let payload;
+  try { payload = await response.json(); } catch (_) { payload = {}; }
+  if (!response.ok || payload.ok === false) {
+    const code = response.status === 401 ? 'unauthenticated' : response.status === 429 ? 'resource-exhausted' : response.status === 402 ? 'failed-precondition' : 'internal';
+    console.error('UAD Stars request failed', { path, status: response.status, error: payload.error || 'unknown', requestId: payload.requestId || null });
+    throw new HttpsError(code, cleanUadText(payload.message || `تعذر الاتصال بخدمة UAD Stars (${response.status}).`, 220));
+  }
+  return payload;
+}
+function normaliseUadSearchRecord(record, channel) {
+  if (!record || !record.goodsId) return null;
+  return {
+    goodsId: String(record.goodsId), title: cleanUadText(record.title || 'منتج بدون اسم', 200),
+    image: cleanUadText(record.image || '', 2000), priceCNY: Number(record.price) >= 0 ? Number(record.price) : null,
+    priceUSD: Number(record.priceCurrency) >= 0 ? Number(record.priceCurrency) : null,
+    stock: Number.isFinite(Number(record.inventory)) ? Number(record.inventory) : 0,
+    store: channel === 2 ? 'taobao' : '1688', channel, monthSold: Number(record.monthSold) || 0
+  };
+}
+function normaliseUadItem(payload, channel) {
+  const data = payload?.data || {};
+  const skus = Array.isArray(data.skuList) ? data.skuList : [];
+  const prices = skus.map(s => Number(s.price)).filter(Number.isFinite).filter(v => v >= 0);
+  const priceCNY = Number.isFinite(Number(data.price)) && Number(data.price) > 0 ? Number(data.price) : (prices.length ? Math.min(...prices) : NaN);
+  const images = Array.isArray(data.images) ? data.images.filter(Boolean).map(String).slice(0, 20) : [];
+  const sourceUrl = cleanUadText(data.detailUrl || payload.sourceUrl || '', 2000);
+  const store = channel === 2 ? 'taobao' : '1688';
+  if (!data.title && !data.titleEn) throw new HttpsError('failed-precondition', 'لم تُرجع الخدمة اسماً صالحاً للمنتج.');
+  if (!Number.isFinite(priceCNY) || priceCNY < 0) throw new HttpsError('failed-precondition', 'لم تُرجع الخدمة سعراً صالحاً للمنتج.');
+  if (!images[0] || !sourceUrl) throw new HttpsError('failed-precondition', 'المنتج لا يحتوي صورة ورابطاً صالحين.');
+  return { id: String(data.goodsId || payload.goodsId || Date.now()), name: cleanUadText(data.titleEn || data.title, 200), description: cleanUadText(data.title || data.description?.replace(/<[^>]*>/g, ' ') || '', 1000), priceCNY, currency: 'CNY', image: images[0], images, url: sourceUrl, sourceUrl, store, category: cleanUadText(data.categoryName || 'منتجات مستوردة', 100), stock: Number.isFinite(Number(data.stock)) ? Number(data.stock) : 0, originalProduct: { uadStars: true, goodsId: String(data.goodsId || payload.goodsId || ''), channel, shopName: cleanUadText(data.shopName || '', 160), skuList: skus.slice(0, 100) }, translation: { titleEn: cleanUadText(data.titleEn || '', 200) }, importedAt: Date.now() };
+}
+exports.adminManageUadStars = onCall({ region: 'europe-west1', timeoutSeconds: 60 }, async (request) => {
+  const adminUid = await requireUadAdmin(request);
+  const data = request.data || {};
+  const action = String(data.action || '');
+  if (action === 'saveKey') {
+    const key = cleanUadText(data.apiKey, 300);
+    if (!/^cbk_[A-Za-z0-9._-]{10,}$/.test(key)) throw new HttpsError('invalid-argument', 'صيغة API Key غير صالحة.');
+    await db.ref(UAD_KEY_PATH).set({ value: key, updatedAt: Date.now(), updatedBy: adminUid });
+    return { saved: true, masked: `${key.slice(0, 5)}••••${key.slice(-4)}` };
+  }
+  if (action === 'status') {
+    const snap = await db.ref(UAD_KEY_PATH).once('value');
+    const value = snap.val(); const key = typeof value === 'string' ? value : value?.value;
+    return { configured: Boolean(String(key || '').trim()), updatedAt: value?.updatedAt || null };
+  }
+  if (action === 'test') {
+    const keyword = cleanUadText(data.keyword || 'shoes', 100);
+    const result = await callUad('search', { keyword, channel: String(cleanUadChannel(data.channel)), page: '1', pageSize: '1' });
+    return { ok: true, requestId: result.requestId || null, usage: result.usage || null, count: Array.isArray(result.data?.records) ? result.data.records.length : 0 };
+  }
+  if (action === 'search') {
+    const keyword = cleanUadText(data.keyword, 100); if (keyword.length < 2) throw new HttpsError('invalid-argument', 'اكتب كلمتين على الأقل للبحث.');
+    const channel = cleanUadChannel(data.channel); const page = Math.min(100, Math.max(1, Number(data.page) || 1)); const pageSize = Math.min(20, Math.max(1, Number(data.pageSize) || 10));
+    const result = await callUad('search', { keyword, channel: String(channel), page: String(page), pageSize: String(pageSize) });
+    return { requestId: result.requestId || null, page: result.page || null, usage: result.usage || null, records: (result.data?.records || []).map(r => normaliseUadSearchRecord(r, channel)).filter(Boolean) };
+  }
+  if (action === 'item') {
+    const channel = cleanUadChannel(data.channel); const params = { channel: String(channel) };
+    if (data.url) params.url = cleanUadText(data.url, 2000); else if (data.goodsId) params.goodsId = cleanUadText(data.goodsId, 300); else throw new HttpsError('invalid-argument', 'رابط المنتج أو goodsId مطلوب.');
+    const result = await callUad('item', params); return { requestId: result.requestId || null, usage: result.usage || null, product: normaliseUadItem(result, channel) };
+  }
+  throw new HttpsError('invalid-argument', 'عملية UAD Stars غير معروفة.');
+});
