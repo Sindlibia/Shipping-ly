@@ -5,6 +5,11 @@ const UAD_BASE = 'https://services.uadstars.com/api/v2';
 const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_UNITS = 20;
+const DEFAULT_DAILY_UNIT_LIMIT = 300;
+const CACHE_SEARCH_TTL = 24 * 60 * 60;
+const CACHE_ITEM_TTL = 7 * 24 * 60 * 60;
+const CACHE_ERROR_TTL = 5 * 60;
+const inFlight = new Map();
 let jwksCache = { expiresAt: 0, keys: [] };
 const userRateLimits = new Map();
 
@@ -177,8 +182,24 @@ function normaliseRecords(payload, channel) {
   const records = payload?.data?.records || payload?.records || [];
   return (Array.isArray(records) ? records : []).map(row => normaliseSearchRecord(row, channel)).filter(Boolean);
 }
-function searchPageSize(value) { return Math.min(60, Math.max(1, Number(value) || 20)); }
-function requestedPage(value) { return Math.min(100, Math.max(1, Number(value) || 1)); }
+function searchPageSize(value) { const n = Number(value ?? 20); if (!Number.isInteger(n) || n < 1 || n > 30) throw Object.assign(new Error('حجم الصفحة يجب أن يكون بين 1 و30.'), { status: 400 }); return n; }
+function requestedPage(value) { const n = Number(value ?? 1); if (!Number.isInteger(n) || n < 1 || n > 100) throw Object.assign(new Error('رقم الصفحة يجب أن يكون بين 1 و100.'), { status: 400 }); return n; }
+async function hashKey(text) { const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function cacheBinding(env) { return env.UAD_CACHE || env.CACHE || null; }
+async function cachedUad(env, key, ttl, units, action, loader) {
+  const kv = cacheBinding(env); const day = new Date().toISOString().slice(0, 10);
+  if (kv) { const hit = await kv.get(key, 'json'); if (hit) return { payload: hit.payload, cached: true, dailyUsed: Number(hit.dailyUsed || 0) }; }
+  if (inFlight.has(key)) return { ...(await inFlight.get(key)), cached: true };
+  const promise = (async () => {
+    let dailyUsed = 0;
+    if (kv) { const dailyKey = `uad:daily:${day}`; const current = Number(await kv.get(dailyKey) || 0); const limit = Math.max(0, Number(env.UAD_DAILY_LIMIT) || DEFAULT_DAILY_UNIT_LIMIT); if (current + units > limit) throw Object.assign(new Error('تم بلوغ الحد اليومي لاستهلاك البحث. حاول غداً.'), { status: 429, code: 'daily_limit' }); }
+    try { const payload = await loader(); dailyUsed = kv ? Number(await kv.get(`uad:daily:${day}`) || 0) + units : 0; if (kv) { await kv.put(`uad:daily:${day}`, String(dailyUsed), { expirationTtl: 48 * 60 * 60 }); await kv.put(key, JSON.stringify({ payload, dailyUsed }), { expirationTtl: ttl }); } return { payload, cached: false, dailyUsed }; }
+    catch (error) { if (kv && [404, 502].includes(error.status)) await kv.put(key, JSON.stringify({ payload: { __error: { status: error.status, message: error.message, requestId: error.requestId || null } }, dailyUsed }), { expirationTtl: CACHE_ERROR_TTL }); throw error; }
+  })();
+  inFlight.set(key, promise); try { return await promise; } finally { inFlight.delete(key); }
+}
+function normaliseItemForApp(payload, channel) { const product = normaliseItem(payload, channel); return { id: product.id, name: product.name, nameEn: product.translation?.titleEn || product.name, images: product.images, priceCNY: product.priceCNY, minOrderQuantity: product.minOrderQuantity, skuList: product.originalProduct?.skuList || [], variantAxes: product.skuDetails?.variants || [], description: product.descriptionHtml || product.description, shopName: product.originalProduct?.shopName || '', url: product.url, store: product.store }; }
+function logRequest(action, cached, units, dailyUsed) { console.log(JSON.stringify({ action, cached: Boolean(cached), units, dailyUsed })); }
 
 export default {
   async fetch(request, env) {
@@ -188,16 +209,12 @@ export default {
     if (request.method !== 'POST') return responseJson({ error: 'method_not_allowed' }, 405);
     const claims = await verifyFirebaseToken(request);
     if (!claims) return responseJson({ error: 'unauthorized', message: 'سجل الدخول بحسابك لاستخدام بحث المنتجات.' }, 401);
+    let action = '';
     try {
       const input = await request.json();
-      const action = String(input.action || '');
+      action = String(input.action || '');
       if (['status', 'test'].includes(action) && !isAdmin(claims)) return responseJson({ error: 'admin_required', message: 'هذه العملية متاحة للمدير فقط.' }, 403);
-      if (action === 'status') return responseJson({ ok: true, configured: Boolean(env.UAD_API_KEY) });
-      if (action === 'test') {
-        const channel = channelNumber(input.channel);
-        const result = await callUad('/search', { keyword: 'shoes', channel, page: 1, pageSize: 1 }, env);
-        return responseJson({ ok: true, configured: true, requestId: result.requestId || null, count: normaliseRecords(result, channel).length, usage: result.usage || null });
-      }
+      if (action === 'status' || action === 'test') { const configured = Boolean(env.UAD_API_KEY); logRequest(action, true, 0, null); return responseJson({ ok: true, configured, message: configured ? 'مفتاح الخدمة مضبوط؛ لم يتم إرسال طلب إلى UAD.' : 'مفتاح الخدمة غير مضبوط؛ لم يتم إرسال طلب إلى UAD.', usage: { units: 0, dailyUsed: null } }); }
       const channel = channelNumber(input.channel);
       if (action === 'search') {
         const keyword = cleanText(input.keyword, 100);
@@ -205,8 +222,12 @@ export default {
         const page = requestedPage(input.page);
         const pageSize = searchPageSize(input.pageSize);
         enforceUserRateLimit(String(claims.sub), 3);
-        const result = await callUad('/search', { keyword, channel, page, pageSize }, env);
-        return responseJson({ requestId: result.requestId || null, usage: result.usage || null, page: normalisePage(result, page, pageSize), records: (Array.isArray(result?.data?.records) ? result.data.records : []).map(row => normaliseSearchRecord(row, channel)).filter(Boolean) });
+        const key = `uad:search:${await hashKey(JSON.stringify(['search', keyword, channel, page, pageSize]))}`;
+        const cached = await cachedUad(env, key, CACHE_SEARCH_TTL, 3, action, () => callUad('/search', { keyword, channel, page, pageSize }, env));
+        if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error);
+        const result = cached.payload; const records = normaliseRecords(result, channel).map(r => ({ goodsId:r.goodsId,title:r.title,image:r.image,priceCNY:r.priceCNY,discountPriceCNY:r.discountPriceCNY,monthSold:r.monthSold,stock:r.stock,channel:r.channel,url:r.url }));
+        logRequest(action, cached.cached, cached.cached ? 0 : 3, cached.dailyUsed);
+        return responseJson({ requestId: result.requestId || null, cached: cached.cached, usage: { ...(result.usage || {}), units: cached.cached ? 0 : 3, dailyUsed: cached.dailyUsed }, page: normalisePage(result, page, pageSize), records });
       }
       if (action === 'imageSearch') {
         const imageId = cleanText(input.imageId, 200);
@@ -219,6 +240,7 @@ export default {
         const params = { channel, page, pageSize };
         if (imageId) params.imageId = imageId; else params.image = image;
         const result = await callUad('/search/image', params, env);
+        logRequest(action, false, 5, null);
         return responseJson({ requestId: result.requestId || null, usage: result.usage || null, imageId: result.imageId || imageId || null, page: normalisePage(result, page, pageSize), records: normaliseRecords(result, channel) });
       }
       if (action === 'item') {
@@ -230,16 +252,22 @@ export default {
           const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
           if (parsed.protocol !== 'https:' || !['1688.com', 'taobao.com', 'tmall.com'].some(domain => host === domain || host.endsWith(`.${domain}`))) return responseJson({ error: 'unsupported_item_url', message: 'الرابط لازم يكون من 1688 أو تاوباو أو Tmall.' }, 400);
         }
+        const goodsId = cleanText(input.goodsId, 300);
+        if (!url && !/^[A-Za-z0-9_-]{1,100}$/.test(goodsId)) return responseJson({ error: 'invalid_item', message: 'معرّف المنتج غير صالح.' }, 400);
         enforceUserRateLimit(String(claims.sub), 1);
-        const params = { channel };
-        if (url) params.url = url; else params.goodsId = cleanText(input.goodsId, 300);
-        const result = await callUad('/item', params, env);
-        return responseJson({ requestId: result.requestId || null, usage: result.usage || null, product: normaliseItem(result, channel) });
+        const params = { channel }; if (url) params.url = url; else params.goodsId = goodsId;
+        const key = `uad:item:${await hashKey(JSON.stringify(['item', url || goodsId, channel]))}`;
+        const cached = await cachedUad(env, key, CACHE_ITEM_TTL, 1, action, () => callUad('/item', params, env));
+        if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error);
+        const result = cached.payload; logRequest(action, cached.cached, cached.cached ? 0 : 1, cached.dailyUsed);
+        return responseJson({ requestId: result.requestId || null, cached: cached.cached, usage: { ...(result.usage || {}), units: cached.cached ? 0 : 1, dailyUsed: cached.dailyUsed }, product: normaliseItemForApp(result, channel) });
       }
       return responseJson({ error: 'unknown_action' }, 400);
     } catch (error) {
-      const status = error.status === 400 ? 400 : error.status === 401 ? 502 : error.status === 402 ? 402 : error.status === 413 ? 413 : error.status === 429 ? 429 : 502;
-      return responseJson({ error: error.status === 429 ? 'rate_limited' : 'upstream_error', message: cleanText(error.message || 'تعذر الاتصال بخدمة UAD Stars.', 240), requestId: error.requestId || null, usage: error.usage || null }, status);
+      const status = [400,401,402,404,413,429,502].includes(error.status) ? error.status : 502;
+      const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',404:'لم يُعثر على المنتج أو النتيجة.',429:error.code === 'daily_limit' ? error.message : 'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',502:'تعذر الاتصال بخدمة UAD حالياً.'};
+      logRequest(action, false, error.status === 404 ? 1 : 0, null);
+      return responseJson({ error: error.code || `uad_${error.status || 502}`, message: messages[error.status] || cleanText(error.message || 'تعذر الاتصال بخدمة UAD Stars.', 240), requestId: error.requestId || null, usage: { ...(error.usage || {}), dailyUsed: null } }, status);
     }
   }
 };

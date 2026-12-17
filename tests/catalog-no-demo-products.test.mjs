@@ -27,7 +27,7 @@ test('UAD Worker verifies Firebase tokens and supports authenticated search and 
   assert.match(worker, /crypto\.subtle\.verify\('RSASSA-PKCS1-v1_5'/);
   assert.match(worker, /securetoken@system\.gserviceaccount\.com/);
   assert.doesNotMatch(worker, /const decodeJwt\s*=/);
-  assert.match(worker, /return responseJson\(\{ requestId: result\.requestId \|\| null, usage: result\.usage \|\| null, product: normaliseItem\(result, channel\) \}\)/);
+  assert.match(worker, /product: normaliseItemForApp\(result, channel\)/);
   assert.match(worker, /descriptionHtml: description\.slice\(0, 40000\), specifications: specs/);
   assert.match(worker, /function normaliseRecords\(payload, channel\)/);
   assert.match(worker, /url: sourceUrl,/);
@@ -37,8 +37,9 @@ test('UAD Worker verifies Firebase tokens and supports authenticated search and 
   assert.match(worker, /UAD_API_KEY/);
 });
 
-test('store automatically loads live suggestions for both supported stores', () => {
-  assert.match(html, /autoLoadedStoreChannels\.has\(s\)/);
-  assert.match(html, /currentStore==='taobao'\?'女装':'wireless headphones'/);
+test('opening a store does not trigger paid default searches for either source', () => {
+  assert.doesNotMatch(html, /autoLoadedStoreChannels\.has\(s\)/);
+  assert.doesNotMatch(html, /currentStore==='taobao'\?'女装':'wireless headphones'/);
+  assert.match(html, /const keyword=\(\$\('store-search'\)\?\.value\|\|''\)\.trim\(\)/);
   assert.match(html, /p\.store===currentStore/);
 });

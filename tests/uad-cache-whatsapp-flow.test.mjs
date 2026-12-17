@@ -49,6 +49,17 @@ test('same UAD 502 query is held for five minutes and manual retry warns about u
   assert.match(imageSearch, /if\(isUad502\(error\)&&failureCacheKey\)/);
 });
 
+test('opening a source tab does not trigger a paid search and remote results are not locally filtered', () => {
+  const switchStore = section('window.switchStore=function(s)', "const UAD_CLIENT_CACHE_PREFIX=");
+  const filter = section('window.filterStoreProducts = function()', 'window.filterStoreCategory =');
+  const search = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
+  assert.doesNotMatch(switchStore, /search1688Store\(/);
+  assert.match(search, /const keyword=\(\$\('store-search'\)\?\.value\|\|''\)\.trim\(\)/);
+  assert.match(search, /keyword\.length<2/);
+  assert.match(filter, /remote1688Products\.filter\(p=>p\.store===currentStore/);
+  assert.doesNotMatch(filter, /remote1688Products\.filter\(p=>p\.store===currentStore&&String\(p\.name/);
+});
+
 test('receipt-bearing confirmation never pre-opens a text-only WhatsApp URL', () => {
   const confirmOrder = section('window.confirmOrder = async function(){', '// ============ ORDERS ============');
   assert.match(confirmOrder, /paymentMethod === 'bank_transfer' && receiptFile \? null : reserveWhatsAppWindow/);
@@ -63,7 +74,11 @@ test('receipt fallback uses direct system-share tap and clearly documents manual
   assert.doesNotMatch(shareOrder, /navigator\.share/);
   assert.match(fallback, /files:\[file\]/);
   assert.match(fallback, /navigator\.share\(shareData\)/);
+  assert.match(fallback, /typeof navigator\.share==='function'/);
+  assert.doesNotMatch(fallback, /navigator\.share&&navigator\.canShare&&navigator\.canShare/);
   assert.match(fallback, /error\?\.name==='AbortError'/);
   assert.match(fallback, /رابط الرسالة لا يضم الصورة/);
   assert.match(html, /رابط wa\.me لا يستطيع إرفاق الصورة تلقائياً/);
+  assert.match(html, /downloadWhatsAppReceipt\(\)/);
+  assert.match(section('window.confirmOrder = async function(){', '// ============ ORDERS ============'), /if\(whatsappOpened\)setTimeout/);
 });
