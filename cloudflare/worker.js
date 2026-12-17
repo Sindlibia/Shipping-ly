@@ -147,7 +147,7 @@ function normaliseItem(payload, channel) {
   return {
     id: String(data.goodsId || payload?.goodsId || Date.now()), name,
     description: cleanText(data.title || (description ? description.replace(/<[^>]*>/g, ' ') : name), 1000),
-    descriptionHtml: description.slice(0, 40000), specifications,
+    descriptionHtml: description.slice(0, 40000), specifications: specs,
     priceCNY, sourcePriceCNY: priceCNY, currency: 'CNY', image, images, url: sourceUrl, sourceUrl,
     store, category: cleanText(data.categoryName || 'منتجات مستوردة', 100),
     stock: Number.isFinite(Number(data.stock ?? data.inventory)) ? Number(data.stock ?? data.inventory) : 0,

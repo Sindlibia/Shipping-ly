@@ -28,6 +28,7 @@ test('UAD Worker verifies Firebase tokens and supports authenticated search and 
   assert.match(worker, /securetoken@system\.gserviceaccount\.com/);
   assert.doesNotMatch(worker, /const decodeJwt\s*=/);
   assert.match(worker, /return responseJson\(\{ requestId: result\.requestId \|\| null, usage: result\.usage \|\| null, product: normaliseItem\(result, channel\) \}\)/);
+  assert.match(worker, /descriptionHtml: description\.slice\(0, 40000\), specifications: specs/);
   assert.match(worker, /function normaliseRecords\(payload, channel\)/);
   assert.match(worker, /action === 'imageSearch'/);
   assert.match(worker, /UAD_API_KEY/);
