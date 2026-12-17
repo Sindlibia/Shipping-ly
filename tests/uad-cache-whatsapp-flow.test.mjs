@@ -35,6 +35,20 @@ test('keyword and image searches cache only complete successful responses, never
   assert.match(imageSearch, /catch\(error\)/);
 });
 
+test('same UAD 502 query is held for five minutes and manual retry warns about unit usage', () => {
+  assert.match(html, /UAD_FAILURE_COOLDOWN_MS=5\*60\*1000/);
+  assert.match(html, /function isUad502\(error\)/);
+  assert.match(html, /function uadFailureCooldownUntil\(key\)/);
+  assert.match(html, /لن تُرسل محاولة جديدة تلقائياً/);
+  assert.match(html, /إعادة المحاولة سترسل طلباً جديداً إلى UAD وقد تستهلك وحدات/);
+  const keywordSearch = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
+  const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
+  assert.match(keywordSearch, /uadFailureCooldownUntil\(cacheKey\)/);
+  assert.match(keywordSearch, /if\(isUad502\(error\)\)/);
+  assert.match(imageSearch, /uadFailureCooldownUntil\(cacheKey\)/);
+  assert.match(imageSearch, /if\(isUad502\(error\)&&failureCacheKey\)/);
+});
+
 test('receipt-bearing confirmation never pre-opens a text-only WhatsApp URL', () => {
   const confirmOrder = section('window.confirmOrder = async function(){', '// ============ ORDERS ============');
   assert.match(confirmOrder, /paymentMethod === 'bank_transfer' && receiptFile \? null : reserveWhatsAppWindow/);
