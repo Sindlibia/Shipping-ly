@@ -30,22 +30,26 @@ test('view receipts are private to their owner and readable by admins only', () 
   assert.match(viewRule['$uid']['.write'], /viewsEnabledAt/);
   assert.match(viewRule['$uid']['.write'], /status/);
   assert.match(viewRule['$uid']['.write'], /targetUid/);
+  assert.match(viewRule['$uid']['.write'], /targetUidsByUid/);
   assert.match(viewRule['$uid']['.validate'], /viewedAt/);
   assert.doesNotMatch(viewRule['$uid']['.validate'], /numChildren/);
 });
 
 test('admin notifications show a count only and delete the notice with its receipts', () => {
   assert.match(html, /app-notification-views\/\$\{id\}/);
-  assert.match(html, /countUniqueNotificationViews\(viewData\)/);
+  assert.match(html, /countUniqueNotificationViews\(viewSnap\.exists\(\)\?viewSnap\.val\(\):\{\}\)/);
   assert.match(html, /title='عدد المشاهدات الفريدة فقط؛ لا تُعرض أسماء أو معرفات المستخدمين'/);
   assert.match(html, /window\.deleteAdminNotification/);
   assert.match(html, /\[`app-notifications\/\$\{id\}`\]:null/);
   assert.match(html, /\[`app-notification-views\/\$\{id\}`\]:null/);
   assert.match(html, /viewsEnabledAt:now/);
+  assert.match(html, /targetUidsByUid:\{\[uid\]:true\}/);
+  assert.match(html, /onValue\(ref\(db,`app-notification-views\/\$\{id\}`\)/);
+  assert.match(html, /adminNotificationViewUnsubscribes/);
 });
 
 test('service worker caches the notification module and uses a bumped cache version', () => {
-  assert.match(sw, /sanad-pwa-v20/);
+  assert.match(sw, /sanad-pwa-v21/);
   assert.match(sw, /notification-core\.mjs/);
 });
 

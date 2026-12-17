@@ -44,7 +44,7 @@ test('WhatsApp confirmation includes available product and order details without
     total: { cny: '20.00 CNY', usd: '2.86 USD', lyd: '14.00 LYD' }, paymentMethod: 'bank_transfer'
   });
   for (const detail of ['SN-TEST', 'عميل تجريبي', '0910000000', 'أحمر', 'كبير', 'SKU-1', 'الكمية: 2', '10.00 CNY',
-    'https://detail.1688.com/item/1.html', 'https://example.com/item.jpg', 'إجمالي المنتجات قبل الشحن', '20.00 CNY', '14.00 LYD']) {
+    'https://detail.1688.com/item/1.html', 'https://example.com/item.jpg', 'السعر النهائي للمنتجات (بدون الشحن)', '20.00 CNY', '14.00 LYD']) {
     assert.ok(message.includes(detail), `WhatsApp message should include ${detail}`);
   }
   assert.doesNotMatch(message, /(?:اللون|المقاس|المتجر|المدينة|العنوان):\s*[—-]/);
