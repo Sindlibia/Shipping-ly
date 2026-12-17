@@ -268,6 +268,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .product-image-wrap.image-loading .product-image{opacity:0}
 .product-image-placeholder{height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--bg-alt);color:var(--text-muted);font-size:.75rem}
 .product-image-placeholder i{font-size:1.35rem;opacity:.65}
+.catalog-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:30px 20px;background:var(--card-bg);border:1px dashed var(--border);border-radius:18px;color:var(--text-muted)}.catalog-empty strong{color:var(--text-main);font-size:.95rem}.catalog-empty>span:not(.catalog-empty-icon){font-size:.78rem;line-height:1.7;max-width:340px}.catalog-empty-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--accent-light);color:var(--accent);font-size:1.25rem}.catalog-empty .btn-primary{margin-top:4px;min-height:42px}
 .product-load-error{grid-column:1/-1;text-align:center;padding:24px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card-bg);color:var(--text-muted)}
 .product-load-error i{font-size:1.4rem;color:var(--accent);margin-bottom:8px}
 .product-load-error h4{color:var(--text-main);margin-bottom:5px}
@@ -1372,7 +1373,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <button type="button" class="admin-action-btn success" style="width:100%;justify-content:center;margin-top:14px" onclick="saveShippingCodeVisibilitySettings()"><i class="fas fa-save"></i> حفظ إعداد ظهور الكود</button>
 </div>
 
-<button class="admin-action-btn secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="seedData()"><i class="fas fa-database"></i> بيانات افتراضية</button>
+
 
 </div>
 </div>
@@ -1805,9 +1806,21 @@ const accountingCalculatePurchasingCallable = httpsCallable(functions, 'accounti
 const accountingSetRoleCallable = httpsCallable(functions, 'accountingSetRole');
 const SHIPMENT_STAGES = ['تم تسجيل الشحنة.','في انتظار وصول البضاعة إلى مخازن الصين.','وصلت إلى مخازن الشركة في الصين.','جاهزة للشحن.','تم شحنها من الصين.','وصلت إلى ليبيا.','وصلت إلى مخازن شركة سند في طرابلس.','جاهزة للاستلام.','تم تسليم الشحنة للزبون.'];let appNotificationUnsubscribe = null;
 
+// Exact signatures of the six legacy seed products. Only these known demo rows
+// are eligible for automatic cleanup; real catalog entries are never bulk-deleted.
+const LEGACY_DEMO_PRODUCT_SIGNATURES = new Map([
+  ['1', ['حقيبة ظهر عصرية مقاومة للماء', 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80']],
+  ['2', ['ساعة ذكية رياضية AMOLED', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80']],
+  ['3', ['سماعات بلوتوث لاسلكية', 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80']],
+  ['4', ['حذاء رياضي خفيف', 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80']],
+  ['5', ['طقم أدوات مطبخ ستانلس', 'https://images.unsplash.com/photo-1590794056226-79ef3a8147e1?w=500&q=80']],
+  ['6', ['نظارة شمسية بولارايزد', 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80']]
+]);
+
+function isLegacyDemoProduct(product){const key=String(product?.firebaseKey??product?.id??'');const signature=LEGACY_DEMO_PRODUCT_SIGNATURES.get(key);return Boolean(signature&&String(product?.name||'')===signature[0]&&String(product?.image||'')===signature[1])}
 const PRODUCT_CACHE_KEY = 'sanad_public_products_v1';
 const RATE_CACHE_KEY = 'sanad_public_rates_v1';
-function readCachedProducts(){try{const saved=JSON.parse(localStorage.getItem(PRODUCT_CACHE_KEY)||'[]');return Array.isArray(saved)?saved.filter(p=>p&&p.id!==undefined&&typeof p.name==='string'&&Number.isFinite(Number(p.priceCNY))):[]}catch(_){return []}}
+function readCachedProducts(){try{const saved=JSON.parse(localStorage.getItem(PRODUCT_CACHE_KEY)||'[]');return Array.isArray(saved)?saved.filter(p=>p&&p.id!==undefined&&typeof p.name==='string'&&Number.isFinite(Number(p.priceCNY))&&!isLegacyDemoProduct(p)):[]}catch(_){return []}}
 function cacheProducts(products){try{localStorage.setItem(PRODUCT_CACHE_KEY,JSON.stringify(products))}catch(err){console.warn('[SANAD] product cache:',err)}}
 function readCachedRates(){try{const saved=JSON.parse(localStorage.getItem(RATE_CACHE_KEY)||'{}');return{rateLYD:Number(saved.rateLYD)>0?Number(saved.rateLYD):12,rateCNY:Number(saved.rateCNY)>0?Number(saved.rateCNY):6}}catch(_){return{rateLYD:12,rateCNY:6}}}
 function cacheRates(){try{localStorage.setItem(RATE_CACHE_KEY,JSON.stringify({rateLYD:state.rateLYD,rateCNY:state.rateCNY}))}catch(err){console.warn('[SANAD] rate cache:',err)}}
@@ -1860,14 +1873,7 @@ const $ = id => document.getElementById(id);
 const LEGAL_CONSENT_VERSION='privacy-terms-v2-2026-12-14';
 const hasLegalConsent=()=>Boolean(window.sanadHasLegalConsent?.());
 
-const DEMO_PRODUCTS = [
-{id:1,name:"حقيبة ظهر عصرية مقاومة للماء",priceCNY:85,image:"https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80",store:"1688",badge:"الأكثر مبيعاً",category:"أزياء",rating:4.8,reviews:124,viewers:15,stock:8,images:["https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80"],url:null},
-{id:2,name:"ساعة ذكية رياضية AMOLED",priceCNY:145.5,image:"https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80",store:"taobao",badge:"جديد",category:"إلكترونيات",rating:4.5,reviews:89,viewers:28,stock:3,images:["https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80"],url:null},
-{id:3,name:"سماعات بلوتوث لاسلكية",priceCNY:210,image:"https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80",store:"1688",badge:"",category:"إلكترونيات",rating:4.7,reviews:256,viewers:42,stock:15,images:["https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&q=80"],url:null},
-{id:4,name:"حذاء رياضي خفيف",priceCNY:120,image:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80",store:"taobao",badge:"خصم 15%",category:"أزياء",rating:4.6,reviews:178,viewers:8,stock:22,images:["https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80"],url:null},
-{id:5,name:"طقم أدوات مطبخ ستانلس",priceCNY:65,image:"https://images.unsplash.com/photo-1590794056226-79ef3a8147e1?w=500&q=80",store:"1688",badge:"",category:"منزل",rating:4.4,reviews:67,viewers:6,stock:30,images:["https://images.unsplash.com/photo-1590794056226-79ef3a8147e1?w=500&q=80"],url:null},
-{id:6,name:"نظارة شمسية بولارايزد",priceCNY:45,image:"https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80",store:"taobao",badge:"",category:"أزياء",rating:4.9,reviews:312,viewers:35,stock:5,images:["https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500&q=80"],url:null}
-];
+
 const DEMO_BANNERS = {
 1:{id:1,title:"شحن جوي سريع ✈️",desc:"7–15 يوم إلى ليبيا • خيارات شحن واضحة",icon:"fa-plane",color1:"#971326",color2:"#C8102E",btn:"احسب الشحن",action:"document.getElementById('home-calculators')?.scrollIntoView({behavior:'smooth'})",order:1},
 2:{id:2,title:"شحن بحري COSCO 🚢",desc:"45–55 يوم • خيار اقتصادي للشحنات الكبيرة",icon:"fa-ship",color1:"#A80E19",color2:"#D51B29",btn:"احسب الشحن",action:"document.getElementById('home-calculators')?.scrollIntoView({behavior:'smooth'})",order:2},
@@ -2263,8 +2269,15 @@ async function loadFromFirebase(){
 try{
 const [prodSnap, rateSnap, bannerSnap, shippingCodeVisibilitySnap] = await Promise.all([get(ref(db,'products')), get(ref(db,'settings/rates')), get(ref(db,'banners')), get(ref(db,'settings/shippingCodeVisibility'))]);
 const warehouseSnap = await get(ref(db,'settings/chinaWarehouse')).catch(error => {console.warn('[SANAD] warehouse settings:',error);return null});
-if(prodSnap.exists()) state.products = Object.entries(prodSnap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));
-else await seedData(true);
+const productEntries = prodSnap.exists() && prodSnap.val() && typeof prodSnap.val()==='object' ? Object.entries(prodSnap.val()) : [];
+const legacyDemoEntries = productEntries.filter(([key, product]) => {
+  return isLegacyDemoProduct({...product,firebaseKey:key});
+});
+if(legacyDemoEntries.length){
+  await Promise.all(legacyDemoEntries.map(([key])=>remove(ref(db,`products/${key}`)).catch(error=>console.warn('[SANAD] legacy demo cleanup requires admin permission:',error?.code||error?.message))));
+}
+const removedKeys=new Set(legacyDemoEntries.map(([key])=>String(key)));
+state.products = productEntries.filter(([key])=>!removedKeys.has(String(key))).map(([firebaseKey, product]) => ({...product, firebaseKey}));
 productLoadStatus = 'ready';
 cacheProducts(state.products);
 if(rateSnap.exists()){const r = rateSnap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY}
@@ -2286,23 +2299,9 @@ renderAll();
 }
 }
 
-async function seedData(silent=false){
-if(!silent&&!confirm('إدخال بيانات افتراضية؟'))return;
-try{
-const prodObj = {};DEMO_PRODUCTS.forEach(p=>{prodObj[p.id]=p});
-await set(ref(db,'products'), prodObj);
-if(state.isAdmin) await set(ref(db,'settings/rates'), {rateLYD:12, rateCNY:6});
-await set(ref(db,'banners'), DEMO_BANNERS);
-state.products = DEMO_PRODUCTS;state.banners = DEMO_BANNERS;
-productLoadStatus = 'ready';cacheProducts(state.products);
-if(!silent) showToast('تم الإدخال ✓','success');
-renderAll();
-}catch(err){if(!silent)showToast('فشل: '+err.message,'error')}
-}
-window.seedData = () => seedData(false);
 
 function attachRealtimeListeners(){
-state.listeners.push(onValue(ref(db,'products'), snap => {if(snap.exists()){state.products = Object.entries(snap.val()).map(([firebaseKey, product]) => ({...product, firebaseKey}));productLoadStatus='ready';cacheProducts(state.products);filterStoreProducts();filterHomeProducts();renderFlash();renderBanners();if($('admin-screen')?.classList.contains('show')) loadAdminProducts()}}));
+state.listeners.push(onValue(ref(db,'products'), snap => {const entries=snap.exists()&&snap.val()&&typeof snap.val()==='object'?Object.entries(snap.val()):[];const demos=entries.filter(([key,product])=>isLegacyDemoProduct({...product,firebaseKey:key}));demos.forEach(([key])=>remove(ref(db,`products/${key}`)).catch(error=>console.warn('[SANAD] legacy demo cleanup requires admin permission:',error?.code||error?.message)));const demoKeys=new Set(demos.map(([key])=>String(key)));state.products=entries.filter(([key])=>!demoKeys.has(String(key))).map(([firebaseKey,product])=>({...product,firebaseKey}));productLoadStatus='ready';cacheProducts(state.products);filterStoreProducts();filterHomeProducts();renderFlash();renderBanners();if($('admin-screen')?.classList.contains('show'))loadAdminProducts()}));
 	state.listeners.push(onValue(ref(db,'settings/rates'), snap => {if(snap.exists()){const r = snap.val();if(r.rateLYD) state.rateLYD = r.rateLYD;if(r.rateCNY) state.rateCNY = r.rateCNY;cacheRates();updateExchangeRateDisplay();calculateRemittanceEstimate();renderCart();if(currentProduct) updateDetailPrice()}}));
 	state.listeners.push(onValue(ref(db,'settings/store1688'), snap => {if(snap.exists()){store1688CommissionPercent=Math.max(0,Math.min(100,Number(snap.val()?.commissionPercent)||0));reprice1688Cart();filterStoreProducts();if(currentProduct?.store==='1688')updateDetailPrice();renderCart()}}));
 	state.listeners.push(onValue(ref(db,'settings/shippingCodeVisibility'), snap => {state.shippingCodeHidden=snap.exists()&&snap.val()?.hideFromCustomers===true;applyShippingCodeVisibility();if($('admin-hide-shipping-code'))$('admin-hide-shipping-code').checked=state.shippingCodeHidden;if($('admin-shipping-code-visibility-status'))$('admin-shipping-code-visibility-status').textContent=state.shippingCodeHidden?'الحالة الحالية: الكود مخفي عن العملاء.':'الحالة الحالية: الكود ظاهر للعملاء.'},error=>console.warn('[SANAD] shipping code visibility listener:',error)));
@@ -2478,7 +2477,7 @@ let f = [...list];
 if(state.sortBy==='price-asc') f.sort((a,b)=>a.priceCNY-b.priceCNY);
 else if(state.sortBy==='price-desc') f.sort((a,b)=>b.priceCNY-a.priceCNY);
 else if(state.sortBy==='rating') f.sort((a,b)=>(b.rating||0)-(a.rating||0));
-if(f.length===0){c.innerHTML = '<div style="grid-column:span 2;text-align:center;padding:30px;color:var(--text-muted)">لا توجد منتجات</div>';return}
+if(f.length===0){const isStore=cid==='store-products';c.innerHTML=`<div class="catalog-empty" role="status"><span class="catalog-empty-icon"><i class="fas fa-box-open"></i></span><strong>${isStore?'ما فيش منتجات معروضة في المتجر هذا':'المتجر يستعد لاستقبال المنتجات'}</strong><span>${isStore?'ابحث عن منتج من 1688 أو الصق رابط منتج تاوباو/1688 لجلبه.':'تقدر تفتح المتاجر وتبحث عن منتج من المصدر مباشرة.'}</span>${isStore?'<button type="button" class="btn-primary" onclick="document.getElementById(\'store-search\')?.focus()"><i class="fas fa-magnifying-glass"></i> ابدأ البحث</button>':'<button type="button" class="btn-primary" onclick="showScreen(\'screen-stores\')"><i class="fas fa-store"></i> افتح المتاجر</button>'}</div>`;return}
 f.forEach(p => {
 	const minQty=p.store==='1688'?Math.max(1,numberOrNull(p.minOrderQuantity)||1):1;
 	const unitPrice=p.store==='1688'?get1688FinalPrice(p,minQty,null):numberOrNull(p.priceCNY);
