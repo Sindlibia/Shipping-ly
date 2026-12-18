@@ -6,6 +6,7 @@ const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/se
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_UNITS = 20;
 const DEFAULT_DAILY_UNIT_LIMIT = 300;
+const UAD_TIMEOUT_MS = 15_000;
 const CACHE_SEARCH_TTL = 24 * 60 * 60;
 const CACHE_ITEM_TTL = 7 * 24 * 60 * 60;
 const CACHE_ERROR_TTL = 5 * 60;
@@ -81,7 +82,7 @@ async function callUad(path, params, env) {
   if (!env.UAD_API_KEY) throw new Error('UAD_API_KEY_NOT_CONFIGURED');
   const body = new URLSearchParams();
   for (const [key, value] of Object.entries(params || {})) if (value !== undefined && value !== null && value !== '') body.set(key, String(value));
-  const upstream = await fetch(`${UAD_BASE}/${path}`, { method: 'POST', headers: { 'X-API-Key': env.UAD_API_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body });
+  const upstream = await fetch(`${UAD_BASE}/${path}`, { method: 'POST', headers: { 'X-API-Key': env.UAD_API_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(UAD_TIMEOUT_MS) });
   let payload = {};
   try { payload = await upstream.json(); } catch (_) {}
   if (!upstream.ok || payload.ok === false) {
@@ -91,7 +92,15 @@ async function callUad(path, params, env) {
     error.usage = payload.usage || null;
     throw error;
   }
+  if (payload?.ok !== true || !payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
+    throw Object.assign(new Error('UAD returned an invalid response.'), { status: 502 });
+  }
   return payload;
+}
+function normaliseStock(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const stock = Number(value);
+  return Number.isFinite(stock) && stock >= 0 ? stock : null;
 }
 function normaliseSearchRecord(record, channel) {
   if (!record || !(record.goodsId || record.id)) return null;
@@ -119,7 +128,7 @@ function normaliseSearchRecord(record, channel) {
     priceCNY: Number.isFinite(price) && price >= 0 ? price : null,
     priceCurrency: Number.isFinite(Number(record.priceCurrency)) ? Number(record.priceCurrency) : null,
     discountPriceCNY: Number.isFinite(discountPrice) && discountPrice >= 0 ? discountPrice : null,
-    stock: Number.isFinite(Number(record.inventory ?? record.stock)) ? Number(record.inventory ?? record.stock) : 0,
+    stock: normaliseStock(record.inventory ?? record.stock),
     store: channel === 2 ? 'taobao' : '1688', channel,
     monthSold: Number(record.monthSold) || 0, goodsLabelType: record.goodsLabelType ?? null
   };
@@ -170,7 +179,7 @@ function normaliseItem(payload, channel) {
     descriptionHtml: description.slice(0, 40000), specifications: specs,
     priceCNY, sourcePriceCNY: priceCNY, currency: 'CNY', image, images, url: sourceUrl, sourceUrl,
     store, category: cleanText(data.categoryName || 'منتجات مستوردة', 100),
-    stock: Number.isFinite(Number(data.stock ?? data.inventory)) ? Number(data.stock ?? data.inventory) : 0,
+    stock: normaliseStock(data.stock ?? data.inventory),
     minOrderQuantity: Math.max(1, Number(data.minBuyCount ?? data.minOrderQuantity ?? 1) || 1),
     colors: valuesFor(/color|colour|颜色|顏色|لون/i), sizes: valuesFor(/size|尺码|尺寸|المقاس|مقاس/i),
     skuDetails: { variants: variants.slice(0, 400) },
@@ -179,10 +188,11 @@ function normaliseItem(payload, channel) {
   };
 }
 function normaliseRecords(payload, channel) {
-  const records = payload?.data?.records || payload?.records || [];
-  return (Array.isArray(records) ? records : []).map(row => normaliseSearchRecord(row, channel)).filter(Boolean);
+  const records = payload?.data?.records;
+  if (!Array.isArray(records)) throw Object.assign(new Error('UAD returned an invalid product list.'), { status: 502 });
+  return records.map(row => normaliseSearchRecord(row, channel)).filter(Boolean);
 }
-function searchPageSize(value) { const n = Number(value ?? 20); if (!Number.isInteger(n) || n < 1 || n > 30) throw Object.assign(new Error('حجم الصفحة يجب أن يكون بين 1 و30.'), { status: 400 }); return n; }
+function searchPageSize(value) { const n = Number(value ?? 20); if (!Number.isInteger(n) || n < 1 || n > 60) throw Object.assign(new Error('حجم الصفحة يجب أن يكون بين 1 و60.'), { status: 400 }); return n; }
 function requestedPage(value) { const n = Number(value ?? 1); if (!Number.isInteger(n) || n < 1 || n > 100) throw Object.assign(new Error('رقم الصفحة يجب أن يكون بين 1 و100.'), { status: 400 }); return n; }
 async function hashKey(text) { const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function cacheBinding(env) { return env.UAD_CACHE || env.CACHE || null; }
