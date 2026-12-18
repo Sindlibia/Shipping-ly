@@ -1400,7 +1400,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="location-phones"><div class="location-phone"><span><i class="fas fa-phone"></i> قسم الإدارة</span><a href="tel:0928573343">0928573343</a></div><div class="location-phone"><span><i class="fas fa-phone"></i> قسم المشتريات</span><a href="tel:0914114181">0914114181</a></div></div>
 <div class="location-actions"><a class="map-link" href="https://maps.app.goo.gl/XR7V6FuynFWvAtpG9?g_st=iwb" target="_blank" rel="noopener"><i class="fas fa-map-marked-alt"></i> فتح الخريطة</a><button type="button" class="save-location-btn" onclick="downloadCompanyLocationImage('modal-company-location')"><i class="fas fa-image"></i> حفظ كصورة</button></div>
 </div>
-<p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-top:12px">سنحفظ الطلب أولاً، وبعدها بنفتح رسالة جاهزة لقسم المشتريات على WhatsApp.</p>
+<p style="font-size:.78rem;color:var(--text-muted);line-height:1.6;margin-top:12px">سنحفظ الطلب أولاً، وبعدها بنفتح محادثة قسم المشتريات على WhatsApp برسالة جاهزة. إذا أرفقت صورة وصل، أضفها يدوياً في المحادثة قبل الإرسال.</p>
 <button class="btn-primary mt-20" id="confirm-order-btn" onclick="confirmOrder()"><i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال التفاصيل</button>
 </div>
 </div>
@@ -1408,7 +1408,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="modal-overlay" id="whatsapp-fallback-modal" role="dialog" aria-modal="true" aria-labelledby="whatsapp-fallback-title">
 <div class="modal-content whatsapp-fallback-card">
 <h3 id="whatsapp-fallback-title"><i class="fab fa-whatsapp"></i> تم حفظ الطلب بنجاح</h3>
-<p id="whatsapp-fallback-instructions">تعذر فتح واتساب تلقائياً في هذا المتصفح. استخدم الزر أدناه لإعادة المحاولة.</p>
+<p id="whatsapp-fallback-instructions">افتح محادثة قسم المشتريات. إذا أرفقت صورة وصل، أضفها يدوياً داخل المحادثة قبل إرسال الطلب.</p>
 <textarea id="whatsapp-fallback-message" class="whatsapp-fallback-message" readonly aria-label="رسالة الطلب الجاهزة"></textarea>
 <div id="whatsapp-fallback-attachment" hidden style="margin-top:10px;padding:10px;border:1px solid #BBF7D0;border-radius:11px;background:#F7FFF9;color:#166534;font-size:.78rem"></div>
 <div class="whatsapp-fallback-actions">
@@ -2877,7 +2877,7 @@ exchangeRates: {rateLYD: state.rateLYD, rateCNY: state.rateCNY}
 };
 if(has1688Order)orderData.store1688Pricing={commissionPercent:store1688CommissionPercent,exchangeRates:{rateLYD:state.rateLYD,rateCNY:state.rateCNY}};
 orderSaving = true;
-const whatsappWindow = paymentMethod === 'bank_transfer' && receiptFile ? null : reserveWhatsAppWindow(buildWhatsAppUrl(orderData));
+const whatsappWindow = reserveWhatsAppWindow();
 const confirmButton = $('confirm-order-btn');
 if(confirmButton){confirmButton.disabled = true;confirmButton.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> جاري حفظ الطلب...'}
 showToast('جاري الحفظ...','info');
@@ -2901,15 +2901,18 @@ renderCart();
 closeShippingForm();
 paymentReceiptFile = null;
 if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال التفاصيل'}
-const whatsappOpened = await shareOrderToWhatsApp(orderData, paymentMethod === 'bank_transfer' ? receiptFile : null, whatsappWindow);
-if(whatsappOpened){
-showToast(paymentMethod === 'office_payment' ? 'تم حفظ الطلب مع اختيار الدفع في مقر الشركة ✓' : 'تم حفظ الطلب. أرسل الرسالة وأرفق صورة الوصل يدويًا ✓','success');
+const receiptForWhatsApp=paymentMethod==='bank_transfer'?receiptFile:null;
+const whatsappOpened = await shareOrderToWhatsApp(orderData, whatsappWindow);
+if(receiptForWhatsApp){
+showWhatsAppFallback(orderData,receiptForWhatsApp);
+showToast(whatsappOpened?'تم حفظ الطلب وفتح محادثة المشتريات. أرفق صورة الوصل يدويًا قبل إرسال الرسالة.':'تم حفظ الطلب. افتح محادثة المشتريات وأرفق صورة الوصل يدويًا قبل الإرسال.','info');
+}else if(whatsappOpened){
+showToast(paymentMethod === 'office_payment' ? 'تم حفظ الطلب مع اختيار الدفع في مقر الشركة ✓' : 'تم حفظ الطلب؛ راجع رسالة المشتريات واضغط إرسال ✓','success');
+setTimeout(() => {showScreen('screen-orders');loadOrders(true)}, 800);
 }else{
-pendingWhatsAppOrder = orderData;
-showWhatsAppFallback(orderData, paymentMethod === 'bank_transfer' ? receiptFile : null);
-showToast(paymentMethod==='bank_transfer'&&receiptFile?'تم حفظ الطلب. اضغط زر مشاركة الرسالة وصورة الوصل ثم اختر WhatsApp.':'تم حفظ الطلب، استخدم زر فتح المحادثة في واتساب لإرسال التفاصيل','info');
+showWhatsAppFallback(orderData);
+showToast('تم حفظ الطلب؛ استخدم الزر لفتح محادثة المشتريات وإرسال التفاصيل.','info');
 }
-if(whatsappOpened)setTimeout(() => {showScreen('screen-orders');loadOrders(true)}, 800);
 orderSaving = false;
 };
 
@@ -2995,9 +2998,9 @@ if(!destination)throw new Error('رقم واتساب قسم المشتريات �
 return `https://wa.me/${destination}${message?`?text=${encodeURIComponent(message)}`:''}`;
 }
 function buildWhatsAppUrl(order){return buildWhatsAppContactUrl(buildWhatsAppMessage(order))}
-function reserveWhatsAppWindow(url){
+function reserveWhatsAppWindow(){
 try{
-const target=window.open(url,'_blank');
+const target=window.open('about:blank','_blank');
 if(target&&!target.closed)return target;
 }catch(err){console.warn('[SANAD] reserve WhatsApp window:',err)}
 return null;
@@ -3013,24 +3016,21 @@ try{opened.opener=null}catch(_){ }
 return true;
 }catch(err){console.warn('[SANAD] open WhatsApp:',err);return false}
 }
-async function shareOrderToWhatsApp(order, receiptFile = null, targetWindow = null){
-if(receiptFile){if(targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){}}return false}
+async function shareOrderToWhatsApp(order, targetWindow = null){
 try{return launchWhatsAppUrl(buildWhatsAppUrl(order),targetWindow)}catch(err){console.error('[SANAD] WhatsApp order link:',err);if(targetWindow&&!targetWindow.closed){try{targetWindow.close()}catch(_){}}return false}
 }
 function showWhatsAppFallback(order, receiptFile = null){
 pendingWhatsAppOrder=order;pendingWhatsAppReceiptFile=receiptFile;
 const modal=$('whatsapp-fallback-modal'),message=$('whatsapp-fallback-message'),instructions=$('whatsapp-fallback-instructions'),openButton=$('whatsapp-fallback-open-button');
 if(message)message.value=buildWhatsAppMessage(order);
-if(receiptFile){if(instructions)instructions.textContent='تم حفظ الطلب. اضغط «مشاركة الرسالة وصورة الوصل» مباشرة، ثم اختر WhatsApp من قائمة المشاركة. رابط wa.me لا يستطيع إرفاق الصورة تلقائياً.';if(openButton)openButton.innerHTML='<i class="fas fa-share-nodes"></i> مشاركة الرسالة وصورة الوصل'}else{if(instructions)instructions.textContent='تعذر فتح واتساب تلقائياً في هذا المتصفح. استخدم الزر أدناه لفتح المحادثة، أو انسخ الرسالة والصقها داخل واتساب.';if(openButton)openButton.innerHTML='<i class="fab fa-whatsapp"></i> فتح المحادثة في واتساب'}
+if(receiptFile){if(instructions)instructions.textContent='تم حفظ الطلب وفتح رقم قسم المشتريات 0914114181. واتساب العادي لا يرسل صورة الوصل تلقائياً؛ افتح المحادثة، أرفق صورة الوصل يدوياً من زر (+) أو المشبك، ثم أرسل الرسالة.';if(openButton)openButton.innerHTML='<i class="fab fa-whatsapp"></i> فتح محادثة المشتريات وإرفاق الوصل'}else{if(instructions)instructions.textContent='تعذر فتح واتساب تلقائياً في هذا المتصفح. استخدم الزر أدناه لفتح محادثة قسم المشتريات، أو انسخ الرسالة والصقها داخل واتساب.';if(openButton)openButton.innerHTML='<i class="fab fa-whatsapp"></i> فتح محادثة المشتريات'}
 const attachment=$('whatsapp-fallback-attachment');if(attachment){attachment.hidden=!receiptFile;attachment.replaceChildren();if(receiptFile){const label=document.createElement('div');label.innerHTML='<i class="fas fa-receipt"></i> الوصل جاهز للمشاركة: <b></b>';label.querySelector('b').textContent=receiptFile.name||'وصل الدفع';const img=document.createElement('img');img.alt='معاينة صورة الوصل';img.style.cssText='display:block;width:100%;max-height:180px;object-fit:contain;border-radius:8px;margin-top:8px;background:#fff';img.src=URL.createObjectURL(receiptFile);attachment.append(label,img)}}const receiptDownload=$('whatsapp-receipt-download');if(receiptDownload)receiptDownload.hidden=!receiptFile;
 modal?.classList.add('active')
 }
 window.openWhatsAppFallback = async function(){
 if(!pendingWhatsAppOrder)return;
 try{
-if(pendingWhatsAppReceiptFile){const file=pendingWhatsAppReceiptFile,shareData={title:'طلب سند',text:buildWhatsAppMessage(pendingWhatsAppOrder),files:[file]};let canShareFile=typeof navigator.share==='function';try{if(canShareFile&&typeof navigator.canShare==='function')canShareFile=navigator.canShare(shareData)}catch(_){canShareFile=false}if(canShareFile){try{await navigator.share(shareData);closeWhatsAppFallback();showToast('تمت مشاركة الصورة والرسالة؛ تأكد من الضغط على إرسال داخل WhatsApp ✓','success');return}catch(error){if(error?.name==='AbortError'){showToast('أُلغيت المشاركة؛ لم تُرسل الرسالة أو الصورة. اضغط مشاركة مرة أخرى عند الاستعداد.','info');return}console.warn('[SANAD] native WhatsApp share:',error)}}
-const opened=launchWhatsAppUrl(buildWhatsAppUrl(pendingWhatsAppOrder));if(opened)showToast('هذا المتصفح لا يدعم مشاركة الملف مباشرة. أرفق صورة الوصل يدوياً داخل واتساب؛ رابط الرسالة لا يضم الصورة.','info');else showToast('تعذر فتح واتساب. انسخ الرسالة وأرفق صورة الوصل يدوياً داخل التطبيق.','error');return}
-const opened=launchWhatsAppUrl(buildWhatsAppUrl(pendingWhatsAppOrder));if(opened)showToast('تم فتح واتساب؛ راجع الرسالة واضغط إرسال ✓','success');else showToast('تعذر فتح واتساب. انسخ الرسالة والصقها داخل التطبيق','error')
+const opened=launchWhatsAppUrl(buildWhatsAppUrl(pendingWhatsAppOrder));if(opened){showToast(pendingWhatsAppReceiptFile?'تم فتح محادثة المشتريات. أرفق صورة الوصل يدوياً من زر (+) أو المشبك قبل الإرسال.':'تم فتح محادثة المشتريات؛ راجع الرسالة واضغط إرسال ✓',pendingWhatsAppReceiptFile?'info':'success')}else showToast('تعذر فتح واتساب. انسخ الرسالة وأرفق صورة الوصل يدوياً إن وُجدت.','error')
 }catch(err){console.error('[SANAD] WhatsApp fallback:',err);showToast('تعذر تجهيز رابط واتساب؛ انسخ الرسالة يدوياً','error')}
 };
 window.copyWhatsAppFallbackMessage = async function(){
@@ -3905,7 +3905,7 @@ window.loadUadStarsStatus=async function(){if(!requireAdmin())return;const el=$(
 window.saveUadStarsKey=async function(){if(!requireAdmin())return;showToast('أضف المفتاح كـ Secret باسم UAD_API_KEY داخل Cloudflare Worker، ولا ترسله من المتصفح.','info');};
 window.testUadStarsConnection=async function(){if(!requireAdmin())return;try{const result=await adminManageUadStarsCallable({action:'test',channel:$('uad-stars-search-channel')?.value||'1'}),data=result.data||{},ok=Boolean(data.configured&&data.cacheHealthy);await window.loadUadStarsStatus();showToast(ok?'إعداد Worker وKV سليم. هذا الفحص لم يتصل بـUAD ولم يستهلك وحدات.':'وصلنا للـWorker لكن فحص السر أو KV يحتاج مراجعة.',ok?'success':'error')}catch(error){showToast(error?.message||'تعذر فحص إعدادات Worker وKV','error')}};
 window.prefillUadStarsCache=async function(){if(!requireAdmin())return;const keyword=$('uad-stars-search-keyword')?.value?.trim(),channel=Number($('uad-stars-search-channel')?.value||1);if(!keyword||keyword.length<2)return showToast('اكتب كلمة بحث من حرفين على الأقل','error');const input={action:'prefill',keywords:[keyword],channels:[channel],pages:[1],pageSize:10};try{const preview=(await adminManageUadStarsCallable(input)).data||{},units=Number(preview.estimateUnits)||0;if(preview.confirmed!==false)throw new Error('تعذر الحصول على تقدير آمن؛ لم يتم إرسال طلب إلى UAD.');if(!confirm(`تسخين كاش بحث «${keyword}» على ${uadStarsChannelName(channel)}؟\n\nسيُستهلك ${units} وحدة كحد أقصى (المتاح اليوم ${Number(preview.remaining)||0}).\nلن يتم التنفيذ إلا بعد تأكيدك.`))return;const result=(await adminManageUadStarsCallable({...input,confirm:true,expectedUnits:units})).data||{},usage=result.usage||{};await window.loadUadStarsStatus();showToast(`اكتمل تسخين الكاش: ${Number(result.filled)||0} صفحة، استهلاك ${Number(usage.units)||0} وحدة${result.failures?.length?' مع أخطاء من المزود':''}.` ,result.failures?.length?'error':'success')}catch(error){showToast(error?.message||'تعذر تسخين الكاش','error')}};
-window.searchUadStarsProducts=async function(){if(!requireAdmin())return;const keyword=$('uad-stars-search-keyword')?.value?.trim(),channel=$('uad-stars-search-channel')?.value||'1',box=$('uad-stars-results');if(!keyword||keyword.length<2)return showToast('اكتب كلمة بحث من حرفين على الأقل','error');if(box)box.innerHTML='<div class="empty-state"><i class="fas fa-circle-notch fa-spin"></i><h3>جاري البحث…</h3></div>';try{const result=await adminManageUadStarsCallable({action:'search',keyword,channel,page:1,pageSize:10});uadStarsSearchRows=result.data?.records||[];if(!uadStarsSearchRows.length){box.innerHTML='<div class="empty-state">لم تُرجع الخدمة منتجات لهذا البحث.</div>';return}box.innerHTML=uadStarsSearchRows.map((row,index)=>`<article class="admin-item" style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><img src="${uadStarsEscape(row.image||'./assets/sanad-brand.webp')}" alt="" style="width:54px;height:54px;border-radius:10px;object-fit:cover;background:var(--bg-alt)"><div style="flex:1;min-width:0"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${uadStarsEscape(row.title)}</strong><small>${uadStarsChannelName(row.channel)} • ${Number.isFinite(Number(row.priceCNY))?`${Number(row.priceCNY).toFixed(2)} CNY`:'السعر غير متوفر'} • المخزون: ${Number(row.stock)||0}</small></div><button class="admin-action-btn" onclick="importUadStarsResult(${index},this)"><i class="fas fa-cloud-arrow-down"></i> جلب ونشر</button></article>`).join('');showToast(`تم تحميل ${uadStarsSearchRows.length} نتيجة من UAD Stars`,'success')}catch(error){box.innerHTML=`<div class="product-load-error">تعذر البحث: ${uadStarsEscape(error?.message||'خطأ غير معروف')}</div>`}};
+window.searchUadStarsProducts=async function(){if(!requireAdmin())return;const keyword=$('uad-stars-search-keyword')?.value?.trim(),channel=$('uad-stars-search-channel')?.value||'1',box=$('uad-stars-results');if(!keyword||keyword.length<2)return showToast('اكتب كلمة بحث من حرفين على الأقل','error');if(box)box.innerHTML='<div class="empty-state"><i class="fas fa-circle-notch fa-spin"></i><h3>جاري البحث…</h3></div>';try{const result=await adminManageUadStarsCallable({action:'search',keyword,channel,page:1,pageSize:10});uadStarsSearchRows=result.data?.records||[];if(!uadStarsSearchRows.length){box.innerHTML='<div class="empty-state">لم تُرجع الخدمة منتجات لهذا البحث.</div>';return}box.innerHTML=uadStarsSearchRows.map((row,index)=>`<article class="admin-item" style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><img src="${uadStarsEscape(row.image||'./assets/sanad-brand.webp')}" alt="" style="width:54px;height:54px;border-radius:10px;object-fit:cover;background:var(--bg-alt)"><div style="flex:1;min-width:0"><strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${uadStarsEscape(row.title)}</strong><small>${uadStarsChannelName(row.channel)} • ${Number.isFinite(Number(row.priceCNY))?`${Number(row.priceCNY).toFixed(2)} CNY`:'السعر غير متوفر'} • المخزون: ${row.stock===null||row.stock===undefined?'غير متاح':Number.isFinite(Number(row.stock))?Number(row.stock):'غير متاح'}</small></div><button class="admin-action-btn" onclick="importUadStarsResult(${index},this)"><i class="fas fa-cloud-arrow-down"></i> جلب ونشر</button></article>`).join('');showToast(`تم تحميل ${uadStarsSearchRows.length} نتيجة من UAD Stars`,'success')}catch(error){box.innerHTML=`<div class="product-load-error">تعذر البحث: ${uadStarsEscape(error?.message||'خطأ غير معروف')}</div>`}};
 window.importUadStarsResult=async function(index,button){if(!requireAdmin())return;const row=uadStarsSearchRows[index];if(!row)return;if(button)button.disabled=true;try{const result=await adminManageUadStarsCallable({action:'item',goodsId:row.goodsId,channel:row.channel});const product=result.data?.product;if(!product?.name||!product?.image||!product?.sourceUrl||!Number.isFinite(Number(product.priceCNY)))throw new Error('بيانات المنتج ناقصة: الاسم والسعر والصورة والرابط مطلوبة.');const id=Number(product.id)||Date.now();product.id=id;product.firebaseKey=String(id);await set(ref(db,`products/${id}`),product);state.products=[...(state.products||[]).filter(item=>String(item.firebaseKey||item.id)!==String(id)),product];cacheProducts(state.products);filterHomeProducts();filterStoreProducts();renderFlash();showToast(`تم نشر المنتج في متجر ${product.store==='taobao'?'تاوباو':'1688'} ✓`,'success');loadAdminProducts()}catch(error){showToast(error?.message||'تعذر جلب أو نشر المنتج','error')}finally{if(button)button.disabled=false}};
 
 window.updateProductFormTitle=function(){const title=$('product-form-title');if(!title)return;const store=$('product-form-store')?.value==='taobao'?'تاوباو':'1688',editing=!!$('product-form-id')?.value;title.textContent=editing?`تعديل منتج — ${store}`:`إضافة منتج إلى ${store}`};

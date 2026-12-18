@@ -60,27 +60,26 @@ test('opening a source tab does not trigger a paid search and remote results are
   assert.doesNotMatch(filter, /remote1688Products\.filter\(p=>p\.store===currentStore&&String\(p\.name/);
 });
 
-test('receipt-bearing confirmation never pre-opens a text-only WhatsApp URL', () => {
+test('receipt-bearing confirmation opens the fixed purchases chat after saving and warns about manual attachment', () => {
   const confirmOrder = section('window.confirmOrder = async function(){', '// ============ ORDERS ============');
-  assert.match(confirmOrder, /paymentMethod === 'bank_transfer' && receiptFile \? null : reserveWhatsAppWindow/);
+  assert.match(confirmOrder, /reserveWhatsAppWindow\(\)/);
   assert.ok(confirmOrder.indexOf("await set(newRef,orderData)") < confirmOrder.indexOf('showWhatsAppFallback('));
-  assert.match(confirmOrder, /paymentMethod==='bank_transfer'&&receiptFile\?'تم حفظ الطلب\. اضغط زر مشاركة الرسالة وصورة الوصل/);
+  assert.match(confirmOrder, /const receiptForWhatsApp=paymentMethod==='bank_transfer'\?receiptFile:null/);
+  assert.match(confirmOrder, /أرفق صورة الوصل يدويًا قبل إرسال الرسالة/);
+  assert.match(section('function reserveWhatsAppWindow()', 'function launchWhatsAppUrl'), /window\.open\('about:blank','_blank'\)/);
 });
 
-test('receipt fallback uses direct system-share tap and clearly documents manual attachment limits', () => {
+test('receipt fallback opens the fixed purchases chat and clearly explains manual receipt attachment', () => {
   const shareOrder = section('async function shareOrderToWhatsApp(', 'function showWhatsAppFallback');
   const fallback = section('window.openWhatsAppFallback = async function(){', 'window.copyWhatsAppFallbackMessage');
-  assert.match(shareOrder, /if\(receiptFile\)[\s\S]*?return false/);
+  assert.match(shareOrder, /launchWhatsAppUrl\(buildWhatsAppUrl\(order\),targetWindow\)/);
   assert.doesNotMatch(shareOrder, /navigator\.share/);
-  assert.match(fallback, /files:\[file\]/);
-  assert.match(fallback, /navigator\.share\(shareData\)/);
-  assert.match(fallback, /typeof navigator\.share==='function'/);
-  assert.doesNotMatch(fallback, /navigator\.share&&navigator\.canShare&&navigator\.canShare/);
-  assert.match(fallback, /error\?\.name==='AbortError'/);
-  assert.match(fallback, /رابط الرسالة لا يضم الصورة/);
-  assert.match(html, /رابط wa\.me لا يستطيع إرفاق الصورة تلقائياً/);
+  assert.match(fallback, /launchWhatsAppUrl\(buildWhatsAppUrl\(pendingWhatsAppOrder\)\)/);
+  assert.match(html, /واتساب العادي لا يرسل صورة الوصل تلقائياً/);
+  assert.match(html, /أرفق صورة الوصل يدوياً من زر \(\+\) أو المشبك/);
+  assert.match(html, /قسم المشتريات 0914114181/);
   assert.match(html, /downloadWhatsAppReceipt\(\)/);
-  assert.match(section('window.confirmOrder = async function(){', '// ============ ORDERS ============'), /if\(whatsappOpened\)setTimeout/);
+  assert.match(section('window.confirmOrder = async function(){', '// ============ ORDERS ============'), /if\(receiptForWhatsApp\)/);
 });
 
 test('admin UAD status reports KV health and remaining daily units without claiming a live UAD test', () => {

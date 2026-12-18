@@ -12,11 +12,19 @@ test('admin test/status actions only inspect configured secret and never call UA
 });
 
 test('search validation caps pages and emits application-normalized records', () => {
-  assert.match(worker, /n > 30/);
+  assert.match(worker, /n > 60/);
   assert.match(worker, /n > 100/);
   assert.match(worker, /keyword\.length < 2/);
   assert.match(worker, /priceCNY:r\.priceCNY,discountPriceCNY:r\.discountPriceCNY/);
   assert.match(worker, /current: Math\.max[\s\S]*?pages: Math\.max/);
+});
+
+test('UAD calls time out and reject malformed success payloads without defaulting unknown inventory to zero', () => {
+  assert.match(worker, /AbortSignal\.timeout\(UAD_TIMEOUT_MS\)/);
+  assert.match(worker, /payload\?\.ok !== true/);
+  assert.match(worker, /if \(!Array\.isArray\(records\)\)/);
+  assert.match(worker, /function normaliseStock\(value\)[\s\S]*?return null/);
+  assert.match(worker, /stock: normaliseStock\(record\.inventory \?\? record\.stock\)/);
 });
 
 test('cache is optional, uses hashed search and item keys, with short failure TTL and daily budget', () => {
