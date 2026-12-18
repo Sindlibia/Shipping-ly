@@ -1,0 +1,17 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "sanad-uad-proxy",
+  "main": "worker.js",
+  "compatibility_date": "2024-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "kv_namespaces": [
+    {
+      "binding": "UAD_CACHE",
+      "id": "d3c35e4becfb4b89826d1b9008fdeeda"
+    }
+  ],
+  "vars": {
+    "UAD_DAILY_LIMIT": "300"
+  }
+}

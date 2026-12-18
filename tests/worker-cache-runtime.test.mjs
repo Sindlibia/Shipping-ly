@@ -1,0 +1,158 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+import workerModule from '../cloudflare/worker.js';
+
+const worker = workerModule;
+const encoder = new TextEncoder();
+const base64url = value => Buffer.from(value).toString('base64url');
+
+async function makeSigner() {
+  const pair = await webcrypto.subtle.generateKey({
+    name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256'
+  }, true, ['sign', 'verify']);
+  const jwk = await webcrypto.subtle.exportKey('jwk', pair.publicKey);
+  Object.assign(jwk, { kid: 'runtime-test-key', alg: 'RS256', use: 'sig' });
+  return {
+    jwk,
+    async token(uid) {
+      const now = Math.floor(Date.now() / 1000);
+      const header = base64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'runtime-test-key' }));
+      const payload = base64url(JSON.stringify({
+        iss: 'https://securetoken.google.com/air-and-sea-freight-bill',
+        aud: 'air-and-sea-freight-bill', sub: uid, user_id: uid,
+        iat: now, auth_time: now, exp: now + 3600,
+        email: 'waleedabodia1994@gmail.com', email_verified: true
+      }));
+      const signingInput = `${header}.${payload}`;
+      const signature = await webcrypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, encoder.encode(signingInput));
+      return `${signingInput}.${base64url(signature)}`;
+    }
+  };
+}
+
+class MemoryKV {
+  constructor() { this.values = new Map(); }
+  async get(key, type) {
+    const value = this.values.get(key);
+    if (value == null) return null;
+    return type === 'json' ? JSON.parse(value) : value;
+  }
+  async put(key, value) { this.values.set(key, String(value)); }
+  async delete(key) { this.values.delete(key); }
+}
+
+test('Worker status checks KV without UAD and search/item/image results are shared-cache hits', async () => {
+  const signer = await makeSigner();
+  const kv = new MemoryKV();
+  const env = { UAD_API_KEY: 'runtime-test-secret', UAD_CACHE: kv, UAD_DAILY_LIMIT: '300' };
+  const originalFetch = globalThis.fetch;
+  const calls = { search: 0, image: 0, item: 0 };
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') {
+      return new Response(JSON.stringify({ keys: [signer.jwk] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (url.startsWith('https://services.uadstars.com/api/v2/')) {
+      assert.ok(!url.includes('/api/v2//'), `malformed UAD endpoint: ${url}`);
+      const path = url.split('/').at(-1);
+      const params = new URLSearchParams(init.body);
+      assert.equal(init.method, 'POST');
+      assert.equal(new Headers(init.headers).get('X-API-Key'), 'runtime-test-secret');
+      assert.equal(new Headers(init.headers).get('content-type'), 'application/x-www-form-urlencoded');
+      if (path === 'search') {
+        calls.search++;
+        return new Response(JSON.stringify({ ok: true, requestId: `search-${calls.search}`, usage: { units: 3 }, page: { current: 1, pages: 1, total: 1 }, data: { records: [{ goodsId: `g-${params.get('keyword')}`, title: 'Real item', image: 'https://img.example/item.jpg', price: '12', discountPrice: '10', inventory: 7 }] } }), { status: 200 });
+      }
+      if (path === 'image') {
+        calls.image++;
+        return new Response(JSON.stringify({ ok: true, requestId: `image-${calls.image}`, imageId: params.get('imageId'), usage: { units: 5 }, page: { current: 1, pages: 1, total: 1 }, data: { records: [{ goodsId: 'photo-1', title: 'Photo match', image: 'https://img.example/photo.jpg', price: '8', discountPrice: '7', inventory: 2 }] } }), { status: 200 });
+      }
+      if (path === 'item') {
+        calls.item++;
+        return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'item-1', title: 'Item detail', titleEn: 'Item detail', images: ['https://img.example/detail.jpg'], price: 9, detailUrl: 'https://detail.1688.com/offer/item-1.html', skuList: [] } }), { status: 200 });
+      }
+    }
+    throw new Error(`Unexpected fetch: ${url}`);
+  };
+
+  async function call(action, uid, fields = {}) {
+    const token = await signer.token(uid);
+    const response = await worker.fetch(new Request('https://sanad-uad-proxy.test/', {
+      method: 'POST',
+      headers: { origin: 'https://sindlibia.github.io', authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ action, ...fields })
+    }), env);
+    return { status: response.status, body: await response.json() };
+  }
+
+  try {
+    const status = await call('status', 'admin-status');
+    assert.equal(status.status, 200);
+    assert.equal(status.body.configured, true);
+    assert.equal(status.body.cacheConfigured, true);
+    assert.equal(status.body.cacheHealthy, true);
+    assert.equal(status.body.usage.units, 0);
+    assert.deepEqual(calls, { search: 0, image: 0, item: 0 });
+
+    const first = await call('search', 'search-user', { keyword: 'desk lamp', channel: 1, page: 1, pageSize: 20 });
+    assert.equal(first.status, 200);
+    assert.equal(first.body.cached, false);
+    assert.equal(first.body.usage.units, 3);
+    assert.equal(first.body.records[0].goodsId, 'g-desk lamp');
+    const repeat = await call('search', 'search-user', { keyword: 'desk lamp', channel: 1, page: 1, pageSize: 20 });
+    assert.equal(repeat.status, 200);
+    assert.equal(repeat.body.cached, true);
+    assert.equal(repeat.body.usage.units, 0);
+    assert.equal(calls.search, 1);
+
+    for (let i = 2; i <= 6; i++) {
+      const result = await call('search', 'search-user', { keyword: `query ${i}`, channel: 1, page: 1, pageSize: 20 });
+      assert.equal(result.status, 200, `uncached request ${i} should still be within 20 units/minute`);
+    }
+    const limited = await call('search', 'search-user', { keyword: 'query 7', channel: 1, page: 1, pageSize: 20 });
+    assert.equal(limited.status, 429);
+    assert.equal(calls.search, 6, 'rate-limited request must not reach UAD');
+
+    const image = await call('imageSearch', 'image-user', { imageId: 'verified-image-id', channel: 1, page: 1, pageSize: 20 });
+    const imageRepeat = await call('imageSearch', 'image-user', { imageId: 'verified-image-id', channel: 1, page: 1, pageSize: 20 });
+    assert.equal(image.status, 200);
+    assert.equal(image.body.cached, false);
+    assert.equal(image.body.usage.units, 5);
+    assert.equal(imageRepeat.body.cached, true);
+    assert.equal(imageRepeat.body.usage.units, 0);
+    assert.equal(calls.image, 1);
+
+    const item = await call('item', 'item-user', { url: 'https://detail.1688.com/offer/item-1.html', channel: 1 });
+    const itemRepeat = await call('item', 'item-user', { url: 'https://detail.1688.com/offer/item-1.html', channel: 1 });
+    assert.equal(item.status, 200);
+    assert.equal(item.body.cached, false);
+    assert.equal(item.body.usage.units, 1);
+    assert.equal(item.body.product.sourceUrl, 'https://detail.1688.com/offer/item-1.html');
+    assert.equal(itemRepeat.body.cached, true);
+    assert.equal(itemRepeat.body.usage.units, 0);
+    assert.equal(calls.item, 1);
+
+    const keys = [...kv.values.keys()];
+    assert.ok(keys.some(key => key.startsWith('uad:search:')));
+    assert.ok(keys.some(key => key.startsWith('uad:image:')));
+    assert.ok(keys.some(key => key.startsWith('uad:item:')));
+    const callsBeforePrefill = calls.search;
+    const preview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
+    assert.equal(preview.status, 200);
+    assert.equal(preview.body.confirmed, false);
+    assert.equal(preview.body.estimateUnits, 3);
+    assert.equal(calls.search, callsBeforePrefill, 'prefill estimate must not call UAD');
+    const filled = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10, confirm: true, expectedUnits: 3 });
+    assert.equal(filled.status, 200);
+    assert.equal(filled.body.filled, 1);
+    assert.equal(filled.body.usage.units, 3);
+    assert.equal(calls.search, callsBeforePrefill + 1);
+    const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
+    assert.equal(cachedPreview.body.estimateUnits, 0);
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '27');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

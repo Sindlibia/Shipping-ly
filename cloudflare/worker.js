@@ -81,7 +81,8 @@ async function callUad(path, params, env) {
   if (!env.UAD_API_KEY) throw new Error('UAD_API_KEY_NOT_CONFIGURED');
   const body = new URLSearchParams();
   for (const [key, value] of Object.entries(params || {})) if (value !== undefined && value !== null && value !== '') body.set(key, String(value));
-  const upstream = await fetch(`${UAD_BASE}/${path}`, { method: 'POST', headers: { 'X-API-Key': env.UAD_API_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body });
+  const endpoint = String(path).replace(/^\/+/, '');
+  const upstream = await fetch(`${UAD_BASE}/${endpoint}`, { method: 'POST', headers: { 'X-API-Key': env.UAD_API_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body });
   let payload = {};
   try { payload = await upstream.json(); } catch (_) {}
   if (!upstream.ok || payload.ok === false) {
@@ -185,20 +186,60 @@ function normaliseRecords(payload, channel) {
 function searchPageSize(value) { const n = Number(value ?? 20); if (!Number.isInteger(n) || n < 1 || n > 30) throw Object.assign(new Error('حجم الصفحة يجب أن يكون بين 1 و30.'), { status: 400 }); return n; }
 function requestedPage(value) { const n = Number(value ?? 1); if (!Number.isInteger(n) || n < 1 || n > 100) throw Object.assign(new Error('رقم الصفحة يجب أن يكون بين 1 و100.'), { status: 400 }); return n; }
 async function hashKey(text) { const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)); return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function base64ImageBytes(image) { const value = String(image || '').split(',').pop().replace(/\s/g, ''); const padding = value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0; return Math.max(0, Math.floor(value.length * 3 / 4) - padding); }
 function cacheBinding(env) { return env.UAD_CACHE || env.CACHE || null; }
-async function cachedUad(env, key, ttl, units, action, loader) {
-  const kv = cacheBinding(env); const day = new Date().toISOString().slice(0, 10);
-  if (kv) { const hit = await kv.get(key, 'json'); if (hit) return { payload: hit.payload, cached: true, dailyUsed: Number(hit.dailyUsed || 0) }; }
+async function cachedUad(env, key, ttl, units, uid, loader) {
+  const kv = cacheBinding(env); const day = new Date().toISOString().slice(0, 10); const dailyKey = `uad:daily:${day}`;
+  if (kv) {
+    let hit;
+    try { hit = await kv.get(key, 'json'); }
+    catch (_) { throw Object.assign(new Error('تعذر الوصول إلى كاش Cloudflare KV؛ لم يُرسل طلب إلى UAD.'), { status: 503, code: 'kv_unavailable' }); }
+    if (hit) {
+      let dailyUsed = Number(hit.dailyUsed || 0);
+      try { dailyUsed = Number(await kv.get(dailyKey) || dailyUsed); } catch (_) {}
+      return { payload: hit.payload, cached: true, dailyUsed };
+    }
+  }
   if (inFlight.has(key)) return { ...(await inFlight.get(key)), cached: true };
   const promise = (async () => {
-    let dailyUsed = 0;
-    if (kv) { const dailyKey = `uad:daily:${day}`; const current = Number(await kv.get(dailyKey) || 0); const limit = Math.max(0, Number(env.UAD_DAILY_LIMIT) || DEFAULT_DAILY_UNIT_LIMIT); if (current + units > limit) throw Object.assign(new Error('تم بلوغ الحد اليومي لاستهلاك البحث. حاول غداً.'), { status: 429, code: 'daily_limit' }); }
-    try { const payload = await loader(); dailyUsed = kv ? Number(await kv.get(`uad:daily:${day}`) || 0) + units : 0; if (kv) { await kv.put(`uad:daily:${day}`, String(dailyUsed), { expirationTtl: 48 * 60 * 60 }); await kv.put(key, JSON.stringify({ payload, dailyUsed }), { expirationTtl: ttl }); } return { payload, cached: false, dailyUsed }; }
-    catch (error) { if (kv && [404, 502].includes(error.status)) await kv.put(key, JSON.stringify({ payload: { __error: { status: error.status, message: error.message, requestId: error.requestId || null } }, dailyUsed }), { expirationTtl: CACHE_ERROR_TTL }); throw error; }
+    let dailyUsed = 0; let current = 0;
+    if (kv) {
+      try { current = Number(await kv.get(dailyKey) || 0); }
+      catch (_) { throw Object.assign(new Error('تعذر قراءة عداد الاستهلاك من KV؛ لم يُرسل طلب إلى UAD.'), { status: 503, code: 'kv_unavailable' }); }
+      const configuredLimit = Number(env.UAD_DAILY_LIMIT);
+      const limit = Number.isFinite(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_UNIT_LIMIT;
+      if (current + units > limit) throw Object.assign(new Error('تم بلوغ الحد اليومي لاستهلاك البحث. حاول غداً.'), { status: 429, code: 'daily_limit' });
+    }
+    enforceUserRateLimit(uid, units);
+    try {
+      const payload = await loader();
+      const reportedUnits = Number(payload?.usage?.units);
+      const chargedUnits = Number.isFinite(reportedUnits) && reportedUnits >= 0 ? reportedUnits : units;
+      dailyUsed = kv ? current + chargedUnits : 0;
+      if (kv) {
+        try {
+          await kv.put(dailyKey, String(dailyUsed), { expirationTtl: 48 * 60 * 60 });
+          await kv.put(key, JSON.stringify({ payload, dailyUsed }), { expirationTtl: ttl });
+        } catch (error) { console.error(JSON.stringify({ action: 'cache_write', error: cleanText(error?.message, 160) })); }
+      }
+      return { payload, cached: false, dailyUsed };
+    } catch (error) {
+      const reportedUnits = Number(error?.usage?.units);
+      const chargedUnits = Number.isFinite(reportedUnits) && reportedUnits >= 0 ? reportedUnits : error.status === 404 || error.status === 502 ? units : 0;
+      dailyUsed = kv ? current + chargedUnits : 0;
+      if (kv && chargedUnits > 0) {
+        try { await kv.put(dailyKey, String(dailyUsed), { expirationTtl: 48 * 60 * 60 }); } catch (_) {}
+      }
+      if (kv && [404, 502].includes(error.status)) {
+        try { await kv.put(key, JSON.stringify({ payload: { __error: { status: error.status, message: error.message, requestId: error.requestId || null } }, dailyUsed }), { expirationTtl: CACHE_ERROR_TTL }); } catch (_) {}
+      }
+      error.dailyUsed = dailyUsed;
+      throw error;
+    }
   })();
   inFlight.set(key, promise); try { return await promise; } finally { inFlight.delete(key); }
 }
-function normaliseItemForApp(payload, channel) { const product = normaliseItem(payload, channel); return { id: product.id, name: product.name, nameEn: product.translation?.titleEn || product.name, images: product.images, priceCNY: product.priceCNY, minOrderQuantity: product.minOrderQuantity, skuList: product.originalProduct?.skuList || [], variantAxes: product.skuDetails?.variants || [], description: product.descriptionHtml || product.description, shopName: product.originalProduct?.shopName || '', url: product.url, store: product.store }; }
+function normaliseItemForApp(payload, channel) { const product = normaliseItem(payload, channel); return { id: product.id, name: product.name, nameEn: product.translation?.titleEn || product.name, images: product.images, image: product.image, priceCNY: product.priceCNY, minOrderQuantity: product.minOrderQuantity, skuList: product.originalProduct?.skuList || [], variantAxes: product.skuDetails?.variants || [], description: product.descriptionHtml || product.description, shopName: product.originalProduct?.shopName || '', url: product.url, sourceUrl: product.sourceUrl, store: product.store }; }
 function logRequest(action, cached, units, dailyUsed) { console.log(JSON.stringify({ action, cached: Boolean(cached), units, dailyUsed })); }
 
 export default {
@@ -213,18 +254,62 @@ export default {
     try {
       const input = await request.json();
       action = String(input.action || '');
-      if (['status', 'test'].includes(action) && !isAdmin(claims)) return responseJson({ error: 'admin_required', message: 'هذه العملية متاحة للمدير فقط.' }, 403);
-      if (action === 'status' || action === 'test') { const configured = Boolean(env.UAD_API_KEY); logRequest(action, true, 0, null); return responseJson({ ok: true, configured, message: configured ? 'مفتاح الخدمة مضبوط؛ لم يتم إرسال طلب إلى UAD.' : 'مفتاح الخدمة غير مضبوط؛ لم يتم إرسال طلب إلى UAD.', usage: { units: 0, dailyUsed: null } }); }
+      if (['status', 'test', 'prefill'].includes(action) && !isAdmin(claims)) return responseJson({ error: 'admin_required', message: 'هذه العملية متاحة للمدير فقط.' }, 403);
+      if (action === 'status' || action === 'test') {
+        const configured = Boolean(env.UAD_API_KEY); const kv = cacheBinding(env); let cacheHealthy = false;
+        const configuredLimit = Number(env.UAD_DAILY_LIMIT); const dailyLimit = Number.isFinite(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_UNIT_LIMIT;
+        let dailyUsed = null;
+        if (kv) {
+          const probe = `uad:health:${crypto.randomUUID()}`;
+          try { await kv.put(probe, 'ok', { expirationTtl: 60 }); cacheHealthy = (await kv.get(probe)) === 'ok'; await kv.delete(probe); } catch (_) { try { await kv.delete(probe); } catch (_) {} }
+          try { dailyUsed = Number(await kv.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`) || 0); } catch (_) {}
+        }
+        logRequest(action, true, 0, null);
+        return responseJson({ ok: true, configured, cacheConfigured: Boolean(kv), cacheHealthy, message: configured ? 'تم فحص الإعدادات؛ لم يتم إرسال طلب إلى UAD.' : 'مفتاح الخدمة غير مضبوط؛ لم يتم إرسال طلب إلى UAD.', usage: { units: 0, dailyUsed, dailyLimit, remaining: dailyUsed === null ? null : Math.max(0, dailyLimit - dailyUsed) } });
+      }
+      if (action === 'prefill') {
+        const kv = cacheBinding(env);
+        if (!kv) return responseJson({ error: 'kv_required', message: 'لا يمكن تسخين الكاش قبل ربط UAD_CACHE.' }, 503);
+        const rawKeywords = Array.isArray(input.keywords) ? input.keywords : String(input.keywords || '').split(/[\n,،]+/);
+        const keywords = [...new Set(rawKeywords.map(value => cleanText(value, 100)).filter(value => value.length >= 2))];
+        const channels = [...new Set((Array.isArray(input.channels) ? input.channels : [input.channel ?? 1]).map(channelNumber))];
+        const pages = [...new Set((Array.isArray(input.pages) ? input.pages : [1]).map(requestedPage))];
+        const pageSize = searchPageSize(input.pageSize);
+        const tasks = keywords.flatMap(keyword => channels.flatMap(channel => pages.map(page => ({ keyword, channel, page, pageSize }))));
+        if (!tasks.length || tasks.length > 6) return responseJson({ error: 'invalid_prefill', message: 'اختر من 1 إلى 6 صفحات بحث لتسخينها في كل دفعة.' }, 400);
+        const cacheKeys = await Promise.all(tasks.map(async task => `uad:search:${await hashKey(JSON.stringify(['search', task.keyword, task.channel, task.page, task.pageSize]))}`));
+        let cachedPages = 0;
+        try { for (const key of cacheKeys) if (await kv.get(key, 'json')) cachedPages++; }
+        catch (_) { return responseJson({ error: 'kv_unavailable', message: 'تعذر فحص مساحة KV؛ لم يُرسل طلب إلى UAD.' }, 503); }
+        const uncachedPages = tasks.length - cachedPages; const estimateUnits = uncachedPages * 3;
+        const current = Number(await kv.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`) || 0);
+        const configuredLimit = Number(env.UAD_DAILY_LIMIT); const dailyLimit = Number.isFinite(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_UNIT_LIMIT;
+        if (input.confirm !== true) return responseJson({ ok: true, confirmed: false, tasks: tasks.length, cachedPages, uncachedPages, estimateUnits, dailyUsed: current, dailyLimit, remaining: Math.max(0, dailyLimit - current), message: 'هذا تقدير فقط ولم يتم إرسال طلب إلى UAD.' });
+        if (Number(input.expectedUnits) !== estimateUnits) return responseJson({ error: 'prefill_estimate_changed', confirmed: false, tasks: tasks.length, cachedPages, uncachedPages, estimateUnits, dailyUsed: current, dailyLimit, remaining: Math.max(0, dailyLimit - current), message: 'تغيرت حالة الكاش منذ التقدير. راجع عدد الوحدات وأكّد من جديد.' }, 409);
+        let filled = 0; let cacheHits = 0; let units = 0; const failures = [];
+        for (const [index, task] of tasks.entries()) {
+          try {
+            const result = await cachedUad(env, cacheKeys[index], CACHE_SEARCH_TTL, 3, String(claims.sub), () => callUad('/search', task, env));
+            if (result.payload.__error) throw Object.assign(new Error(result.payload.__error.message), result.payload.__error);
+            filled++; if (result.cached) cacheHits++; else units += 3;
+          } catch (error) {
+            failures.push({ keyword: task.keyword, channel: task.channel, page: task.page, error: error.code || `uad_${error.status || 502}`, message: cleanText(error.message, 220) });
+            if (error.status === 429 || error.status === 503) break;
+          }
+        }
+        const dailyUsed = Number(await kv.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`) || current);
+        logRequest(action, cacheHits === tasks.length, units, dailyUsed);
+        return responseJson({ ok: true, confirmed: true, tasks: tasks.length, filled, cacheHits, failures, cached: units === 0, usage: { units, dailyUsed, dailyLimit, remaining: Math.max(0, dailyLimit - dailyUsed) } });
+      }
       const channel = channelNumber(input.channel);
       if (action === 'search') {
         const keyword = cleanText(input.keyword, 100);
         if (keyword.length < 2) return responseJson({ error: 'invalid_keyword', message: 'اكتب كلمتين على الأقل للبحث.' }, 400);
         const page = requestedPage(input.page);
         const pageSize = searchPageSize(input.pageSize);
-        enforceUserRateLimit(String(claims.sub), 3);
         const key = `uad:search:${await hashKey(JSON.stringify(['search', keyword, channel, page, pageSize]))}`;
-        const cached = await cachedUad(env, key, CACHE_SEARCH_TTL, 3, action, () => callUad('/search', { keyword, channel, page, pageSize }, env));
-        if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error);
+        const cached = await cachedUad(env, key, CACHE_SEARCH_TTL, 3, String(claims.sub), () => callUad('/search', { keyword, channel, page, pageSize }, env));
+        if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error, { cached: cached.cached, dailyUsed: cached.dailyUsed });
         const result = cached.payload; const records = normaliseRecords(result, channel).map(r => ({ goodsId:r.goodsId,title:r.title,image:r.image,priceCNY:r.priceCNY,discountPriceCNY:r.discountPriceCNY,monthSold:r.monthSold,stock:r.stock,channel:r.channel,url:r.url }));
         logRequest(action, cached.cached, cached.cached ? 0 : 3, cached.dailyUsed);
         return responseJson({ requestId: result.requestId || null, cached: cached.cached, usage: { ...(result.usage || {}), units: cached.cached ? 0 : 3, dailyUsed: cached.dailyUsed }, page: normalisePage(result, page, pageSize), records });
@@ -233,15 +318,18 @@ export default {
         const imageId = cleanText(input.imageId, 200);
         const image = typeof input.image === 'string' ? input.image.trim() : '';
         if (!imageId && !image) return responseJson({ error: 'image_required', message: 'اختر صورة للبحث.' }, 400);
-        if (image.length > 6 * 1024 * 1024) return responseJson({ error: 'image_too_large', message: 'حجم الصورة المرسلة أكبر من الحد الموثق تقريباً (6 ميغابايت). اختر صورة أصغر.' }, 413);
+        if (image && base64ImageBytes(image) > 6 * 1024 * 1024) return responseJson({ error: 'image_too_large', message: 'حجم الصورة يتجاوز الحد الموثق تقريباً (6 ميغابايت). اختر صورة أصغر.' }, 413);
         const page = requestedPage(input.page);
         const pageSize = searchPageSize(input.pageSize);
-        enforceUserRateLimit(String(claims.sub), 5);
         const params = { channel, page, pageSize };
         if (imageId) params.imageId = imageId; else params.image = image;
-        const result = await callUad('/search/image', params, env);
-        logRequest(action, false, 5, null);
-        return responseJson({ requestId: result.requestId || null, usage: result.usage || null, imageId: result.imageId || imageId || null, page: normalisePage(result, page, pageSize), records: normaliseRecords(result, channel) });
+        const imageFingerprint = await hashKey(imageId ? `id:${imageId}` : `image:${image}`);
+        const key = `uad:image:${await hashKey(JSON.stringify(['imageSearch', imageFingerprint, channel, page, pageSize]))}`;
+        const cached = await cachedUad(env, key, CACHE_SEARCH_TTL, 5, String(claims.sub), () => callUad('/search/image', params, env));
+        if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error, { cached: cached.cached, dailyUsed: cached.dailyUsed });
+        const result = cached.payload;
+        logRequest(action, cached.cached, cached.cached ? 0 : 5, cached.dailyUsed);
+        return responseJson({ requestId: result.requestId || null, cached: cached.cached, usage: { ...(result.usage || {}), units: cached.cached ? 0 : 5, dailyUsed: cached.dailyUsed }, imageId: result.imageId || imageId || null, page: normalisePage(result, page, pageSize), records: normaliseRecords(result, channel) });
       }
       if (action === 'item') {
         if (!input.url && !input.goodsId) return responseJson({ error: 'invalid_item', message: 'رابط المنتج أو goodsId مطلوب.' }, 400);
@@ -254,11 +342,10 @@ export default {
         }
         const goodsId = cleanText(input.goodsId, 300);
         if (!url && !/^[A-Za-z0-9_-]{1,100}$/.test(goodsId)) return responseJson({ error: 'invalid_item', message: 'معرّف المنتج غير صالح.' }, 400);
-        enforceUserRateLimit(String(claims.sub), 1);
         const params = { channel }; if (url) params.url = url; else params.goodsId = goodsId;
         const key = `uad:item:${await hashKey(JSON.stringify(['item', url || goodsId, channel]))}`;
-        const cached = await cachedUad(env, key, CACHE_ITEM_TTL, 1, action, () => callUad('/item', params, env));
-        if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error);
+        const cached = await cachedUad(env, key, CACHE_ITEM_TTL, 1, String(claims.sub), () => callUad('/item', params, env));
+        if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error, { cached: cached.cached, dailyUsed: cached.dailyUsed });
         const result = cached.payload; logRequest(action, cached.cached, cached.cached ? 0 : 1, cached.dailyUsed);
         return responseJson({ requestId: result.requestId || null, cached: cached.cached, usage: { ...(result.usage || {}), units: cached.cached ? 0 : 1, dailyUsed: cached.dailyUsed }, product: normaliseItemForApp(result, channel) });
       }
@@ -266,8 +353,9 @@ export default {
     } catch (error) {
       const status = [400,401,402,404,413,429,502].includes(error.status) ? error.status : 502;
       const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',404:'لم يُعثر على المنتج أو النتيجة.',429:error.code === 'daily_limit' ? error.message : 'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',502:'تعذر الاتصال بخدمة UAD حالياً.'};
-      logRequest(action, false, error.status === 404 ? 1 : 0, null);
-      return responseJson({ error: error.code || `uad_${error.status || 502}`, message: messages[error.status] || cleanText(error.message || 'تعذر الاتصال بخدمة UAD Stars.', 240), requestId: error.requestId || null, usage: { ...(error.usage || {}), dailyUsed: null } }, status);
+      const cachedError = Boolean(error.cached); const errorUnits = cachedError ? 0 : Number(error.usage?.units) || (error.status === 404 ? 1 : 0);
+      logRequest(action, cachedError, errorUnits, error.dailyUsed ?? null);
+      return responseJson({ error: error.code || `uad_${error.status || 502}`, cached: cachedError, message: messages[error.status] || cleanText(error.message || 'تعذر الاتصال بخدمة UAD Stars.', 240), requestId: error.requestId || null, usage: { ...(error.usage || {}), units: errorUnits, dailyUsed: error.dailyUsed ?? null } }, status);
     }
   }
 };

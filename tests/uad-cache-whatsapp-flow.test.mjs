@@ -82,3 +82,9 @@ test('receipt fallback uses direct system-share tap and clearly documents manual
   assert.match(html, /downloadWhatsAppReceipt\(\)/);
   assert.match(section('window.confirmOrder = async function(){', '// ============ ORDERS ============'), /if\(whatsappOpened\)setTimeout/);
 });
+
+test('admin UAD status reports KV health and remaining daily units without claiming a live UAD test', () => {
+  assert.match(html, /KV مربوط ويستجيب للقراءة والكتابة/);
+  assert.match(html, /المتبقي/);
+  assert.match(html, /هذا الفحص لم يتصل بـUAD ولم يستهلك وحدات/);
+});
