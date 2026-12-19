@@ -9,6 +9,7 @@ const DEFAULT_DAILY_UNIT_LIMIT = 300;
 const UAD_TIMEOUT_MS = 15_000;
 const CACHE_SEARCH_TTL = 24 * 60 * 60;
 const CACHE_ITEM_TTL = 7 * 24 * 60 * 60;
+const CACHE_SYNC_ITEM_TTL = 55 * 60;
 const CACHE_ERROR_TTL = 5 * 60;
 const inFlight = new Map();
 let jwksCache = { expiresAt: 0, keys: [] };
@@ -66,6 +67,11 @@ function channelNumber(value) {
   if (!channel || channel === '1688' || channel === '1') return 1;
   if (channel === 'taobao' || channel === 'tmall' || channel === '2') return 2;
   throw Object.assign(new Error('المنصة غير مدعومة. اختر 1688 أو تاوباو.'), { status: 400 });
+}
+function itemChannelNumber(value) {
+  const channel = String(value ?? '').trim().toLowerCase();
+  if (channel === 'weidian' || channel === '3') return 3;
+  return channelNumber(value);
 }
 function enforceUserRateLimit(uid, units) {
   const now = Date.now();
@@ -170,7 +176,7 @@ function normaliseItem(payload, channel) {
   const sourceUrl = cleanText(payload?.sourceUrl || data.detailUrl || data.sourceUrl || data.url || '', 2000);
   const name = cleanText(data.titleEn || data.title || data.name || '', 200);
   if (!name || !Number.isFinite(priceCNY) || priceCNY < 0 || !image || !sourceUrl) throw new Error('لم تُرجع UAD Stars اسماً وسعراً وصورة ورابطاً صالحاً للمنتج.');
-  const store = channel === 2 ? 'taobao' : '1688';
+  const store = channel === 3 ? 'weidian' : channel === 2 ? 'taobao' : '1688';
   const specs = Array.isArray(data.propertiesVOList) ? data.propertiesVOList.map(property => `${property.propName || property.name || ''}: ${property.valueName || property.value || ''}`).filter(value => !value.startsWith(': ')).join('\n') : '';
   const description = typeof data.description === 'string' ? data.description : '';
   return {
@@ -250,6 +256,33 @@ async function cachedUad(env, key, ttl, units, uid, loader) {
 }
 function normaliseItemForApp(payload, channel) { const product = normaliseItem(payload, channel); return { id: product.id, name: product.name, nameEn: product.translation?.titleEn || product.name, images: product.images, image: product.image, priceCNY: product.priceCNY, minOrderQuantity: product.minOrderQuantity, skuList: product.originalProduct?.skuList || [], variantAxes: product.skuDetails?.variants || [], description: product.descriptionHtml || product.description, shopName: product.originalProduct?.shopName || '', url: product.url, sourceUrl: product.sourceUrl, store: product.store }; }
 function logRequest(action, cached, units, dailyUsed) { console.log(JSON.stringify({ action, cached: Boolean(cached), units, dailyUsed })); }
+function normaliseItemForSync(payload, channel) {
+  const data = payload?.data?.product || payload?.data || payload?.product || {};
+  const rawSkus = Array.isArray(data.skuList) ? data.skuList : [];
+  const skuPrices = rawSkus.map(sku => Number(sku.discountPrice ?? sku.price)).filter(price => Number.isFinite(price) && price > 0);
+  const listedPrice = Number(data.price);
+  const priceCNY = Number.isFinite(listedPrice) && listedPrice > 0 ? listedPrice : skuPrices.length ? Math.min(...skuPrices) : null;
+  const images = Array.isArray(data.images) ? [...new Set(data.images.filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()))].slice(0, 30) : [];
+  const image = String(data.image || data.mainImage || data.picUrl || images[0] || '').trim();
+  if (image && !images.includes(image)) images.unshift(image);
+  const stock = normaliseStock(data.stock ?? data.inventory);
+  const name = cleanText(data.titleEn || data.title || data.name || '', 200);
+  const sourceUrl = cleanText(payload?.sourceUrl || data.detailUrl || data.sourceUrl || data.url || '', 2000);
+  if (!name && priceCNY === null && !image && stock === null && !rawSkus.length) throw Object.assign(new Error('UAD returned no usable product fields.'), { status: 502, code: 'invalid_item_response' });
+  const properties = Array.isArray(data.properties) ? data.properties : [];
+  const description = typeof data.description === 'string' ? data.description : '';
+  return {
+    id: String(data.goodsId || payload?.goodsId || ''),
+    ...(name ? { name } : {}), ...(priceCNY !== null ? { priceCNY } : {}),
+    ...(image ? { image } : {}), ...(images.length ? { images } : {}),
+    ...(stock !== null ? { stock } : {}),
+    ...(description ? { description: cleanText(description.replace(/<[^>]*>/g, ' '), 5000), descriptionHtml: description.slice(0, 40000) } : {}),
+    ...(sourceUrl ? { sourceUrl } : {}),
+    ...(Number(data.minBuyCount) >= 1 ? { minOrderQuantity: Number(data.minBuyCount) } : {}),
+    ...(rawSkus.length ? { skuDetails: { variants: rawSkus.slice(0, 400) } } : {}),
+    ...(properties.length ? { originalProduct: { goodsId: String(data.goodsId || ''), channel, properties: properties.slice(0, 100), skuList: rawSkus.slice(0, 400) } } : {})
+  };
+}
 
 export default {
   async fetch(request, env) {
@@ -263,7 +296,7 @@ export default {
     try {
       const input = await request.json();
       action = String(input.action || '');
-      if (['status', 'test', 'prefill'].includes(action) && !isAdmin(claims)) return responseJson({ error: 'admin_required', message: 'هذه العملية متاحة للمدير فقط.' }, 403);
+      if (['status', 'test', 'prefill', 'syncItem'].includes(action) && !isAdmin(claims)) return responseJson({ error: 'admin_required', message: 'هذه العملية متاحة للمدير فقط.' }, 403);
       if (action === 'status' || action === 'test') {
         const configured = Boolean(env.UAD_API_KEY); const kv = cacheBinding(env); let cacheHealthy = false;
         const configuredLimit = Number(env.UAD_DAILY_LIMIT); const dailyLimit = Number.isFinite(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_UNIT_LIMIT;
@@ -310,7 +343,27 @@ export default {
         logRequest(action, cacheHits === tasks.length, units, dailyUsed);
         return responseJson({ ok: true, confirmed: true, tasks: tasks.length, filled, cacheHits, failures, cached: units === 0, usage: { units, dailyUsed, dailyLimit, remaining: Math.max(0, dailyLimit - dailyUsed) } });
       }
-      const channel = channelNumber(input.channel);
+      const channel = ['syncItem', 'item'].includes(action) ? itemChannelNumber(input.channel) : channelNumber(input.channel);
+      if (action === 'syncItem') {
+        if (!input.url && !input.goodsId) return responseJson({ error: 'invalid_item', message: 'رابط المنتج أو goodsId مطلوب.' }, 400);
+        const url = input.url ? cleanText(input.url, 2000) : '';
+        if (url) {
+          let parsed;
+          try { parsed = new URL(url); } catch (_) { return responseJson({ error: 'invalid_item_url', message: 'رابط المنتج غير صالح.' }, 400); }
+          const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+          if (parsed.protocol !== 'https:' || !['1688.com', 'taobao.com', 'tmall.com', 'weidian.com'].some(domain => host === domain || host.endsWith(`.${domain}`))) return responseJson({ error: 'unsupported_item_url', message: 'الرابط لازم يكون من 1688 أو تاوباو أو Tmall أو Weidian.' }, 400);
+        }
+        const goodsId = cleanText(input.goodsId, 300);
+        if (!url && !/^[A-Za-z0-9_-]{1,100}$/.test(goodsId)) return responseJson({ error: 'invalid_item', message: 'معرّف المنتج غير صالح.' }, 400);
+        const params = { channel };
+        if (url) params.url = url; else params.goodsId = goodsId;
+        const key = `uad:sync-item:${await hashKey(JSON.stringify(['syncItem', url || goodsId, channel]))}`;
+        const cached = await cachedUad(env, key, CACHE_SYNC_ITEM_TTL, 1, String(claims.sub), () => callUad('/item', params, env));
+        if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error, { cached: cached.cached, dailyUsed: cached.dailyUsed });
+        const result = cached.payload;
+        logRequest(action, cached.cached, cached.cached ? 0 : 1, cached.dailyUsed);
+        return responseJson({ requestId: result.requestId || null, cached: cached.cached, usage: { ...(result.usage || {}), units: cached.cached ? 0 : 1, dailyUsed: cached.dailyUsed }, product: normaliseItemForSync(result, channel) });
+      }
       if (action === 'search') {
         const keyword = cleanText(input.keyword, 100);
         if (keyword.length < 2) return responseJson({ error: 'invalid_keyword', message: 'اكتب كلمتين على الأقل للبحث.' }, 400);
@@ -347,7 +400,7 @@ export default {
           let parsed;
           try { parsed = new URL(url); } catch (_) { return responseJson({ error: 'invalid_item_url', message: 'رابط المنتج غير صالح.' }, 400); }
           const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-          if (parsed.protocol !== 'https:' || !['1688.com', 'taobao.com', 'tmall.com'].some(domain => host === domain || host.endsWith(`.${domain}`))) return responseJson({ error: 'unsupported_item_url', message: 'الرابط لازم يكون من 1688 أو تاوباو أو Tmall.' }, 400);
+          if (parsed.protocol !== 'https:' || !['1688.com', 'taobao.com', 'tmall.com', 'weidian.com'].some(domain => host === domain || host.endsWith(`.${domain}`))) return responseJson({ error: 'unsupported_item_url', message: 'الرابط لازم يكون من 1688 أو تاوباو أو Tmall أو Weidian.' }, 400);
         }
         const goodsId = cleanText(input.goodsId, 300);
         if (!url && !/^[A-Za-z0-9_-]{1,100}$/.test(goodsId)) return responseJson({ error: 'invalid_item', message: 'معرّف المنتج غير صالح.' }, 400);

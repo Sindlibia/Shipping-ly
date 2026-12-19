@@ -103,6 +103,11 @@
       ,"uadStarsApiKey": {
         ".read": false,
         ".write": false
+      },
+      "productSyncVisibility": {
+        ".read": "auth != null",
+        ".write": false,
+        ".validate": "newData.hasChildren(['hideUnavailable','updatedAt']) && newData.child('hideUnavailable').isBoolean() && newData.child('updatedAt').isNumber()"
       }
     },
     "banners": {
@@ -417,6 +422,31 @@
         ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
         ".validate": "newData.isString() && newData.val().matches(/^MM_MW[0-9]{4}$/) && newData.val() === auth.uid"
       }
+    },
+    "product_sync": {
+      ".read": false,
+      ".write": false
+    },
+    "product_sync_lock": {
+      ".read": false,
+      ".write": false
+    },
+    "sync_logs": {
+      ".read": false,
+      ".write": false,
+      ".indexOn": ["startedAt"]
+    },
+    "product_price_history": {
+      ".read": false,
+      ".write": false
+    },
+    "sync_settings": {
+      ".read": false,
+      ".write": false
+    },
+    "marketplace_settings": {
+      ".read": false,
+      ".write": false
     }
   }
 }

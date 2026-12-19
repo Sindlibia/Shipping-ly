@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const worker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
+const functions = await readFile(new URL('../functions/index.js', import.meta.url), 'utf8');
+const rules = JSON.parse(await readFile(new URL('../database.rules.json', import.meta.url), 'utf8'));
 
 test('no demo product catalog or admin control can repopulate an empty store', () => {
   assert.doesNotMatch(html, /DEMO_PRODUCTS|seedData\s*\(|بيانات افتراضية/);
@@ -13,14 +15,18 @@ test('no demo product catalog or admin control can repopulate an empty store', (
   assert.match(html, /onValue\(ref\(db,'products'\), snap => \{[\s\S]*?isLegacyDemoProduct[\s\S]*?state\.products=entries\.filter/);
 });
 
-test('legacy cleanup is restricted to the six known keys and exact name/image pairs', () => {
+test('known legacy demo products are hidden by exact signature and never deleted from Firebase', () => {
   assert.match(html, /LEGACY_DEMO_PRODUCT_SIGNATURES = new Map\(\[/);
   for (const id of ['1', '2', '3', '4', '5', '6']) {
     assert.match(html, new RegExp(`\\['${id}', \\[`));
   }
   assert.match(html, /Boolean\(signature&&String\(product\?\.name\|\|'\'\)===signature\[0\]&&String\(product\?\.image\|\|'\'\)===signature\[1\]\)/);
-  assert.match(html, /legacyDemoEntries\.map\(\(\[key\]\)=>remove\(ref\(db,`products\/\$\{key\}`\)\)/);
-  assert.match(html, /legacy demo cleanup requires admin permission/);
+  assert.match(html, /hiddenDemoEntries = productEntries\.filter/);
+  assert.match(html, /productEntries\.filter\(\(\[key\]\)=>!hiddenDemoKeys\.has\(String\(key\)\)\)/);
+  assert.match(html, /hiddenDemoEntries=entries\.filter/);
+  assert.match(html, /entries\.filter\(\(\[key\]\)=>!hiddenDemoKeys\.has\(String\(key\)\)\)/);
+  assert.match(html, /records are deliberately preserved/);
+  assert.doesNotMatch(html, /remove\(ref\(db,`products\/\$\{key\}`\)\)/);
 });
 
 test('UAD Worker verifies Firebase tokens and supports authenticated search and image search', () => {
@@ -42,4 +48,25 @@ test('opening a store does not trigger paid default searches for either source',
   assert.doesNotMatch(html, /currentStore==='taobao'\?'女装':'wireless headphones'/);
   assert.match(html, /const keyword=\(\$\('store-search'\)\?\.value\|\|''\)\.trim\(\)/);
   assert.match(html, /p\.store===currentStore/);
+});
+
+test('Weidian can be saved and loaded for details-only synchronization, not search', () => {
+  assert.match(html, /product-sync-market-weidian[\s\S]{0,120}includes\('weidian'\)/);
+  assert.match(html, /product-sync-market-weidian[\s\S]{0,80}\?\['weidian'\]/);
+  assert.match(html, /UAD v2 موثق لتفاصيل المنتج فقط؛ لا بحث كلمات أو صور/);
+  assert.match(worker, /function itemChannelNumber\(value\)/);
+  assert.match(worker, /if \(channel === 'weidian' \|\| channel === '3'\) return 3/);
+  assert.doesNotMatch(worker.slice(worker.indexOf('function channelNumber'), worker.indexOf('function itemChannelNumber')), /weidian|channel === '3'/);
+  assert.match(worker, /const channel = \['syncItem', 'item'\]\.includes\(action\) \? itemChannelNumber\(input\.channel\) : channelNumber\(input\.channel\)/);
+  assert.match(worker, /action === 'syncItem'[\s\S]*?\['1688\.com', 'taobao\.com', 'tmall\.com', 'weidian\.com'\]/);
+});
+
+test('UAD sync remains admin-only and sync records/settings are client-write protected', () => {
+  assert.match(worker, /\['status', 'test', 'prefill', 'syncItem'\]\.includes\(action\) && !isAdmin\(claims\)/);
+  for (const path of ['product_sync', 'product_sync_lock', 'sync_logs', 'product_price_history', 'sync_settings', 'marketplace_settings']) {
+    assert.equal(rules.rules[path]?.['.read'], false, `${path} must not be client-readable`);
+    assert.equal(rules.rules[path]?.['.write'], false, `${path} must not be client-writable`);
+  }
+  assert.equal(rules.rules.settings.productSyncVisibility['.write'], false);
+  assert.doesNotMatch(functions, /settings\/uadStarsApiKey|saveKey/);
 });

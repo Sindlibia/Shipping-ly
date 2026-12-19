@@ -63,8 +63,8 @@ test('admin status/test probe KV without calling UAD and return zero usage', () 
 });
 
 test('admin prefill estimates cost without UAD and requires confirmation against the latest cache state', () => {
-  assert.match(worker, /\['status', 'test', 'prefill'\]\.includes\(action\)/);
-  const prefill = worker.slice(worker.indexOf("if (action === 'prefill')"), worker.indexOf('const channel = channelNumber(input.channel);'));
+  assert.match(worker, /\['status', 'test', 'prefill', 'syncItem'\]\.includes\(action\)/);
+  const prefill = worker.slice(worker.indexOf("if (action === 'prefill')"), worker.indexOf("const channel = \['syncItem', 'item'\]\.includes(action)"));
   assert.match(prefill, /estimateUnits = uncachedPages \* 3/);
   assert.match(prefill, /if \(input\.confirm !== true\)/);
   assert.match(prefill, /Number\(input\.expectedUnits\) !== estimateUnits/);

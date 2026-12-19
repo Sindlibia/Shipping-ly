@@ -23,7 +23,7 @@ async function makeSigner() {
         iss: 'https://securetoken.google.com/air-and-sea-freight-bill',
         aud: 'air-and-sea-freight-bill', sub: uid, user_id: uid,
         iat: now, auth_time: now, exp: now + 3600,
-        email: 'waleedabodia1994@gmail.com', email_verified: true
+        email: uid.includes('admin') ? 'waleedabodia1994@gmail.com' : 'customer@example.com', email_verified: true
       }));
       const signingInput = `${header}.${payload}`;
       const signature = await webcrypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, encoder.encode(signingInput));
@@ -71,6 +71,9 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       }
       if (path === 'item') {
         calls.item++;
+        if (Number(params.get('channel')) === 3) {
+          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'weidian-1', title: 'Weidian partial detail', price: 11.5, detailUrl: 'https://weidian.com/item.html?itemID=weidian-1', inventory: null } }), { status: 200 });
+        }
         return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'item-1', title: 'Item detail', titleEn: 'Item detail', images: ['https://img.example/detail.jpg'], price: 9, detailUrl: 'https://detail.1688.com/offer/item-1.html', skuList: [] } }), { status: 200 });
       }
     }
@@ -134,6 +137,23 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(itemRepeat.body.usage.units, 0);
     assert.equal(calls.item, 1);
 
+    const beforeDeniedSync = calls.item;
+    const deniedSync = await call('syncItem', 'sync-customer', { url: 'https://weidian.com/item.html?itemID=weidian-1', channel: 3 });
+    assert.equal(deniedSync.status, 403, 'non-admin sync must be rejected before the upstream request');
+    assert.equal(calls.item, beforeDeniedSync);
+    const weidian = await call('syncItem', 'sync-admin', { url: 'https://weidian.com/item.html?itemID=weidian-1', channel: 3 });
+    assert.equal(weidian.status, 200);
+    assert.equal(weidian.body.product.name, 'Weidian partial detail');
+    assert.equal(weidian.body.product.priceCNY, 11.5);
+    assert.equal(weidian.body.product.stock, undefined, 'missing stock must remain unknown, not become zero');
+    assert.equal(weidian.body.product.image, undefined, 'missing image must not be invented');
+    assert.equal(weidian.body.usage.units, 1);
+    assert.equal(calls.item, beforeDeniedSync + 1);
+    const weidianSearch = await call('search', 'search-user', { keyword: 'some product', channel: 3, page: 1, pageSize: 20 });
+    const weidianImageSearch = await call('imageSearch', 'image-user', { imageId: 'some-image', channel: 3, page: 1, pageSize: 20 });
+    assert.equal(weidianSearch.status, 400, 'channel 3 must not be accepted by keyword search');
+    assert.equal(weidianImageSearch.status, 400, 'channel 3 must not be accepted by image search');
+
     const keys = [...kv.values.keys()];
     assert.ok(keys.some(key => key.startsWith('uad:search:')));
     assert.ok(keys.some(key => key.startsWith('uad:image:')));
@@ -151,7 +171,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '27');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '28');
   } finally {
     globalThis.fetch = originalFetch;
   }

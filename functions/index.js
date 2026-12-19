@@ -1,4 +1,5 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp } = require('firebase-admin/app');
 const { getDatabase } = require('firebase-admin/database');
 const { getAuth } = require('firebase-admin/auth');
@@ -10,6 +11,7 @@ const {
   isValidShippingCode
 } = require('./shipping-code-core');
 const { STATUSES: SHIPMENT_STATUSES, createRecord: createShipmentRecord, applyUpdate: applyShipmentUpdate } = require('./shipment-record-core');
+const productSyncCore = require('./product-sync-core');
 
 initializeApp({
   databaseURL: process.env.DATABASE_URL || 'https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app'
@@ -565,93 +567,313 @@ exports.adminManageTracking = onCall({ region: 'europe-west1' }, async (request)
 
 Object.assign(exports, require('./accounting-functions')(db));
 
-// UAD Stars Product API v2 integration. The API key is only read server-side
-// from settings/uadStarsApiKey and is never returned to the browser.
-const UAD_STARS_BASE_URL = 'https://services.uadstars.com/api/v2';
-const UAD_KEY_PATH = 'settings/uadStarsApiKey';
-function cleanUadChannel(value) {
-  const channel = String(value ?? '').toLowerCase();
-  if (channel === 'taobao' || channel === '2') return 2;
-  return 1;
+// Legacy callable retained only to return a clear disabled response; no UAD key is read or stored in RTDB.
+exports.adminManageUadStars = onCall({ region: 'europe-west1', timeoutSeconds: 60 }, async (request) => {
+  await requireAdmin(request);
+  throw new HttpsError('failed-precondition', 'تم إيقاف التكامل القديم. مسارات UAD تمر عبر Cloudflare Worker فقط.');
+});
+
+// Product synchronization is coordinated by Firebase Admin SDK. The UAD key
+// remains exclusively in the existing Cloudflare Worker secret; scheduled
+// functions obtain a short-lived Firebase ID token for the verified SANAD
+// administrator and send only product URLs to the Worker.
+const PRODUCT_SYNC_WORKER_URL = 'https://sanad-uad-proxy.ansbnabwsby.workers.dev';
+const FIREBASE_WEB_API_KEY = 'AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98'; // public Firebase web config key, not a UAD credential
+const PRODUCT_SYNC_SETTINGS_PATH = 'sync_settings';
+const PRODUCT_SYNC_LOCK_PATH = 'product_sync_lock';
+const PRODUCT_SYNC_RUN_BUDGET_MS = 7 * 60 * 1000;
+
+function syncCleanMessage(value) {
+  return String(value || 'تعذر إكمال فحص المنتج.').replace(/cbk_[A-Za-z0-9._-]+/g, '[مخفي]').slice(0, 240);
 }
-function cleanUadText(value, max = 100) { return String(value ?? '').trim().slice(0, max); }
-function requireUadAdmin(request) { return requireAdmin(request); }
-async function getUadApiKey() {
-  const snap = await db.ref(UAD_KEY_PATH).once('value');
-  const stored = snap.val();
-  const key = String(typeof stored === 'string' ? stored : stored?.value || '').trim();
-  if (!key) throw new HttpsError('failed-precondition', 'لم يتم حفظ API Key الخاص بـ UAD Stars بعد.');
-  return key;
-}
-async function callUad(path, params) {
-  const key = await getUadApiKey();
-  const response = await fetch(`${UAD_STARS_BASE_URL}/${path}`, {
-    method: 'POST',
-    headers: { 'X-API-Key': key, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(params)
+
+async function getVerifiedAdminWorkerToken() {
+  const user = await getAuth().getUserByEmail(PROTECTED_ADMIN_EMAIL);
+  if (!user.emailVerified) throw new Error('sync_admin_email_not_verified');
+  const adminFlag = await db.ref(`admins/${user.uid}`).once('value');
+  if (adminFlag.val() !== true) throw new Error('sync_admin_not_authorized');
+  const customToken = await getAuth().createCustomToken(user.uid);
+  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${FIREBASE_WEB_API_KEY}`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ token: customToken, returnSecureToken: true }),
+    signal: AbortSignal.timeout(15000)
   });
-  let payload;
-  try { payload = await response.json(); } catch (_) { payload = {}; }
-  if (!response.ok || payload.ok === false) {
-    const code = response.status === 401 ? 'unauthenticated' : response.status === 429 ? 'resource-exhausted' : response.status === 402 ? 'failed-precondition' : 'internal';
-    console.error('UAD Stars request failed', { path, status: response.status, error: payload.error || 'unknown', requestId: payload.requestId || null });
-    throw new HttpsError(code, cleanUadText(payload.message || `تعذر الاتصال بخدمة UAD Stars (${response.status}).`, 220));
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || typeof payload.idToken !== 'string') throw new Error('sync_admin_id_token_exchange_failed');
+  return payload.idToken;
+}
+
+async function callSyncWorker(idToken, descriptor) {
+  const response = await fetch(PRODUCT_SYNC_WORKER_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ action: 'syncItem', url: descriptor.url, channel: descriptor.channel }),
+    signal: AbortSignal.timeout(20000)
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.error) {
+    const error = new Error(syncCleanMessage(payload.message || payload.error || `Worker HTTP ${response.status}`));
+    error.status = response.status;
+    error.code = String(payload.error || 'worker_error');
+    error.requestId = payload.requestId || null;
+    throw error;
+  }
+  if (!payload.product || typeof payload.product !== 'object') {
+    const error = new Error('استجابة تفاصيل المنتج من Worker غير مكتملة.');
+    error.status = 502;
+    error.code = 'invalid_worker_response';
+    throw error;
   }
   return payload;
 }
-function normaliseUadSearchRecord(record, channel) {
-  if (!record || !record.goodsId) return null;
-  return {
-    goodsId: String(record.goodsId), title: cleanUadText(record.title || 'منتج بدون اسم', 200),
-    image: cleanUadText(record.image || '', 2000), priceCNY: Number(record.price) >= 0 ? Number(record.price) : null,
-    priceUSD: Number(record.priceCurrency) >= 0 ? Number(record.priceCurrency) : null,
-    stock: Number.isFinite(Number(record.inventory)) ? Number(record.inventory) : 0,
-    store: channel === 2 ? 'taobao' : '1688', channel, monthSold: Number(record.monthSold) || 0
-  };
+
+async function acquireProductSyncLock(owner) {
+  const now = Date.now();
+  const result = await db.ref(PRODUCT_SYNC_LOCK_PATH).transaction((current) => {
+    if (current?.leaseUntil > now) return;
+    return { owner, startedAt: now, leaseUntil: now + 15 * 60 * 1000 };
+  });
+  return result.committed && result.snapshot.val()?.owner === owner;
 }
-function normaliseUadItem(payload, channel) {
-  const data = payload?.data || {};
-  const skus = Array.isArray(data.skuList) ? data.skuList : [];
-  const prices = skus.map(s => Number(s.price)).filter(Number.isFinite).filter(v => v >= 0);
-  const priceCNY = Number.isFinite(Number(data.price)) && Number(data.price) > 0 ? Number(data.price) : (prices.length ? Math.min(...prices) : NaN);
-  const images = Array.isArray(data.images) ? data.images.filter(Boolean).map(String).slice(0, 20) : [];
-  const sourceUrl = cleanUadText(data.detailUrl || payload.sourceUrl || '', 2000);
-  const store = channel === 2 ? 'taobao' : '1688';
-  if (!data.title && !data.titleEn) throw new HttpsError('failed-precondition', 'لم تُرجع الخدمة اسماً صالحاً للمنتج.');
-  if (!Number.isFinite(priceCNY) || priceCNY < 0) throw new HttpsError('failed-precondition', 'لم تُرجع الخدمة سعراً صالحاً للمنتج.');
-  if (!images[0] || !sourceUrl) throw new HttpsError('failed-precondition', 'المنتج لا يحتوي صورة ورابطاً صالحين.');
-  return { id: String(data.goodsId || payload.goodsId || Date.now()), name: cleanUadText(data.titleEn || data.title, 200), description: cleanUadText(data.title || data.description?.replace(/<[^>]*>/g, ' ') || '', 1000), priceCNY, currency: 'CNY', image: images[0], images, url: sourceUrl, sourceUrl, store, category: cleanUadText(data.categoryName || 'منتجات مستوردة', 100), stock: Number.isFinite(Number(data.stock)) ? Number(data.stock) : 0, originalProduct: { uadStars: true, goodsId: String(data.goodsId || payload.goodsId || ''), channel, shopName: cleanUadText(data.shopName || '', 160), skuList: skus.slice(0, 100) }, translation: { titleEn: cleanUadText(data.titleEn || '', 200) }, importedAt: Date.now() };
+
+async function releaseProductSyncLock(owner) {
+  await db.ref(PRODUCT_SYNC_LOCK_PATH).transaction((current) => current?.owner === owner ? null : undefined);
 }
-exports.adminManageUadStars = onCall({ region: 'europe-west1', timeoutSeconds: 60 }, async (request) => {
-  const adminUid = await requireUadAdmin(request);
+
+function eligibleSyncProduct(product, settings) {
+  const descriptor = productSyncCore.sourceDescriptor(product);
+  return descriptor.supported && settings.enabledMarketplaces.includes(descriptor.marketplace) ? descriptor : null;
+}
+
+async function runProductSyncBatch({ trigger = 'manual', productId = null, retryOnly = false, adminIdToken = null } = {}) {
+  const now = Date.now();
+  const owner = `${trigger}_${now}_${require('node:crypto').randomUUID().slice(0, 8)}`;
+  const lockAcquired = await acquireProductSyncLock(owner);
+  if (!lockAcquired) return { acquired: false, status: 'already_running', message: 'توجد مزامنة أخرى قيد التنفيذ.' };
+
+  const settingsRef = db.ref(PRODUCT_SYNC_SETTINGS_PATH);
+  const storedSettings = (await settingsRef.once('value')).val() || {};
+  const settings = productSyncCore.normalizeSettings(storedSettings, storedSettings);
+  if (trigger === 'scheduled') {
+    if (!settings.autoEnabled || settings.paused) {
+      await releaseProductSyncLock(owner);
+      return { acquired: false, status: 'paused' };
+    }
+    const dueAt = Number(storedSettings.lastScheduledAt || 0) + settings.intervalMinutes * 60 * 1000;
+    if (storedSettings.lastScheduledAt && now < dueAt) {
+      await releaseProductSyncLock(owner);
+      return { acquired: false, status: 'not_due', nextScheduledAt: dueAt };
+    }
+  }
+
+  const runId = `run_${now}_${owner.slice(-8)}`;
+  let finalResult;
+  try {
+    const idToken = adminIdToken || await getVerifiedAdminWorkerToken();
+    const products = (await db.ref('products').once('value')).val() || {};
+    const allProductEntries = Object.entries(products).filter(([, product]) => product && typeof product === 'object');
+    let entries = [...allProductEntries];
+    const unsupportedMarketplaceCount = allProductEntries.filter(([, product]) => !productSyncCore.sourceDescriptor(product).supported).length;
+    const syncStates = (await db.ref('product_sync').once('value')).val() || {};
+    if (productId) entries = entries.filter(([key]) => key === String(productId));
+    if (retryOnly) entries = entries.filter(([key]) => ['error', 'temporarily_unavailable'].includes(syncStates[key]?.result) || ['temporarily_unavailable'].includes(syncStates[key]?.availabilityStatus));
+    entries = entries.map(([key, product]) => ({ key, product, descriptor: eligibleSyncProduct(product, settings) })).filter(entry => entry.descriptor);
+    entries.sort((a, b) => a.key.localeCompare(b.key));
+
+    const cursor = productId || retryOnly ? '' : String(storedSettings.lastProductKey || '');
+    if (cursor && entries.length) {
+      const start = entries.findIndex(entry => entry.key > cursor);
+      if (start > 0) entries = entries.slice(start).concat(entries.slice(0, start));
+    }
+    const batchSize = productId ? 1 : Math.min(settings.batchSize, entries.length);
+    const batch = entries.slice(0, batchSize);
+    let processed = 0; let succeeded = 0; let failed = 0; let priceChanged = 0; let unitsUsed = 0; let stopReason = null;
+    const itemResults = [];
+    const startAt = Date.now();
+
+    const startUpdate = {
+      currentRun: { runId, trigger, status: 'running', startedAt: now, completed: 0, total: batch.length },
+      lastRunStartedAt: now,
+      ...(trigger === 'scheduled' ? { lastScheduledAt: now } : {})
+    };
+    await settingsRef.update(startUpdate);
+
+    for (const entry of batch) {
+      if (Date.now() - startAt >= PRODUCT_SYNC_RUN_BUDGET_MS) { stopReason = 'execution_budget'; break; }
+      if (trigger === 'scheduled') {
+        const latestSettings = (await settingsRef.once('value')).val() || {};
+        if (latestSettings.paused === true) { stopReason = 'paused'; break; }
+      }
+      const { key, product, descriptor } = entry;
+      const checkedAt = Date.now();
+      let workerResult = null; let failure = null;
+      const attempts = settings.retryAttempts + 1;
+      for (let attempt = 0; attempt < attempts; attempt++) {
+        try {
+          workerResult = await callSyncWorker(idToken, descriptor);
+          break;
+        } catch (error) {
+          failure = error;
+          if (!productSyncCore.isRetryableStatus(error.status || 0, error.code) || attempt + 1 >= attempts) break;
+          await new Promise(resolve => setTimeout(resolve, Math.min(4000, 1000 * (2 ** attempt))));
+        }
+      }
+
+      const updates = {};
+      const syncPath = `product_sync/${key}`;
+      const previousState = syncStates[key] || {};
+      const oldAvailability = previousState.availabilityStatus || product.availabilityStatus || 'unknown';
+      if (workerResult) {
+        const source = workerResult.product;
+        const result = productSyncCore.buildProductPatch(product, source, checkedAt, { autoHideUnavailable: settings.autoHideUnavailable });
+        for (const [field, value] of Object.entries(result.patch)) updates[`products/${key}/${field}`] = value;
+        const changed = result.priceChanged;
+        if (changed) {
+          priceChanged++;
+          const historyId = `${checkedAt}_${require('node:crypto').randomUUID().slice(0, 8)}`;
+          updates[`product_price_history/${key}/${historyId}`] = {
+            productId: key, marketplace: descriptor.marketplace, sourceUrl: descriptor.url,
+            previousPrice: result.previousPrice, currentPrice: result.currentPrice,
+            currency: 'CNY', changedAt: checkedAt, runId
+          };
+        }
+        const sourceUrl = productSyncCore.sourceDescriptor(product).url;
+        const currentPrice = result.currentPrice ?? (Number.isFinite(Number(product.priceCNY)) ? Number(product.priceCNY) : null);
+        updates[syncPath] = {
+          productId: key, marketplace: descriptor.marketplace, originalUrl: sourceUrl,
+          lastCheckedAt: checkedAt, lastSuccessfulCheck: checkedAt,
+          previousPrice: changed ? result.previousPrice : (previousState.currentPrice ?? currentPrice),
+          currentPrice,
+          availabilityStatus: result.availability === 'unknown' ? (previousState.availabilityStatus || 'unknown') : result.availability,
+          result: 'success', error: null,
+          lastPriceChangedAt: changed ? checkedAt : (previousState.lastPriceChangedAt || null),
+          updatedAt: checkedAt
+        };
+        unitsUsed += Number(workerResult.usage?.units) || 0;
+        succeeded++;
+        itemResults.push({ productId: key, marketplace: descriptor.marketplace, previousPrice: result.previousPrice, newPrice: currentPrice, previousAvailability: oldAvailability, newAvailability: result.availability, result: 'success', priceChanged: changed, units: Number(workerResult.usage?.units) || 0 });
+      } else {
+        const transient = productSyncCore.isRetryableStatus(failure?.status || 0, failure?.code);
+        const availability = transient ? 'temporarily_unavailable' : 'unknown';
+        updates[syncPath] = {
+          productId: key, marketplace: descriptor.marketplace, originalUrl: descriptor.url,
+          lastCheckedAt: checkedAt, lastSuccessfulCheck: previousState.lastSuccessfulCheck || null,
+          previousPrice: previousState.currentPrice ?? (Number.isFinite(Number(product.priceCNY)) ? Number(product.priceCNY) : null),
+          currentPrice: Number.isFinite(Number(product.priceCNY)) ? Number(product.priceCNY) : null,
+          availabilityStatus: availability, result: 'error',
+          error: syncCleanMessage(failure?.message), errorCode: String(failure?.code || 'worker_error'), updatedAt: checkedAt
+        };
+        failed++;
+        itemResults.push({ productId: key, marketplace: descriptor.marketplace, previousPrice: Number.isFinite(Number(product.priceCNY)) ? Number(product.priceCNY) : null, newPrice: Number.isFinite(Number(product.priceCNY)) ? Number(product.priceCNY) : null, previousAvailability: oldAvailability, newAvailability: availability, result: 'error', error: syncCleanMessage(failure?.message), errorCode: String(failure?.code || 'worker_error') });
+        if (failure?.code === 'daily_limit' || failure?.status === 401 || failure?.status === 402) { stopReason = failure.code || `http_${failure.status}`; }
+      }
+      await db.ref().update(updates);
+      processed++;
+      await settingsRef.update({ 'currentRun/completed': processed, 'currentRun/updatedAt': Date.now() });
+      if (stopReason) break;
+    }
+
+    const finishedAt = Date.now();
+    const latestCursor = batch[processed - 1]?.key || storedSettings.lastProductKey || '';
+    const runStatus = failed ? (succeeded ? 'partial' : 'error') : stopReason ? 'partial' : 'success';
+    const summary = {
+      runId, trigger, status: runStatus, startedAt: now, finishedAt,
+      totalCandidates: entries.length, batchSize: batch.length, processed, succeeded, failed,
+      priceChanged, unitsUsed, unsupportedMarketplaceCount,
+      stopReason, lastProductKey: latestCursor
+    };
+    const settingsUpdate = {
+      currentRun: { ...summary, status: 'finished' }, lastRunFinishedAt: finishedAt,
+      lastRunStatus: runStatus, lastProductKey: latestCursor,
+      ...(succeeded > 0 && failed === 0 && !stopReason ? { lastSuccessfulAt: finishedAt } : {})
+    };
+    await settingsRef.update(settingsUpdate);
+    await db.ref(`sync_logs/${runId}`).set({ ...summary, items: itemResults });
+    console.log(JSON.stringify({ event: 'product_sync_finished', runId, trigger, status: runStatus, processed, succeeded, failed, priceChanged, unitsUsed, stopReason }));
+    finalResult = { acquired: true, ...summary };
+  } catch (error) {
+    const finishedAt = Date.now();
+    const message = syncCleanMessage(error?.message || error);
+    await db.ref(`sync_logs/${runId}`).set({ runId, trigger, status: 'error', startedAt: now, finishedAt, processed: 0, succeeded: 0, failed: 1, error: message });
+    await settingsRef.update({ lastRunFinishedAt: finishedAt, lastRunStatus: 'error', currentRun: { runId, trigger, status: 'error', startedAt: now, finishedAt, error: message } }).catch(() => {});
+    console.error(JSON.stringify({ event: 'product_sync_failed', runId, trigger, message }));
+    finalResult = { acquired: true, runId, status: 'error', error: message };
+  } finally {
+    await releaseProductSyncLock(owner).catch(() => {});
+  }
+  return finalResult;
+}
+
+exports.adminProductSync = onCall({ region: 'europe-west1', timeoutSeconds: 540 }, async (request) => {
+  const adminUid = await requireAdmin(request);
   const data = request.data || {};
   const action = String(data.action || '');
-  if (action === 'saveKey') {
-    const key = cleanUadText(data.apiKey, 300);
-    if (!/^cbk_[A-Za-z0-9._-]{10,}$/.test(key)) throw new HttpsError('invalid-argument', 'صيغة API Key غير صالحة.');
-    await db.ref(UAD_KEY_PATH).set({ value: key, updatedAt: Date.now(), updatedBy: adminUid });
-    return { saved: true, masked: `${key.slice(0, 5)}••••${key.slice(-4)}` };
+  if (action === 'get') {
+    const [productsSnapshot, syncSnapshot, settingsSnapshot, logsSnapshot, marketsSnapshot] = await Promise.all([
+      db.ref('products').once('value'), db.ref('product_sync').once('value'),
+      db.ref(PRODUCT_SYNC_SETTINGS_PATH).once('value'),
+      db.ref('sync_logs').orderByChild('startedAt').limitToLast(30).once('value'),
+      db.ref('marketplace_settings').once('value')
+    ]);
+    const products = productsSnapshot.val() || {};
+    const syncRecords = syncSnapshot.val() || {};
+    delete syncRecords.lock;
+    const settings = productSyncCore.normalizeSettings(settingsSnapshot.val() || {}, settingsSnapshot.val() || {});
+    const records = Object.values(syncRecords);
+    const available = records.filter(record => record?.availabilityStatus === 'available').length;
+    const unavailable = records.filter(record => record?.availabilityStatus === 'unavailable').length;
+    const errors = records.filter(record => record?.result === 'error').length;
+    const logs = Object.values(logsSnapshot.val() || {}).sort((a, b) => Number(b.startedAt || 0) - Number(a.startedAt || 0)).slice(0, 20);
+    const marketsStored = marketsSnapshot.val() || {};
+    const marketplaces = productSyncCore.REQUESTED_MARKETPLACES.map(marketplace => ({
+      marketplace,
+      supportedByUad: Object.hasOwn(productSyncCore.SUPPORTED_MARKETPLACES, marketplace),
+      enabled: settings.enabledMarketplaces.includes(marketplace),
+      apiStatus: Object.hasOwn(productSyncCore.SUPPORTED_MARKETPLACES, marketplace) ? 'worker_required' : 'unsupported',
+      lastSuccessfulCheck: marketsStored[marketplace]?.lastSuccessfulCheck || null,
+      productCount: Object.values(products).filter(product => String(product?.store || '').toLowerCase() === marketplace).length,
+      failedChecks: records.filter(record => record?.marketplace === marketplace && record?.result === 'error').length
+    }));
+    const nextScheduledAt = settings.autoEnabled && !settings.paused ? Number((settingsSnapshot.val() || {}).lastScheduledAt || 0) + settings.intervalMinutes * 60 * 1000 : null;
+    return {
+      settings, stats: { totalProducts: Object.keys(products).length, available, unavailable, priceUpdated: records.filter(record => record?.lastPriceChangedAt && Date.now() - record.lastPriceChangedAt < 24 * 60 * 60 * 1000).length, errors },
+      lastSuccessfulAt: (settingsSnapshot.val() || {}).lastSuccessfulAt || null,
+      nextScheduledAt, currentRun: (settingsSnapshot.val() || {}).currentRun || null,
+      marketplaces, logs, requestedBy: adminUid
+    };
   }
-  if (action === 'status') {
-    const snap = await db.ref(UAD_KEY_PATH).once('value');
-    const value = snap.val(); const key = typeof value === 'string' ? value : value?.value;
-    return { configured: Boolean(String(key || '').trim()), updatedAt: value?.updatedAt || null };
+  if (action === 'saveSettings') {
+    const old = (await db.ref(PRODUCT_SYNC_SETTINGS_PATH).once('value')).val() || {};
+    const settings = productSyncCore.normalizeSettings(data.settings || {}, old);
+    await Promise.all([
+      db.ref(PRODUCT_SYNC_SETTINGS_PATH).update({ ...settings, updatedAt: Date.now(), updatedBy: adminUid }),
+      db.ref('marketplace_settings').update(Object.fromEntries(productSyncCore.REQUESTED_MARKETPLACES.map(market => [market, {
+        enabled: settings.enabledMarketplaces.includes(market), supportedByUad: Object.hasOwn(productSyncCore.SUPPORTED_MARKETPLACES, market),
+        updatedAt: Date.now(), updatedBy: adminUid
+      }]))),
+      db.ref('settings/productSyncVisibility').set({ hideUnavailable: settings.autoHideUnavailable, updatedAt: Date.now() })
+    ]);
+    return { saved: true, settings };
   }
-  if (action === 'test') {
-    const keyword = cleanUadText(data.keyword || 'shoes', 100);
-    const result = await callUad('search', { keyword, channel: String(cleanUadChannel(data.channel)), page: '1', pageSize: '1' });
-    return { ok: true, requestId: result.requestId || null, usage: result.usage || null, count: Array.isArray(result.data?.records) ? result.data.records.length : 0 };
+  if (action === 'stop' || action === 'resume') {
+    const old = (await db.ref(PRODUCT_SYNC_SETTINGS_PATH).once('value')).val() || {};
+    const settings = productSyncCore.normalizeSettings({ ...old, paused: action === 'stop' }, old);
+    await db.ref(PRODUCT_SYNC_SETTINGS_PATH).update({ ...settings, updatedAt: Date.now(), updatedBy: adminUid });
+    return { saved: true, paused: settings.paused };
   }
-  if (action === 'search') {
-    const keyword = cleanUadText(data.keyword, 100); if (keyword.length < 2) throw new HttpsError('invalid-argument', 'اكتب كلمتين على الأقل للبحث.');
-    const channel = cleanUadChannel(data.channel); const page = Math.min(100, Math.max(1, Number(data.page) || 1)); const pageSize = Math.min(20, Math.max(1, Number(data.pageSize) || 10));
-    const result = await callUad('search', { keyword, channel: String(channel), page: String(page), pageSize: String(pageSize) });
-    return { requestId: result.requestId || null, page: result.page || null, usage: result.usage || null, records: (result.data?.records || []).map(r => normaliseUadSearchRecord(r, channel)).filter(Boolean) };
+  if (action === 'runNow' || action === 'retryFailed' || action === 'syncProduct') {
+    if (action === 'syncProduct' && !/^[^.#$/\[\]]{1,180}$/.test(String(data.productId || ''))) throw new HttpsError('invalid-argument', 'اختر منتجاً صالحاً من القائمة.');
+    const authorization = request.rawRequest?.headers?.authorization || request.rawRequest?.get?.('authorization') || '';
+    const callerIdToken = String(data.workerIdToken || /^Bearer\s+(.+)$/i.exec(String(authorization))?.[1] || '').slice(0, 5000) || null;
+    const result = await runProductSyncBatch({
+      trigger: 'manual', productId: action === 'syncProduct' ? String(data.productId) : null,
+      retryOnly: action === 'retryFailed', adminIdToken: callerIdToken
+    });
+    return result;
   }
-  if (action === 'item') {
-    const channel = cleanUadChannel(data.channel); const params = { channel: String(channel) };
-    if (data.url) params.url = cleanUadText(data.url, 2000); else if (data.goodsId) params.goodsId = cleanUadText(data.goodsId, 300); else throw new HttpsError('invalid-argument', 'رابط المنتج أو goodsId مطلوب.');
-    const result = await callUad('item', params); return { requestId: result.requestId || null, usage: result.usage || null, product: normaliseUadItem(result, channel) };
-  }
-  throw new HttpsError('invalid-argument', 'عملية UAD Stars غير معروفة.');
+  throw new HttpsError('invalid-argument', 'عملية مزامنة المنتجات غير معروفة.');
 });
+
+exports.syncProductsHourly = onSchedule({
+  schedule: 'every 60 minutes', timeZone: 'Africa/Tripoli', region: 'europe-west1', timeoutSeconds: 540
+}, async () => runProductSyncBatch({ trigger: 'scheduled' }));
