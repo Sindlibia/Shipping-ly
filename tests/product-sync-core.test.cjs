@@ -6,6 +6,11 @@ const core = require('../functions/product-sync-core');
 test('accepts only source URLs that map to documented UAD marketplace channels', () => {
   assert.deepEqual(core.sourceDescriptor({ store: '1688', sourceUrl: 'https://detail.1688.com/offer/123.html' }).channel, 1);
   assert.deepEqual(core.sourceDescriptor({ store: 'taobao', url: 'https://item.taobao.com/item.htm?id=opaque' }).channel, 2);
+  const tmall = core.sourceDescriptor({ store: 'tmall', sourceUrl: 'https://detail.tmall.com/item.htm?id=opaque' });
+  assert.equal(tmall.channel, 2);
+  assert.equal(tmall.marketplace, 'tmall');
+  assert.equal(tmall.capability, 'details_only');
+  assert.equal(core.sourceDescriptor({ store: 'taobao', sourceUrl: 'https://detail.tmall.com/item.htm?id=legacy' }).marketplace, 'taobao');
   const weidian = core.sourceDescriptor({ store: 'weidian', sourceUrl: 'https://weidian.com/item.html?itemID=opaque' });
   assert.equal(weidian.channel, 3);
   assert.equal(weidian.capability, 'details_only');
@@ -62,11 +67,11 @@ test('zero stock is an explicit unavailable result; absent stock stays unknown',
 });
 
 test('settings are normalized to safe limits and exclude unsupported marketplaces', () => {
-  const settings = core.normalizeSettings({ intervalMinutes: 15, batchSize: 100, retryAttempts: 10, enabledMarketplaces: ['1688', 'alibaba', 'taobao'] });
+  const settings = core.normalizeSettings({ intervalMinutes: 15, batchSize: 100, retryAttempts: 10, enabledMarketplaces: ['1688', 'alibaba', 'taobao', 'tmall'] });
   assert.equal(settings.intervalMinutes, 60);
   assert.equal(settings.batchSize, 12);
   assert.equal(settings.retryAttempts, 3);
-  assert.deepEqual(settings.enabledMarketplaces.sort(), ['1688', 'taobao']);
+  assert.deepEqual(settings.enabledMarketplaces.sort(), ['1688', 'taobao', 'tmall']);
 });
 
 test('non-retryable authorization, balance, not-found and daily-cap errors stay non-retryable', () => {

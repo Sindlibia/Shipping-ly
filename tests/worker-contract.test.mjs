@@ -19,6 +19,13 @@ test('search validation caps pages and emits application-normalized records', ()
   assert.match(worker, /current: Math\.max[\s\S]*?pages: Math\.max/);
 });
 
+test('Tmall is details-only: item requests allow channel 2 while keyword/image search reject Tmall as a channel alias', () => {
+  assert.match(worker, /if \(channel === 'tmall'\) return 2/);
+  assert.match(worker, /function channelNumber\(value\)[\s\S]*?channel === 'taobao'[\s\S]*?throw Object\.assign/);
+  assert.match(worker, /\['syncItem', 'item'\]\.includes\(action\) \? itemChannelNumber\(input\.channel\) : channelNumber\(input\.channel\)/);
+  assert.match(worker, /sourceHost\.endsWith\('\.tmall\.com'\) \? 'tmall'/);
+});
+
 test('UAD calls time out and reject malformed success payloads without defaulting unknown inventory to zero', () => {
   assert.match(worker, /AbortSignal\.timeout\(UAD_TIMEOUT_MS\)/);
   assert.match(worker, /payload\?\.ok !== true/);

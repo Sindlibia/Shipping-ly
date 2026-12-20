@@ -65,12 +65,13 @@ function cleanText(value, max = 200) { return String(value ?? '').trim().slice(0
 function channelNumber(value) {
   const channel = String(value ?? '').trim().toLowerCase();
   if (!channel || channel === '1688' || channel === '1') return 1;
-  if (channel === 'taobao' || channel === 'tmall' || channel === '2') return 2;
+  if (channel === 'taobao' || channel === '2') return 2;
   throw Object.assign(new Error('المنصة غير مدعومة. اختر 1688 أو تاوباو.'), { status: 400 });
 }
 function itemChannelNumber(value) {
   const channel = String(value ?? '').trim().toLowerCase();
   if (channel === 'weidian' || channel === '3') return 3;
+  if (channel === 'tmall') return 2;
   return channelNumber(value);
 }
 function enforceUserRateLimit(uid, units) {
@@ -176,7 +177,9 @@ function normaliseItem(payload, channel) {
   const sourceUrl = cleanText(payload?.sourceUrl || data.detailUrl || data.sourceUrl || data.url || '', 2000);
   const name = cleanText(data.titleEn || data.title || data.name || '', 200);
   if (!name || !Number.isFinite(priceCNY) || priceCNY < 0 || !image || !sourceUrl) throw new Error('لم تُرجع UAD Stars اسماً وسعراً وصورة ورابطاً صالحاً للمنتج.');
-  const store = channel === 3 ? 'weidian' : channel === 2 ? 'taobao' : '1688';
+  let sourceHost = '';
+  try { sourceHost = new URL(sourceUrl).hostname.toLowerCase(); } catch (_) {}
+  const store = channel === 3 ? 'weidian' : channel === 2 ? (sourceHost === 'tmall.com' || sourceHost.endsWith('.tmall.com') ? 'tmall' : 'taobao') : '1688';
   const specs = Array.isArray(data.propertiesVOList) ? data.propertiesVOList.map(property => `${property.propName || property.name || ''}: ${property.valueName || property.value || ''}`).filter(value => !value.startsWith(': ')).join('\n') : '';
   const description = typeof data.description === 'string' ? data.description : '';
   return {

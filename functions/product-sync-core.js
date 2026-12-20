@@ -3,9 +3,10 @@
 const SUPPORTED_MARKETPLACES = Object.freeze({
   '1688': { channel: 1, hosts: ['1688.com'], uad: 'details+search+image_search' },
   taobao: { channel: 2, hosts: ['taobao.com', 'tmall.com'], uad: 'details+search+image_search' },
+  tmall: { channel: 2, hosts: ['tmall.com'], uad: 'details_only' },
   weidian: { channel: 3, hosts: ['weidian.com'], uad: 'details_only' }
 });
-const REQUESTED_MARKETPLACES = Object.freeze(['1688', 'taobao', 'weidian', 'alibaba', 'aliexpress', 'pinduoduo']);
+const REQUESTED_MARKETPLACES = Object.freeze(['1688', 'taobao', 'tmall', 'weidian', 'alibaba', 'aliexpress', 'pinduoduo']);
 const AVAILABILITY = Object.freeze(['available', 'unavailable', 'temporarily_unavailable', 'unknown', 'checking']);
 
 function sourceDescriptor(product) {
@@ -16,12 +17,13 @@ function sourceDescriptor(product) {
   try { parsed = new URL(rawUrl); } catch (_) { return { supported: false, status: 'unknown', reason: 'invalid_source_url' }; }
   if (parsed.protocol !== 'https:') return { supported: false, status: 'unknown', reason: 'source_url_not_https' };
   const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-  const detected = Object.entries(SUPPORTED_MARKETPLACES).find(([, config]) => config.hosts.some(domain => host === domain || host.endsWith(`.${domain}`)));
+  const currentStore = String(product.store || '').toLowerCase();
+  const hostIsTmall = host === 'tmall.com' || host.endsWith('.tmall.com');
+  const detectedMarketplace = hostIsTmall && currentStore === 'tmall' ? 'tmall' : hostIsTmall ? 'taobao' : null;
+  const detected = detectedMarketplace ? [detectedMarketplace, SUPPORTED_MARKETPLACES[detectedMarketplace]] : Object.entries(SUPPORTED_MARKETPLACES).find(([, config]) => config.hosts.some(domain => host === domain || host.endsWith(`.${domain}`)));
   if (!detected) return { supported: false, status: 'unknown', marketplace: String(product.store || 'unknown').toLowerCase(), reason: 'marketplace_not_supported_by_uad' };
   const [marketplace, config] = detected;
-  const currentStore = String(product.store || '').toLowerCase();
-  const normalizedCurrent = currentStore === 'tmall' ? 'taobao' : currentStore;
-  if (normalizedCurrent && normalizedCurrent !== marketplace) return { supported: false, status: 'unknown', marketplace, reason: 'store_url_mismatch' };
+  if (currentStore && currentStore !== marketplace) return { supported: false, status: 'unknown', marketplace, reason: 'store_url_mismatch' };
   return { supported: true, marketplace, channel: config.channel, url: parsed.href, capability: config.uad };
 }
 
