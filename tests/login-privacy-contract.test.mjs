@@ -47,6 +47,6 @@ test('auth state cleanup isolates unsubscribe failures so they cannot block sign
 });
 
 test('service worker version changes to deliver the fix to installed phones', () => {
-  assert.match(html, /service-worker\.js\?v=21/);
-  assert.match(worker, /sanad-pwa-v21/);
+  assert.match(html, /service-worker\.js\?v=22/);
+  assert.match(worker, /sanad-pwa-v22/);
 });

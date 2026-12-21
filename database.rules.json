@@ -447,6 +447,24 @@
     "marketplace_settings": {
       ".read": false,
       ".write": false
+    },
+    "bulk_import_schedule_jobs": {
+      ".read": false,
+      ".write": false,
+      ".indexOn": ["active", "updatedAt", "nextRunAt"]
+    },
+    "bulk_import_schedule_settings": {
+      ".read": false,
+      ".write": false
+    },
+    "bulk_import_schedule_lock": {
+      ".read": false,
+      ".write": false
+    },
+    "bulk_import_schedule_logs": {
+      ".read": false,
+      ".write": false,
+      ".indexOn": ["at"]
     }
   }
 }
