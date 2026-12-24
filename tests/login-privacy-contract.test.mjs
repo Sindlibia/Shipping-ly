@@ -19,6 +19,13 @@ test('email and phone entry buttons remain clickable and consent failures are vi
   assert.match(html, /signInWithPhoneNumber\(auth,phone,phoneRecaptchaVerifier\)/);
 });
 
+test('Firebase authentication module contains only one requireAdmin declaration', () => {
+  const authModule = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1] || '';
+  const declarations = authModule.match(/\bfunction\s+requireAdmin\s*\(/g) || [];
+  assert.equal(declarations.length, 1, 'duplicate top-level declarations prevent the whole ES module from starting');
+  assert.match(authModule, /state\.adminPermissionResolved && state\.isAdmin === true/);
+});
+
 test('reading and accepting the current privacy policy is required before authentication', () => {
   assert.match(html, /sanad_privacy_policy_read_version/);
   assert.match(html, /window\.sanadHasLegalConsent=\(\)=>hasConsent\(\)&&hasReadPolicy\(\)/);
