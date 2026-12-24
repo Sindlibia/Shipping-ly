@@ -903,144 +903,16 @@ function bulkImportLogPayload(jobId, job, now, result, error = '') {
   };
 }
 
-async function translateScheduledField(value) {
-  const source = String(value || '').trim();
-  if (!source) return { text: '', status: 'empty' };
-  if (!bulkImportScheduleCore.hasChineseText(source)) return { text: source, status: 'not_needed' };
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 9000);
-  try {
-    if (source.length > 4000) return { text: source, status: 'failed', error: 'النص طويل للترجمة الآلية؛ احتفظنا بالأصل للمراجعة.' };
-    const endpoint = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=ar&dt=t&q=${encodeURIComponent(source.slice(0, 4000))}`;
-    const response = await fetch(endpoint, { signal: controller.signal, headers: { Accept: 'application/json' } });
-    if (!response.ok) throw new Error(`خدمة الترجمة أعادت ${response.status}`);
-    const payload = await response.json();
-    const translated = Array.isArray(payload?.[0]) ? payload[0].map(part => part?.[0] || '').join('').trim() : '';
-    if (!translated || bulkImportScheduleCore.hasChineseText(translated)) return { text: source, status: 'failed', error: 'الترجمة غير مكتملة؛ راجع النص يدوياً' };
-    return { text: translated, status: 'translated' };
-  } catch (error) {
-    return { text: source, status: 'failed', error: error?.name === 'AbortError' ? 'انتهت مهلة الترجمة' : String(error?.message || 'تعذر الوصول لخدمة الترجمة').slice(0, 300) };
-  } finally { clearTimeout(timeout); }
-}
-
-async function extractScheduledProduct(job, previousResult = null) {
-  const valid = bulkImportScheduleCore.validateProductUrl(job.url);
-  if (!valid.valid) throw new Error('الرابط لم يعد ضمن المواقع المدعومة أو لا يستخدم HTTPS.');
-  const target = valid.url.replace(/^https?:\/\//i, '');
-  const readerUrl = `https://r.jina.ai/http://${target}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
-  let page;
-  try {
-    const response = await fetch(readerUrl, { signal: controller.signal, headers: { Accept: 'text/plain', 'User-Agent': 'SANAD product importer/1.0' } });
-    if (!response.ok) throw new Error(`تعذرت قراءة المصدر (${response.status}).`);
-    page = (await response.text()).slice(0, 1_500_000);
-  } catch (error) {
-    if (error?.name === 'AbortError') throw new Error('انتهت مهلة قراءة المصدر.');
-    throw error;
-  } finally { clearTimeout(timeout); }
-  if (/captcha|robot check|verify you are human|access denied|安全验证|验证码/i.test(page.slice(0, 8000))) throw new Error('المصدر رفض القراءة الآلية أو طلب تحققاً؛ يلزم فحص الرابط يدوياً.');
-  const contentFingerprint = createHash('sha256').update(page).digest('hex');
-  if (previousResult?.contentFingerprint === contentFingerprint && previousResult?.translation?.status === 'complete' && previousResult?.translated && previousResult?.source) return { unchanged: true, contentFingerprint, url: valid.url, platform: valid.platform };
-  const extracted = bulkImportScheduleCore.extractProductData(page, valid.url, valid.platform);
-  if (!extracted.name && !extracted.images.length && !extracted.description && !extracted.specifications && extracted.priceStatus === 'missing') throw new Error('لم تُستخرج بيانات منتج كافية من الصفحة.');
-  return { ...extracted, contentFingerprint };
-}
-
-async function processScheduledBulkImports({ force = false, trigger = 'scheduled', maxBatch = null } = {}) {
-  const now = Date.now();
-  const owner = `${trigger}-${now}-${Math.random().toString(36).slice(2, 10)}`;
-  const lockRef = db.ref(BULK_IMPORT_LOCK_PATH);
-  const lockResult = await lockRef.transaction(current => {
-    if (current?.startedAt && now - Number(current.startedAt) < BULK_IMPORT_LOCK_LEASE_MS) return;
-    return { owner, startedAt: now, trigger };
-  });
-  if (!lockResult.committed) return { acquired: false, skipped: 'lock_held', processed: 0 };
-  try {
-    const settingsRef = db.ref(BULK_IMPORT_SETTINGS_PATH);
-    const [settingsSnapshot, jobsSnapshot] = await Promise.all([
-      settingsRef.once('value'), db.ref(BULK_IMPORT_JOBS_PATH).orderByChild('active').equalTo(true).once('value')
-    ]);
-    const rawSettings = settingsSnapshot.val() || {};
-    const settings = bulkImportScheduleCore.normalizeSettings(rawSettings, rawSettings);
-    if (!force && !settings.enabled) return { acquired: true, skipped: 'disabled', processed: 0 };
-    const batchSize = Math.max(1, Math.min(BULK_IMPORT_ALLOWED_BATCH_SIZE, Number(maxBatch) || settings.batchSize));
-    const jobs = Object.entries(jobsSnapshot.val() || {})
-      .filter(([, job]) => job?.active === true && (force || Number(job.nextRunAt || 0) <= now))
-      .sort((a, b) => Number(a[1].nextRunAt || 0) - Number(b[1].nextRunAt || 0))
-      .slice(0, batchSize);
-    const results = [];
-    await settingsRef.update({ currentRun: { trigger, startedAt: Date.now(), total: jobs.length, completed: 0 } });
-    const updateProgress = () => settingsRef.update({ currentRun: { trigger, startedAt: now, total: jobs.length, completed: results.length, lastProgressAt: Date.now() } }).catch(error => console.warn('bulk import progress update failed', error));
-    for (const [jobId, job] of jobs) {
-      const jobRef = db.ref(`${BULK_IMPORT_JOBS_PATH}/${jobId}`);
-      const runStartedAt = Date.now();
-      try {
-        const prior = job.latestResult;
-        const source = await extractScheduledProduct(job, prior);
-        if (source.unchanged) {
-          const checkedAt = Date.now();
-          const latestResult = { ...prior, checkedAt };
-          const nextRunAt = checkedAt + settings.intervalMinutes * 60 * 1000;
-          await jobRef.update({ latestResult, lastCheckedAt: checkedAt, lastError: '', failureCount: 0, nextRunAt, lastOutcome: 'unchanged_cached', updatedAt: checkedAt });
-          await db.ref(BULK_IMPORT_LOGS_PATH).push(bulkImportLogPayload(jobId, { ...job, latestResult }, runStartedAt, 'unchanged_cached'));
-          results.push({ jobId, result: 'unchanged_cached' });
-          await updateProgress();
-          continue;
-        }
-        const fingerprint = createHash('sha256').update(JSON.stringify(bulkImportScheduleCore.TEXT_FIELDS.map(key => source.originalProduct[key] || ''))).digest('hex');
-        let translated = { ...source };
-        let translation = prior?.translation?.sourceFingerprint === fingerprint ? prior.translation : null;
-    if (translation?.status === 'complete' && prior?.translated) translated = { ...source, ...prior.translated, originalProduct: source.originalProduct, priceCNY: source.priceCNY, priceMinCNY: source.priceMinCNY, priceMaxCNY: source.priceMaxCNY, priceStatus: source.priceStatus, images: source.images, image: source.image, imageValidated: false };
-    else {
-      const fields = {};
-      const translatedFields = [];
-      for (const key of bulkImportScheduleCore.TEXT_FIELDS) {
-        translatedFields.push(await translateScheduledField(source.originalProduct[key]));
-        await new Promise(resolve => setTimeout(resolve, 120));
-      }
-      bulkImportScheduleCore.TEXT_FIELDS.forEach((key, index) => {
-            translated[key] = translatedFields[index].text;
-            fields[key] = { status: translatedFields[index].status, ...(translatedFields[index].error ? { error: translatedFields[index].error } : {}) };
-          });
-          translation = { language: 'ar', sourceFingerprint: fingerprint, translatedAt: Date.now(), provider: 'Google Translate public endpoint', status: Object.values(fields).every(field => ['translated', 'not_needed', 'empty'].includes(field.status)) ? 'complete' : 'partial', fields };
-        }
-        const needsReview = !source.name || !source.images.length || ['missing', 'range', 'ambiguous'].includes(source.priceStatus) || translation.status !== 'complete';
-        const latestResult = {
-          checkedAt: Date.now(), sourceUrl: source.url, source: source.originalProduct, contentFingerprint: source.contentFingerprint,
-          translated: Object.fromEntries(bulkImportScheduleCore.TEXT_FIELDS.map(key => [key, translated[key] || ''])),
-          translation, imageValidated: false, reviewStatus: needsReview ? 'needs_review' : 'ready_for_admin_review',
-          priceCNY: source.priceCNY, priceMinCNY: source.priceMinCNY, priceMaxCNY: source.priceMaxCNY,
-          priceStatus: source.priceStatus, image: source.image, images: source.images
-        };
-        const nextRunAt = Date.now() + settings.intervalMinutes * 60 * 1000;
-        await jobRef.update({ latestResult, lastCheckedAt: latestResult.checkedAt, lastError: '', failureCount: 0, nextRunAt, lastOutcome: 'review', updatedAt: Date.now() });
-        const forLog = { ...job, latestResult };
-        await db.ref(BULK_IMPORT_LOGS_PATH).push(bulkImportLogPayload(jobId, forLog, runStartedAt, 'extracted_for_review'));
-        results.push({ jobId, result: 'extracted_for_review', reviewStatus: latestResult.reviewStatus });
-        await updateProgress();
-      } catch (error) {
-        const message = String(error?.message || error || 'تعذر استخراج الصفحة').slice(0, 500);
-        const failures = Math.min(20, Number(job.failureCount || 0) + 1);
-        const retryMinutes = [60, 180, 360][Math.min(failures - 1, 2)];
-        const nextRunAt = Date.now() + Math.min(settings.intervalMinutes, retryMinutes) * 60 * 1000;
-        await jobRef.update({ lastCheckedAt: Date.now(), lastError: message, failureCount: failures, nextRunAt, lastOutcome: 'error', updatedAt: Date.now() });
-        await db.ref(BULK_IMPORT_LOGS_PATH).push(bulkImportLogPayload(jobId, job, runStartedAt, 'error', message));
-        results.push({ jobId, result: 'error', error: message });
-        await updateProgress();
-      }
-    }
-    await settingsRef.update({ currentRun: null, lastRunAt: Date.now(), lastRunProcessed: results.length, lastRunTrigger: trigger });
-    return { acquired: true, processed: results.length, results };
-  } finally {
-    await lockRef.transaction(current => current?.owner === owner ? null : undefined).catch(error => console.error('bulk import lock release failed', error));
-  }
+async function processScheduledBulkImports() {
+  // Disabled by design: product imports now use administrator-provided files only.
+  return { acquired: false, skipped: 'file_import_only', processed: 0 };
 }
 
 exports.adminManageBulkImportSchedule = onCall({ region: 'europe-west1', timeoutSeconds: 540 }, async request => {
   const adminUid = await requireAdmin(request);
   const data = request.data || {};
   const action = String(data.action || '');
+  if (action !== 'get') throw new HttpsError('failed-precondition', 'تم إيقاف استيراد الروابط والجدولة. استخدم استيراد الملفات من لوحة SANAD.');
   const settingsRef = db.ref(BULK_IMPORT_SETTINGS_PATH);
   if (action === 'get') {
     const [settingsSnapshot, jobsSnapshot, logsSnapshot] = await Promise.all([
