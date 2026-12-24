@@ -33,7 +33,7 @@ test('UAD Worker verifies Firebase tokens and supports authenticated search and 
   assert.match(worker, /crypto\.subtle\.verify\('RSASSA-PKCS1-v1_5'/);
   assert.match(worker, /securetoken@system\.gserviceaccount\.com/);
   assert.doesNotMatch(worker, /const decodeJwt\s*=/);
-  assert.match(worker, /product: normaliseItemForApp\(result, channel\)/);
+  assert.match(worker, /normaliseItemForApp\(result, channel, url \|\| canonicalUadItemUrl\(goodsId, channel\), goodsId\)/);
   assert.match(worker, /descriptionHtml: description\.slice\(0, 40000\), specifications: specs/);
   assert.match(worker, /function normaliseRecords\(payload, channel\)/);
   assert.match(worker, /url: sourceUrl,/);
@@ -57,16 +57,20 @@ test('Weidian can be saved and loaded for details-only synchronization, not sear
   assert.match(worker, /function itemChannelNumber\(value\)/);
   assert.match(worker, /if \(channel === 'weidian' \|\| channel === '3'\) return 3/);
   assert.doesNotMatch(worker.slice(worker.indexOf('function channelNumber'), worker.indexOf('function itemChannelNumber')), /weidian|channel === '3'/);
-  assert.match(worker, /const channel = \['syncItem', 'item'\]\.includes\(action\) \? itemChannelNumber\(input\.channel\) : channelNumber\(input\.channel\)/);
+  assert.match(worker, /let channel = \['syncItem', 'item'\]\.includes\(action\) \? itemChannelNumber\(input\.channel\) : channelNumber\(input\.channel\)/);
   assert.match(worker, /action === 'syncItem'[\s\S]*?\['1688\.com', 'taobao\.com', 'tmall\.com', 'weidian\.com'\]/);
 });
 
 test('UAD sync remains admin-only and sync records/settings are client-write protected', () => {
-  assert.match(worker, /\['status', 'test', 'prefill', 'syncItem'\]\.includes\(action\) && !isAdmin\(claims\)/);
+  assert.match(worker, /\['status', 'test', 'prefill', 'syncItem'\]\.includes\(action\)/);
+  assert.match(worker, /const admin = await isAdmin\(request, claims\)/);
+  assert.match(worker, /if \(!admin\) return responseJson\(\{ error: 'admin_required'/);
   for (const path of ['product_sync', 'product_sync_lock', 'sync_logs', 'product_price_history', 'sync_settings', 'marketplace_settings']) {
     assert.equal(rules.rules[path]?.['.read'], false, `${path} must not be client-readable`);
     assert.equal(rules.rules[path]?.['.write'], false, `${path} must not be client-writable`);
   }
   assert.equal(rules.rules.settings.productSyncVisibility['.write'], false);
+  assert.equal(rules.rules.uad_saved_products['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assert.equal(rules.rules.uad_saved_products['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
   assert.doesNotMatch(functions, /settings\/uadStarsApiKey|saveKey/);
 });

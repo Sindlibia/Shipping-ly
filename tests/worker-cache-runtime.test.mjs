@@ -31,6 +31,8 @@ async function makeSigner() {
     }
   };
 }
+let sharedSignerPromise;
+async function sharedSigner() { if (!sharedSignerPromise) sharedSignerPromise = makeSigner(); return sharedSignerPromise; }
 
 class MemoryKV {
   constructor() { this.values = new Map(); }
@@ -44,15 +46,27 @@ class MemoryKV {
 }
 
 test('Worker status checks KV without UAD and search/item/image results are shared-cache hits', async () => {
-  const signer = await makeSigner();
+  const signer = await sharedSigner();
   const kv = new MemoryKV();
   const env = { UAD_API_KEY: 'runtime-test-secret', UAD_CACHE: kv, UAD_DAILY_LIMIT: '300' };
   const originalFetch = globalThis.fetch;
   const calls = { search: 0, image: 0, item: 0 };
+  const adminUids = new Set(['admin-status', 'sync-admin', 'prefill-admin']);
+  let adminReads = 0;
+  let lastItemUrl = '';
+  let lastItemChannel = null;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') {
       return new Response(JSON.stringify({ keys: [signer.jwk] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (url.startsWith('https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app/admins/')) {
+      adminReads++;
+      const endpoint = new URL(url);
+      assert.equal(init.method, undefined, 'RTDB role lookup uses authenticated GET');
+      assert.ok(endpoint.searchParams.get('auth'), 'Firebase ID token must be passed to the RTDB REST API');
+      const uid = decodeURIComponent(endpoint.pathname.split('/').at(-1).replace(/\.json$/, ''));
+      return new Response(JSON.stringify(adminUids.has(uid)), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     if (url.startsWith('https://services.uadstars.com/api/v2/')) {
       assert.ok(!url.includes('/api/v2//'), `malformed UAD endpoint: ${url}`);
@@ -71,10 +85,16 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       }
       if (path === 'item') {
         calls.item++;
+        lastItemUrl = params.get('url') || '';
+        lastItemChannel = Number(params.get('channel'));
         if (Number(params.get('channel')) === 3) {
           return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'weidian-1', title: 'Weidian partial detail', price: 11.5, detailUrl: 'https://weidian.com/item.html?itemID=weidian-1', inventory: null } }), { status: 200 });
         }
-        return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'item-1', title: 'Item detail', titleEn: 'Item detail', images: ['https://img.example/detail.jpg'], price: 9, detailUrl: 'https://detail.1688.com/offer/item-1.html', skuList: [] } }), { status: 200 });
+        if (lastItemUrl.includes('item-range')) {
+          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'item-range', title: 'Variable SKU item', images: ['https://img.example/range.jpg'], price: 10, detailUrl: lastItemUrl, skuList: [{ price: 10 }, { price: 20 }] } }), { status: 200 });
+        }
+        const itemId = lastItemUrl.match(/\/offer\/([^/.]+)/)?.[1] || new URL(lastItemUrl || 'https://x.invalid/').searchParams.get('id') || 'item-1';
+        return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: itemId, title: 'Item detail', titleEn: 'Item detail', images: ['https://img.example/detail.jpg'], price: 9, detailUrl: lastItemUrl || `https://detail.1688.com/offer/${itemId}.html`, skuList: [] } }), { status: 200 });
       }
     }
     throw new Error(`Unexpected fetch: ${url}`);
@@ -98,6 +118,10 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(status.body.cacheHealthy, true);
     assert.equal(status.body.usage.units, 0);
     assert.deepEqual(calls, { search: 0, image: 0, item: 0 });
+    const deniedStatus = await call('status', 'ordinary-customer');
+    assert.equal(deniedStatus.status, 403, 'an authenticated non-admin must be denied by the RTDB admins record');
+    assert.equal(deniedStatus.body.error, 'admin_required');
+    assert.ok(adminReads >= 2, 'both admin and non-admin permissions must be checked in RTDB');
 
     const first = await call('search', 'search-user', { keyword: 'desk lamp', channel: 1, page: 1, pageSize: 20 });
     assert.equal(first.status, 200);
@@ -136,6 +160,21 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(itemRepeat.body.cached, true);
     assert.equal(itemRepeat.body.usage.units, 0);
     assert.equal(calls.item, 1);
+    const directItem = await call('item', 'direct-item-user', { url: 'https://detail.1688.com/offer/item-2.html', channel: 1 });
+    assert.equal(directItem.status, 200);
+    assert.equal(lastItemUrl, 'https://detail.1688.com/offer/item-2.html', 'the source URL must be POSTed directly to /item');
+    assert.equal(directItem.body.product.id, 'item-2');
+    assert.equal(directItem.body.requestId, 'item-2');
+    const rangedItem = await call('item', 'item-range-user', { url: 'https://detail.1688.com/offer/item-range.html', channel: 1 });
+    assert.equal(rangedItem.body.product.priceCNY, null, 'a lowest SKU must not be guessed as the product price');
+    assert.equal(rangedItem.body.product.priceMinCNY, 10);
+    assert.equal(rangedItem.body.product.priceMaxCNY, 20);
+    assert.equal(rangedItem.body.product.priceVariesBySku, true);
+    assert.equal(rangedItem.body.product.sourcePriceCNY, null);
+    const taobaoItem = await call('item', 'taobao-link-user', { url: 'https://item.taobao.com/item.htm?id=tao-1', channel: 1 });
+    assert.equal(taobaoItem.status, 200);
+    assert.equal(lastItemChannel, 2, 'the source hostname must select Taobao channel even when the client sent channel 1');
+    assert.equal(taobaoItem.body.product.store, 'taobao');
 
     const beforeDeniedSync = calls.item;
     const deniedSync = await call('syncItem', 'sync-customer', { url: 'https://weidian.com/item.html?itemID=weidian-1', channel: 3 });
@@ -171,7 +210,43 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '28');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '31');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('a transient UAD 502 is not persisted in KV and returns the provider requestId', async () => {
+  const signer = await sharedSigner();
+  const kv = new MemoryKV();
+  const env = { UAD_API_KEY: 'runtime-test-secret', UAD_CACHE: kv, UAD_DAILY_LIMIT: '300' };
+  const originalFetch = globalThis.fetch;
+  let upstreamCalls = 0;
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') return new Response(JSON.stringify({ keys: [signer.jwk] }), { status: 200 });
+    if (url.startsWith('https://services.uadstars.com/api/v2/search')) {
+      upstreamCalls++;
+      if (upstreamCalls === 1) return new Response(JSON.stringify({ ok: false, requestId: 'uad-502-test-req', message: 'temporary upstream failure' }), { status: 502 });
+      return new Response(JSON.stringify({ ok: true, requestId: 'uad-recovered', usage: { units: 3 }, page: { current: 1, pages: 1, total: 1 }, data: { records: [{ goodsId: 'recovered-1', title: 'Real recovered item', price: '12', image: 'https://img.example/recovered.jpg' }] } }), { status: 200 });
+    }
+    throw new Error(`Unexpected fetch: ${url}`);
+  };
+  async function search() {
+    const token = await signer.token('transient-uad-user');
+    const response = await worker.fetch(new Request('https://sanad-uad-proxy.test/', { method: 'POST', headers: { origin: 'https://sindlibia.github.io', authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'search', keyword: 'recovery lamp', channel: 1 }) }), env);
+    return { status: response.status, body: await response.json() };
+  }
+  try {
+    const failed = await search();
+    assert.equal(failed.status, 502);
+    assert.equal(failed.body.requestId, 'uad-502-test-req');
+    assert.equal([...kv.values.keys()].some(key => key.startsWith('uad:search:')), false, 'failed provider responses must not be cached');
+    const recovered = await search();
+    assert.equal(recovered.status, 200, 'retry must reach UAD instead of returning the previous cached 502');
+    assert.equal(recovered.body.cached, false);
+    assert.equal(recovered.body.records[0].goodsId, 'recovered-1');
+    assert.equal(upstreamCalls, 2);
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -85,5 +85,26 @@ test('receipt fallback opens the fixed purchases chat and clearly explains manua
 test('admin UAD status reports KV health and remaining daily units without claiming a live UAD test', () => {
   assert.match(html, /KV مربوط ويستجيب للقراءة والكتابة/);
   assert.match(html, /المتبقي/);
-  assert.match(html, /هذا الفحص لم يتصل بـUAD ولم يستهلك وحدات/);
+  assert.match(html, /فحص الإعدادات لا يرسل طلباً إلى UAD ولا يستهلك وحدات/);
+});
+
+test('UAD search and direct-link results persist as Firebase drafts and can be reloaded', () => {
+  assert.match(html, /uad_saved_products/);
+  assert.match(html, /window\.loadUadSavedProducts=async function/);
+  assert.match(html, /await set\(ref\(db,`uad_saved_products\/\$\{draftKey\}`\),draft\)/);
+  assert.match(html, /window\.fetchUadStarsByUrl=async function/);
+  assert.match(html, /adminManageUadStarsCallable\(\{action:'item',url,channel\}\)/);
+  assert.match(html, /window\.searchUadStarsProducts=async function/);
+  assert.match(html, /await saveUadStarsSearchRows\(uadStarsSearchRows,keyword\)/);
+});
+
+test('variable SKU ranges never inherit a guessed search price and require manager price selection before publishing', () => {
+  assert.match(html, /product\.uadDetailsLoaded\?product\.priceCNY/);
+  assert.match(html, /نطاق المواصفات:/);
+  assert.match(html, /اختر سعر المواصفة المناسبة \(CNY\)/);
+  const publish = section('window.publishUadStarsSaved=async function', 'window.productSyncLogCache=[];');
+  assert.match(publish, /uad-price-\$\{index\}/);
+  assert.match(publish, /price<=0/);
+  assert.match(publish, /product\.sourcePriceCNY===null\|\|product\.sourcePriceCNY===undefined\)product\.sourcePriceCNY=price/);
+  assert.match(publish, /product\.priceReviewedByAdmin=true/);
 });

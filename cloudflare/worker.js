@@ -1,6 +1,6 @@
 const ALLOWED_ORIGIN = 'https://sindlibia.github.io';
 const FIREBASE_PROJECT_ID = 'air-and-sea-freight-bill';
-const ADMIN_EMAIL = 'waleedabodia1994@gmail.com';
+const FIREBASE_DATABASE_URL = 'https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app';
 const UAD_BASE = 'https://services.uadstars.com/api/v2';
 const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const RATE_WINDOW_MS = 60 * 1000;
@@ -10,7 +10,6 @@ const UAD_TIMEOUT_MS = 15_000;
 const CACHE_SEARCH_TTL = 24 * 60 * 60;
 const CACHE_ITEM_TTL = 7 * 24 * 60 * 60;
 const CACHE_SYNC_ITEM_TTL = 55 * 60;
-const CACHE_ERROR_TTL = 5 * 60;
 const inFlight = new Map();
 let jwksCache = { expiresAt: 0, keys: [] };
 const userRateLimits = new Map();
@@ -58,8 +57,36 @@ async function verifyFirebaseToken(request) {
     return valid ? claims : null;
   } catch (_) { return null; }
 }
-function isAdmin(claims) {
-  return claims?.admin === true || claims?.role === 'admin' || (claims?.email_verified === true && String(claims?.email || '').toLowerCase() === ADMIN_EMAIL);
+async function isAdmin(request, claims) {
+  const authorization = request.headers.get('authorization') || '';
+  if (!claims?.sub || !authorization.startsWith('Bearer ')) return false;
+  try {
+    const endpoint = new URL(`${FIREBASE_DATABASE_URL}/admins/${encodeURIComponent(claims.sub)}.json`);
+    endpoint.searchParams.set('auth', authorization.slice(7));
+    const response = await fetch(endpoint.toString(), { signal: AbortSignal.timeout(5000) });
+    if (response.status === 401 || response.status === 403) return false;
+    if (!response.ok) return null;
+    return (await response.json()) === true;
+  } catch (_) { return null; }
+}
+function goodsIdFromItemUrl(value) {
+  try {
+    const parsed = new URL(value);
+    const queryId = parsed.searchParams.get('id') || parsed.searchParams.get('itemID') || parsed.searchParams.get('itemId') || parsed.searchParams.get('goodsId');
+    if (queryId) return cleanText(queryId, 300);
+    const offer = parsed.pathname.match(/\/offer\/([^/.]+)(?:\.html)?/i);
+    if (offer?.[1]) return cleanText(offer[1], 300);
+    const item = parsed.pathname.match(/\/([^/]+)\.html$/i);
+    return item?.[1] ? cleanText(item[1], 300) : '';
+  } catch (_) { return ''; }
+}
+function canonicalUadItemUrl(goodsId, channel) {
+  if (!goodsId) return '';
+  return Number(channel) === 2
+    ? `https://item.taobao.com/item.htm?id=${encodeURIComponent(goodsId)}`
+    : Number(channel) === 3
+      ? `https://weidian.com/item.html?itemID=${encodeURIComponent(goodsId)}`
+      : `https://detail.1688.com/offer/${encodeURIComponent(goodsId)}.html`;
 }
 function cleanText(value, max = 200) { return String(value ?? '').trim().slice(0, max); }
 function channelNumber(value) {
@@ -86,21 +113,27 @@ function enforceUserRateLimit(uid, units) {
   }
 }
 async function callUad(path, params, env) {
-  if (!env.UAD_API_KEY) throw new Error('UAD_API_KEY_NOT_CONFIGURED');
+  if (!env.UAD_API_KEY) throw Object.assign(new Error('Secret UAD_API_KEY غير مربوط في Worker.'), { status: 503, code: 'uad_secret_missing' });
   const body = new URLSearchParams();
   for (const [key, value] of Object.entries(params || {})) if (value !== undefined && value !== null && value !== '') body.set(key, String(value));
-  const upstream = await fetch(`${UAD_BASE}/${String(path).replace(/^\/+/, '')}`, { method: 'POST', headers: { 'X-API-Key': env.UAD_API_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(UAD_TIMEOUT_MS) });
+  let upstream;
+  try { upstream = await fetch(`${UAD_BASE}/${String(path).replace(/^\/+/, '')}`, { method: 'POST', headers: { 'X-API-Key': env.UAD_API_KEY, 'content-type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(UAD_TIMEOUT_MS) }); }
+  catch (cause) {
+    const timedOut = cause?.name === 'TimeoutError' || cause?.name === 'AbortError';
+    throw Object.assign(new Error(timedOut ? 'انتهت مهلة الاتصال بخدمة UAD.' : 'تعذر الوصول إلى مزود UAD.'), { status: timedOut ? 504 : 502, code: timedOut ? 'uad_timeout' : 'uad_network_error', cause });
+  }
   let payload = {};
   try { payload = await upstream.json(); } catch (_) {}
   if (!upstream.ok || payload.ok === false) {
     const error = new Error(cleanText(payload.message || `UAD_HTTP_${upstream.status}`, 220));
     error.status = upstream.status;
+    error.code = cleanText(payload.error || payload.code || `uad_http_${upstream.status}`, 100);
     error.requestId = payload.requestId || null;
     error.usage = payload.usage || null;
     throw error;
   }
   if (payload?.ok !== true || !payload.data || typeof payload.data !== 'object' || Array.isArray(payload.data)) {
-    throw Object.assign(new Error('UAD returned an invalid response.'), { status: 502 });
+    throw Object.assign(new Error('UAD أعاد استجابة غير مكتملة أو بصيغة غير متوقعة.'), { status: 502, code: 'invalid_uad_response', requestId: payload?.requestId || null });
   }
   return payload;
 }
@@ -128,7 +161,7 @@ function normaliseSearchRecord(record, channel) {
     : `https://detail.1688.com/offer/${encodeURIComponent(goodsId)}.html`;
   return {
     goodsId,
-    title: cleanText(record.title || record.titleEn || record.name || 'منتج بدون اسم'),
+    title: cleanText(record.title || record.titleEn || record.name || ''),
     image: cleanText(record.image || record.mainImage || record.picUrl || '', 2000),
     url: sourceUrl,
     sourceUrl,
@@ -150,7 +183,7 @@ function normalisePage(payload, requestedPage, pageSize) {
     total: Math.max(0, Number(page.total ?? data.total ?? 0) || 0)
   };
 }
-function normaliseItem(payload, channel) {
+function normaliseItem(payload, channel, fallbackUrl = '', fallbackGoodsId = '') {
   const data = payload?.data?.product || payload?.data || payload?.product || payload || {};
   const rawSkus = Array.isArray(data.skuList) ? data.skuList : [];
   const properties = Array.isArray(data.properties) ? data.properties : [];
@@ -168,25 +201,30 @@ function normaliseItem(payload, channel) {
     return { ...sku, variantSpecs: specs, image: sku.imgUrl || sku.image || '', stock: sku.stock ?? sku.inventory ?? null };
   });
   const valuesFor = pattern => properties.filter(property => pattern.test(`${property.propName || ''} ${property.propNameEn || ''}`)).flatMap(property => (property.valuesList || property.valueList || []).map(value => value.valueNameEn || value.valueName || value.name).filter(Boolean)).slice(0, 40);
-  const skuPrices = rawSkus.map(sku => Number(sku.discountPrice ?? sku.price)).filter(price => Number.isFinite(price) && price >= 0);
+  const skuPrices = rawSkus.map(sku => Number(sku.discountPrice ?? sku.price)).filter(price => Number.isFinite(price) && price > 0);
+  const uniqueSkuPrices = [...new Set(skuPrices.map(price => Number(price.toFixed(4))))];
   const listedPrice = Number(data.price);
-  const priceCNY = Number.isFinite(listedPrice) && listedPrice > 0 ? listedPrice : skuPrices.length ? Math.min(...skuPrices) : NaN;
+  const priceMinCNY = uniqueSkuPrices.length ? Math.min(...uniqueSkuPrices) : null;
+  const priceMaxCNY = uniqueSkuPrices.length ? Math.max(...uniqueSkuPrices) : null;
+  const priceVariesBySku = uniqueSkuPrices.length > 1;
+  const priceCNY = priceVariesBySku ? null : Number.isFinite(listedPrice) && listedPrice > 0 ? listedPrice : uniqueSkuPrices.length === 1 ? uniqueSkuPrices[0] : null;
   const images = Array.isArray(data.images) ? data.images.filter(Boolean).map(String).slice(0, 20) : [];
   const image = String(data.image || data.mainImage || data.picUrl || images[0] || '');
   if (image && !images.includes(image)) images.unshift(image);
-  const sourceUrl = cleanText(payload?.sourceUrl || data.detailUrl || data.sourceUrl || data.url || '', 2000);
+  const sourceUrl = cleanText(payload?.sourceUrl || data.detailUrl || data.sourceUrl || data.url || fallbackUrl || '', 2000);
+  const goodsId = cleanText(data.goodsId || payload?.goodsId || fallbackGoodsId || goodsIdFromItemUrl(sourceUrl), 300);
   const name = cleanText(data.titleEn || data.title || data.name || '', 200);
-  if (!name || !Number.isFinite(priceCNY) || priceCNY < 0 || !image || !sourceUrl) throw new Error('لم تُرجع UAD Stars اسماً وسعراً وصورة ورابطاً صالحاً للمنتج.');
+  if (!goodsId || !sourceUrl) throw Object.assign(new Error('لم تُرجع UAD Stars معرّف المنتج أو رابطه.'), { status: 502, code: 'invalid_item_identity' });
   let sourceHost = '';
   try { sourceHost = new URL(sourceUrl).hostname.toLowerCase(); } catch (_) {}
   const store = channel === 3 ? 'weidian' : channel === 2 ? (sourceHost === 'tmall.com' || sourceHost.endsWith('.tmall.com') ? 'tmall' : 'taobao') : '1688';
   const specs = Array.isArray(data.propertiesVOList) ? data.propertiesVOList.map(property => `${property.propName || property.name || ''}: ${property.valueName || property.value || ''}`).filter(value => !value.startsWith(': ')).join('\n') : '';
   const description = typeof data.description === 'string' ? data.description : '';
   return {
-    id: String(data.goodsId || payload?.goodsId || Date.now()), name,
+    id: goodsId, name,
     description: cleanText(data.title || (description ? description.replace(/<[^>]*>/g, ' ') : name), 1000),
     descriptionHtml: description.slice(0, 40000), specifications: specs,
-    priceCNY, sourcePriceCNY: priceCNY, currency: 'CNY', image, images, url: sourceUrl, sourceUrl,
+    priceCNY, priceMinCNY, priceMaxCNY, priceVariesBySku, sourcePriceCNY: priceVariesBySku ? null : priceCNY, currency: 'CNY', image, images, url: sourceUrl, sourceUrl,
     store, category: cleanText(data.categoryName || 'منتجات مستوردة', 100),
     stock: normaliseStock(data.stock ?? data.inventory),
     minOrderQuantity: Math.max(1, Number(data.minBuyCount ?? data.minOrderQuantity ?? 1) || 1),
@@ -212,7 +250,9 @@ async function cachedUad(env, key, ttl, units, uid, loader) {
     let hit;
     try { hit = await kv.get(key, 'json'); }
     catch (_) { throw Object.assign(new Error('تعذر الوصول إلى كاش Cloudflare KV؛ لم يُرسل طلب إلى UAD.'), { status: 503, code: 'kv_unavailable' }); }
-    if (hit) {
+    if (hit?.payload?.__error) {
+      try { await kv.delete(key); } catch (_) {}
+    } else if (hit) {
       let dailyUsed = Number(hit.dailyUsed || 0);
       try { dailyUsed = Number(await kv.get(dailyKey) || dailyUsed); } catch (_) {}
       return { payload: hit.payload, cached: true, dailyUsed };
@@ -243,13 +283,10 @@ async function cachedUad(env, key, ttl, units, uid, loader) {
       return { payload, cached: false, dailyUsed };
     } catch (error) {
       const reportedUnits = Number(error?.usage?.units);
-      const chargedUnits = Number.isFinite(reportedUnits) && reportedUnits >= 0 ? reportedUnits : error.status === 404 || error.status === 502 ? units : 0;
+      const chargedUnits = Number.isFinite(reportedUnits) && reportedUnits >= 0 ? reportedUnits : [404, 502, 504].includes(error.status) ? units : 0;
       dailyUsed = kv ? current + chargedUnits : 0;
       if (kv && chargedUnits > 0) {
         try { await kv.put(dailyKey, String(dailyUsed), { expirationTtl: 48 * 60 * 60 }); } catch (_) {}
-      }
-      if (kv && [404, 502].includes(error.status)) {
-        try { await kv.put(key, JSON.stringify({ payload: { __error: { status: error.status, message: error.message, requestId: error.requestId || null } }, dailyUsed }), { expirationTtl: CACHE_ERROR_TTL }); } catch (_) {}
       }
       error.dailyUsed = dailyUsed;
       throw error;
@@ -257,14 +294,16 @@ async function cachedUad(env, key, ttl, units, uid, loader) {
   })();
   inFlight.set(key, promise); try { return await promise; } finally { inFlight.delete(key); }
 }
-function normaliseItemForApp(payload, channel) { const product = normaliseItem(payload, channel); return { id: product.id, name: product.name, nameEn: product.translation?.titleEn || product.name, images: product.images, image: product.image, priceCNY: product.priceCNY, minOrderQuantity: product.minOrderQuantity, skuList: product.originalProduct?.skuList || [], variantAxes: product.skuDetails?.variants || [], description: product.descriptionHtml || product.description, shopName: product.originalProduct?.shopName || '', url: product.url, sourceUrl: product.sourceUrl, store: product.store }; }
+function normaliseItemForApp(payload, channel, fallbackUrl = '', fallbackGoodsId = '') { const product = normaliseItem(payload, channel, fallbackUrl, fallbackGoodsId); return { id: product.id, name: product.name, nameEn: product.translation?.titleEn || product.name, descriptionText: product.description, descriptionHtml: product.descriptionHtml, specifications: product.specifications, images: product.images, image: product.image, priceCNY: product.priceCNY, priceMinCNY: product.priceMinCNY, priceMaxCNY: product.priceMaxCNY, priceVariesBySku: product.priceVariesBySku, sourcePriceCNY: product.sourcePriceCNY, stock: product.stock, minOrderQuantity: product.minOrderQuantity, skuList: product.originalProduct?.skuList || [], variantAxes: product.skuDetails?.variants || [], description: product.descriptionHtml || product.description, shopName: product.originalProduct?.shopName || '', url: product.url, sourceUrl: product.sourceUrl, store: product.store, category: product.category, colors: product.colors, sizes: product.sizes, originalProduct: product.originalProduct, translation: product.translation, importedAt: product.importedAt, uadDetailsLoaded: true }; }
 function logRequest(action, cached, units, dailyUsed) { console.log(JSON.stringify({ action, cached: Boolean(cached), units, dailyUsed })); }
 function normaliseItemForSync(payload, channel) {
   const data = payload?.data?.product || payload?.data || payload?.product || {};
   const rawSkus = Array.isArray(data.skuList) ? data.skuList : [];
   const skuPrices = rawSkus.map(sku => Number(sku.discountPrice ?? sku.price)).filter(price => Number.isFinite(price) && price > 0);
+  const uniqueSkuPrices = [...new Set(skuPrices.map(price => Number(price.toFixed(4))))];
   const listedPrice = Number(data.price);
-  const priceCNY = Number.isFinite(listedPrice) && listedPrice > 0 ? listedPrice : skuPrices.length ? Math.min(...skuPrices) : null;
+  const priceVariesBySku = uniqueSkuPrices.length > 1;
+  const priceCNY = priceVariesBySku ? null : Number.isFinite(listedPrice) && listedPrice > 0 ? listedPrice : uniqueSkuPrices.length === 1 ? uniqueSkuPrices[0] : null;
   const images = Array.isArray(data.images) ? [...new Set(data.images.filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()))].slice(0, 30) : [];
   const image = String(data.image || data.mainImage || data.picUrl || images[0] || '').trim();
   if (image && !images.includes(image)) images.unshift(image);
@@ -277,6 +316,7 @@ function normaliseItemForSync(payload, channel) {
   return {
     id: String(data.goodsId || payload?.goodsId || ''),
     ...(name ? { name } : {}), ...(priceCNY !== null ? { priceCNY } : {}),
+    ...(uniqueSkuPrices.length ? { priceMinCNY: Math.min(...uniqueSkuPrices), priceMaxCNY: Math.max(...uniqueSkuPrices), priceVariesBySku } : {}),
     ...(image ? { image } : {}), ...(images.length ? { images } : {}),
     ...(stock !== null ? { stock } : {}),
     ...(description ? { description: cleanText(description.replace(/<[^>]*>/g, ' '), 5000), descriptionHtml: description.slice(0, 40000) } : {}),
@@ -299,7 +339,11 @@ export default {
     try {
       const input = await request.json();
       action = String(input.action || '');
-      if (['status', 'test', 'prefill', 'syncItem'].includes(action) && !isAdmin(claims)) return responseJson({ error: 'admin_required', message: 'هذه العملية متاحة للمدير فقط.' }, 403);
+      if (['status', 'test', 'prefill', 'syncItem'].includes(action)) {
+        const admin = await isAdmin(request, claims);
+        if (admin === null) return responseJson({ error: 'admin_check_unavailable', message: 'تعذر التحقق من صلاحية المدير في Firebase؛ لم يتم تنفيذ العملية.' }, 503);
+        if (!admin) return responseJson({ error: 'admin_required', message: 'هذه العملية متاحة للمدير فقط.' }, 403);
+      }
       if (action === 'status' || action === 'test') {
         const configured = Boolean(env.UAD_API_KEY); const kv = cacheBinding(env); let cacheHealthy = false;
         const configuredLimit = Number(env.UAD_DAILY_LIMIT); const dailyLimit = Number.isFinite(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_UNIT_LIMIT;
@@ -346,7 +390,15 @@ export default {
         logRequest(action, cacheHits === tasks.length, units, dailyUsed);
         return responseJson({ ok: true, confirmed: true, tasks: tasks.length, filled, cacheHits, failures, cached: units === 0, usage: { units, dailyUsed, dailyLimit, remaining: Math.max(0, dailyLimit - dailyUsed) } });
       }
-      const channel = ['syncItem', 'item'].includes(action) ? itemChannelNumber(input.channel) : channelNumber(input.channel);
+      let channel = ['syncItem', 'item'].includes(action) ? itemChannelNumber(input.channel) : channelNumber(input.channel);
+      if (action === 'item' && input.url) {
+        try {
+          const host = new URL(String(input.url)).hostname.toLowerCase().replace(/^www\./, '');
+          if (host === '1688.com' || host.endsWith('.1688.com')) channel = 1;
+          else if (host === 'taobao.com' || host.endsWith('.taobao.com') || host === 'tmall.com' || host.endsWith('.tmall.com')) channel = 2;
+          else if (host === 'weidian.com' || host.endsWith('.weidian.com')) channel = 3;
+        } catch (_) {}
+      }
       if (action === 'syncItem') {
         if (!input.url && !input.goodsId) return responseJson({ error: 'invalid_item', message: 'رابط المنتج أو goodsId مطلوب.' }, 400);
         const url = input.url ? cleanText(input.url, 2000) : '';
@@ -405,22 +457,28 @@ export default {
           const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
           if (parsed.protocol !== 'https:' || !['1688.com', 'taobao.com', 'tmall.com', 'weidian.com'].some(domain => host === domain || host.endsWith(`.${domain}`))) return responseJson({ error: 'unsupported_item_url', message: 'الرابط لازم يكون من 1688 أو تاوباو أو Tmall أو Weidian.' }, 400);
         }
-        const goodsId = cleanText(input.goodsId, 300);
+        const goodsId = cleanText(input.goodsId, 300) || goodsIdFromItemUrl(url);
         if (!url && !/^[A-Za-z0-9_-]{1,100}$/.test(goodsId)) return responseJson({ error: 'invalid_item', message: 'معرّف المنتج غير صالح.' }, 400);
         const params = { channel }; if (url) params.url = url; else params.goodsId = goodsId;
         const key = `uad:item:${await hashKey(JSON.stringify(['item', url || goodsId, channel]))}`;
         const cached = await cachedUad(env, key, CACHE_ITEM_TTL, 1, String(claims.sub), () => callUad('/item', params, env));
         if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error, { cached: cached.cached, dailyUsed: cached.dailyUsed });
         const result = cached.payload; logRequest(action, cached.cached, cached.cached ? 0 : 1, cached.dailyUsed);
-        return responseJson({ requestId: result.requestId || null, cached: cached.cached, usage: { ...(result.usage || {}), units: cached.cached ? 0 : 1, dailyUsed: cached.dailyUsed }, product: normaliseItemForApp(result, channel) });
+        let product;
+        try { product = normaliseItemForApp(result, channel, url || canonicalUadItemUrl(goodsId, channel), goodsId); }
+        catch (error) { error.requestId ||= result.requestId || null; throw error; }
+        return responseJson({ requestId: result.requestId || null, cached: cached.cached, usage: { ...(result.usage || {}), units: cached.cached ? 0 : 1, dailyUsed: cached.dailyUsed }, product });
       }
       return responseJson({ error: 'unknown_action' }, 400);
     } catch (error) {
-      const status = [400,401,402,404,413,429,502].includes(error.status) ? error.status : 502;
-      const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',404:'لم يُعثر على المنتج أو النتيجة.',429:error.code === 'daily_limit' ? error.message : 'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',502:'تعذر الاتصال بخدمة UAD حالياً.'};
-      const cachedError = Boolean(error.cached); const errorUnits = cachedError ? 0 : Number(error.usage?.units) || (error.status === 404 ? 1 : 0);
+      const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+      const status = [400,401,402,404,413,429,503,504].includes(error.status) ? error.status : timeout ? 504 : 502;
+      const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',404:'لم يُعثر على المنتج أو النتيجة.',429:error.code === 'daily_limit' ? error.message : 'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',503:'تعذر الوصول إلى خدمة التخزين أو التحقق مؤقتاً؛ لم يُرسل الطلب إلى UAD عند فشل KV.',504:'انتهت مهلة الاتصال بمزود UAD. أعد المحاولة بعد قليل.',502:'أعاد مزود UAD خطأ أو بيانات غير مكتملة.'};
+      const cachedError = Boolean(error.cached); const errorUnits = cachedError ? 0 : Number(error.usage?.units) || ([404,502,504].includes(status) ? (action === 'search' ? 3 : action === 'imageSearch' ? 5 : 1) : 0);
       logRequest(action, cachedError, errorUnits, error.dailyUsed ?? null);
-      return responseJson({ error: error.code || `uad_${error.status || 502}`, cached: cachedError, message: messages[error.status] || cleanText(error.message || 'تعذر الاتصال بخدمة UAD Stars.', 240), requestId: error.requestId || null, usage: { ...(error.usage || {}), units: errorUnits, dailyUsed: error.dailyUsed ?? null } }, status);
+      const providerMessage = cleanText(error.message || '', 220);
+      const message = error.code === 'uad_secret_missing' ? providerMessage : status === 502 && providerMessage ? `خطأ من UAD: ${providerMessage}` : messages[status] || providerMessage || 'تعذر الاتصال بخدمة UAD Stars.';
+      return responseJson({ error: error.code || `uad_${status}`, cached: cachedError, message, requestId: error.requestId || null, upstreamStatus: error.status || null, usage: { ...(error.usage || {}), units: errorUnits, dailyUsed: error.dailyUsed ?? null } }, status);
     }
   }
 };

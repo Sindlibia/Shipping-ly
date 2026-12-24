@@ -34,13 +34,22 @@ test('UAD calls time out and reject malformed success payloads without defaultin
   assert.match(worker, /stock: normaliseStock\(record\.inventory \?\? record\.stock\)/);
 });
 
-test('cache is optional, uses hashed search and item keys, with short failure TTL and daily budget', () => {
+test('cache is optional, uses hashed search and item keys, never persists UAD errors, and enforces a daily budget', () => {
   assert.match(worker, /env\.UAD_CACHE \|\| env\.CACHE \|\| null/);
   assert.match(worker, /uad:search:\$\{await hashKey/);
   assert.match(worker, /uad:item:\$\{await hashKey/);
-  assert.match(worker, /CACHE_ERROR_TTL = 5 \* 60/);
+  assert.doesNotMatch(worker, /CACHE_ERROR_TTL/);
+  assert.match(worker, /hit\?\.payload\?\.__error/);
+  assert.match(worker, /await kv\.delete\(key\)/);
   assert.match(worker, /UAD_DAILY_LIMIT/);
   assert.match(worker, /inFlight\.has\(key\)/);
+});
+
+test('admin privilege is read from the Firebase RTDB admins record using the verified ID token', () => {
+  assert.match(worker, /admins\/\$\{encodeURIComponent\(claims\.sub\)\}\.json/);
+  assert.match(worker, /searchParams\.set\('auth', authorization\.slice\(7\)\)/);
+  assert.match(worker, /admin === null[\s\S]*?admin_check_unavailable/);
+  assert.match(worker, /if \(!admin\)[\s\S]*?admin_required/);
 });
 
 test('image search uses a hashed shared cache and reports zero units on cache hits', () => {
@@ -53,6 +62,17 @@ test('image search uses a hashed shared cache and reports zero units on cache hi
 
 test('normalized product details include sourceUrl required by the admin import flow', () => {
   assert.match(worker, /url: product\.url, sourceUrl: product\.sourceUrl/);
+  assert.match(worker, /priceMinCNY: product\.priceMinCNY, priceMaxCNY: product\.priceMaxCNY/);
+  assert.match(worker, /priceVariesBySku/);
+  assert.match(worker, /uniqueSkuPrices\.length > 1/);
+});
+
+test('item extraction posts direct URLs and retains requestId on upstream failures', () => {
+  const item = worker.slice(worker.indexOf("if (action === 'item')"), worker.indexOf("return responseJson({ error: 'unknown_action'"));
+  assert.match(item, /params\.url = url/);
+  assert.match(item, /callUad\('\/item', params, env\)/);
+  assert.match(item, /requestId: result\.requestId \|\| null/);
+  assert.match(worker, /requestId: error\.requestId \|\| null/);
 });
 
 test('cache hits and single-flight joins return before per-user rate limiting', () => {
