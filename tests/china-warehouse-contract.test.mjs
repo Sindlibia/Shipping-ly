@@ -20,7 +20,10 @@ test('homepage keeps the existing shopping surface and adds the requested contig
   const warehouse = html.indexOf('id="china-warehouse-card"');
   assert.ok(promo >= 0 && promo < air && air < warehouse, 'homepage blocks are not in the required order');
   assert.ok(sea > air && sea < warehouse, 'sea option is missing from the shipping options block');
-  assert.ok(html.includes('Shop from China, and we\'ll arrange your shipping to Libya.'));
+  assert.ok(html.includes('الطريقة الأساسية: اطلب المنتج برابطه'));
+  assert.ok(html.includes('id="home-order-link-cta"'));
+  assert.ok(html.includes("id=\"nav-stores\" onclick=\"showScreen('screen-stores')\""));
+  assert.ok(!html.includes('#screen-home .quick-access'));
 });
 
 test('warehouse card contains exact initial data and working copy handlers', () => {

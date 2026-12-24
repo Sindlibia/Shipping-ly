@@ -5,6 +5,12 @@ export const CHINA_REQUEST_STATUSES = Object.freeze({
   awaiting_customer_approval: 'بانتظار موافقة الزبون',
   approved: 'تمت الموافقة',
   processing: 'قيد التنفيذ',
+  arrived_china: 'وصل لمخزن الصين',
+  shipped: 'في طريقها إلى ليبيا',
+  arrived_company: 'وصلت مقر الشركة',
+  ready_for_pickup: 'جاهز للاستلام',
+  delivered: 'تم التوصيل',
+  rejected_prohibited: 'مرفوض: مادة محظورة',
   completed: 'مكتمل',
   cancelled: 'ملغي'
 });
@@ -59,13 +65,17 @@ function normalizeSourceVariants(value) {
   });
 }
 
-export function buildChinaProductRequest({ requestId, customerUid, customerName, customerPhone, products, notes = '', now = Date.now() } = {}) {
+export function buildChinaProductRequest({ requestId, customerUid, customerName, customerPhone, products, notes = '', shippingMethod = 'air', paymentMethod = 'bank_transfer', termsAcceptedAt = null, prohibitedGoodsAcknowledged = false, shippingCity = '', shippingAddress = '', shippingNotes = '', paymentReceiptName = '', now = Date.now() } = {}) {
   if (!String(requestId ?? '').trim()) throw new Error('معرّف الطلب غير صالح.');
   if (!String(customerUid ?? '').trim()) throw new Error('سجّل الدخول قبل إرسال الطلب.');
   const name = cleanText(customerName, 120) || 'عميل سند';
   const phone = cleanText(customerPhone, 32);
   const phoneDigits = phone.replace(/\D/g, '');
   if (phone && (phoneDigits.length < 7 || phoneDigits.length > 15)) throw new Error('رقم الهاتف في ملف الحساب غير صالح.');
+  if (!['air', 'sea'].includes(shippingMethod)) throw new Error('اختر الشحن الجوي أو البحري.');
+  if (!['bank_transfer', 'office_payment'].includes(paymentMethod)) throw new Error('اختر الحوالة أو الدفع في مقر الشركة.');
+  const acceptedAt = termsAcceptedAt === null || termsAcceptedAt === '' ? null : Number(termsAcceptedAt);
+  if (acceptedAt !== null && (!Number.isFinite(acceptedAt) || acceptedAt <= 0)) throw new Error('وقت الموافقة على الشروط غير صالح.');
   if (!Array.isArray(products) || products.length < 1 || products.length > 8) throw new Error('أضف منتجاً واحداً على الأقل، وبحد أقصى 8 منتجات للطلب.');
   const normalizedProducts = products.map((product, index) => {
     const url = normalizeChinaProductUrl(product?.url);
@@ -125,6 +135,14 @@ export function buildChinaProductRequest({ requestId, customerUid, customerName,
     customerUid: String(customerUid),
     customerName: name,
     customerPhone: phone,
+    shippingMethod,
+    paymentMethod,
+    shippingCity: cleanText(shippingCity, 120),
+    shippingAddress: cleanText(shippingAddress, 500),
+    shippingNotes: cleanText(shippingNotes, 500),
+    paymentReceiptName: paymentMethod === 'bank_transfer' ? cleanText(paymentReceiptName, 160) : '',
+    termsAcceptedAt: acceptedAt,
+    prohibitedGoodsAcknowledged: prohibitedGoodsAcknowledged === true,
     products: normalizedProducts,
     notes: cleanText(notes, 1500),
     status: 'new_request',
@@ -150,9 +168,15 @@ export async function saveChinaProductRequest(raw, { database, ref, push, set, r
 export function buildChinaRequestWhatsAppMessage(request) {
   const lines = [
     `طلب منتجات من الصين رقم ${request.requestId}`,
-    `العميل: ${request.customerName || 'عميل سند'}`
+    `العميل: ${request.customerName || 'عميل سند'}`,
+    `طريقة الشحن المطلوبة: ${request.shippingMethod === 'sea' ? 'بحري' : 'جوي'}`,
+    `طريقة الدفع المفضلة: ${request.paymentMethod === 'office_payment' ? 'الدفع في مقر الشركة' : 'حوالة مصرفية بعد اعتماد السعر'}`
   ];
   if (request.customerPhone) lines.push(`الهاتف: ${request.customerPhone}`);
+  if (request.shippingCity) lines.push(`مدينة التسليم: ${request.shippingCity}`);
+  if (request.shippingAddress) lines.push(`عنوان التسليم: ${request.shippingAddress}`);
+  if (request.shippingNotes) lines.push(`ملاحظات التسليم: ${request.shippingNotes}`);
+  if (request.paymentReceiptName) lines.push(`اسم صورة الوصل المختارة: ${request.paymentReceiptName} — يلزم إرفاقها يدوياً في واتساب؛ لم تُرفع إلى Firebase.`);
   for (const [index, product] of (request.products || []).entries()) {
     lines.push('', `المنتج ${index + 1}: ${product.translatedName || product.name || 'الاسم غير متاح'}`, `الرابط: ${product.url}`, `الكمية: ${product.quantity || 1}`);
     if (product.translatedColors || product.sourceColors || product.color) lines.push(`الألوان/المواصفات الظاهرة: ${product.translatedColors || product.sourceColors || product.color}`);
