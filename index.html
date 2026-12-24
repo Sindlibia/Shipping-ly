@@ -1313,6 +1313,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 <div class="form-group"><label>العنوان</label><input type="text" id="notif-title" class="form-control" maxlength="60"></div>
 <div class="form-group"><label>النص</label><textarea id="notif-body" class="form-control" rows="3" maxlength="500" style="resize:none"></textarea></div>
 <div class="form-group"><label>رابط اختياري</label><input type="url" id="notif-url" class="form-control" placeholder="https://..."></div>
+<div class="form-group"><label>إرسال لمستخدم محدد (اختياري)</label><input type="text" id="notif-target-uid" class="form-control" maxlength="128" dir="ltr" placeholder="UID المستخدم"><small class="admin-help-text">اتركه فارغاً لإرسال الإشعار لكل المستخدمين. بعد اعتماد حساب، يمكن إرسال إشعار القبول لهذا المستخدم باستخدام UID الخاص به.</small></div>
 <button class="admin-action-btn success" style="width:100%;justify-content:center" onclick="sendAdminNotification()"><i class="fas fa-paper-plane"></i> نشر داخل التطبيق</button>
 </div>
 <div class="admin-toolbar" style="margin-top:20px"><h3 style="font-size:.9rem">سجل إشعارات التطبيق</h3></div>
@@ -1869,8 +1870,17 @@ const state = {
 	darkMode: localStorage.getItem('dark_mode') === 'true',
 	wishlist: [], products: cachedProducts, banners: {}, chinaWarehouse: {...DEFAULT_CHINA_WAREHOUSE},
 	orders: [], revenueResetAt: 0, sortBy: 'default',
-	listeners: [], reviewRating: 0, lastOrderStatuses: {}, calculators: null, customerShipmentRecords: [], shippingCodeHidden: false
-	};
+		listeners: [], reviewRating: 0, lastOrderStatuses: {}, calculators: null, customerShipmentRecords: [], shippingCodeHidden: false
+		};
+// كل إجراءات الإدارة تعتمد هذا الحارس. لا نثق بوسم محلي مخزّن؛ ننتظر قراءة admins/{uid} من Firebase.
+function requireAdmin(){
+  if(state.user && state.adminPermissionResolved && state.isAdmin === true) return true;
+  if(!state.user){showToast('سجّل الدخول بحساب المدير أولاً.','error');return false}
+  if(!state.adminPermissionResolved){showToast('جاري التحقق من صلاحية المدير من Firebase؛ حدّث الصفحة بعد لحظات إذا استمرت المشكلة.','info');return false}
+  showToast('هذا الحساب غير مسجل كمدير في Firebase. تأكد أن admins/'+state.user.uid+' قيمته Boolean true.','error');
+  return false;
+}
+window.requireAdmin=requireAdmin;
 let store1688CommissionPercent = 0;
 let remote1688Products = [];
 let remoteUrlProducts = [];
@@ -3513,12 +3523,11 @@ catch(err){showToast('فشل تصفير الإيرادات: '+(err?.message||'ت
 finally{if(button)button.disabled=false}
 };
 window.requestAdminAccess = function(){
-if(state.isAdmin) return openAdmin();
-showToast('هذا الحساب ليس مديراً. يجب تعيين صلاحية المدير من Firebase Console؛ رمز داخل الموقع لا يمنح صلاحية آمنة.','error');
+if(requireAdmin()) return openAdmin();
 };
 
 window.openAdmin = function(){
-if(!state.isAdmin) return showToast('غير مصرح','error');
+if(!requireAdmin()) return;
 $('admin-screen').classList.add('show');
 startAdminPresenceCount();
 loadAdminData();
@@ -4290,17 +4299,19 @@ catch(err){console.error('[SANAD] delete app notification:',err);if(button){butt
 
 window.sendAdminNotification=async function(){
 if(!requireAdmin())return;
-const title=$('notif-title').value.trim(),body=$('notif-body').value.trim(),url=$('notif-url').value.trim();
+const title=$('notif-title').value.trim(),body=$('notif-body').value.trim(),url=$('notif-url').value.trim(),targetUid=$('notif-target-uid')?.value.trim()||'';
 if(!title||!body)return showToast('اكتب عنوان الإشعار ونصه','error');
 if(title.length>60||body.length>500)return showToast('العنوان حتى 60 حرفاً والنص حتى 500 حرف','error');
 if(url&&!safeNotificationUrl(url))return showToast('الرابط يجب أن يبدأ بـ https:// أو http://','error');
+if(targetUid&&!/^[A-Za-z0-9_-]{1,128}$/.test(targetUid))return showToast('UID المستخدم غير صالح.','error');
 const button=document.querySelector('#admin-panel-notifications .admin-action-btn.success'),original=button?.innerHTML;
 if(button){button.disabled=true;button.innerHTML='<i class="fas fa-circle-notch fa-spin"></i> جاري النشر…'}
 try{
 const newRef=push(ref(db,'app-notifications')),now=Date.now();
-await set(newRef,{title,body,url:url||'',audience:'all',status:'published',createdAt:now,viewsEnabledAt:now,sentBy:state.user.uid});
-showToast('نُشر الإشعار داخل التطبيق. سيظهر للمستخدمين عند اتصالهم بالتطبيق.','success');
-$('notif-title').value='';$('notif-body').value='';$('notif-url').value='';
+const notice={title,body,url:url||'',audience:targetUid?'targeted':'all',status:'published',createdAt:now,viewsEnabledAt:now,sentBy:state.user.uid};if(targetUid){notice.targetUid=targetUid;notice.targetUids=[targetUid];notice.targetUidsByUid={[targetUid]:true}}
+await set(newRef,notice);
+showToast(targetUid?'تم إرسال إشعار داخل التطبيق للمستخدم المحدد.':'نُشر الإشعار داخل التطبيق لكل المستخدمين.','success');
+$('notif-title').value='';$('notif-body').value='';$('notif-url').value='';if($('notif-target-uid'))$('notif-target-uid').value='';
 loadAdminNotifications();
 }catch(err){console.error('[SANAD] publish app notification:',err);showToast('تعذر نشر الإشعار: '+(err?.message||'تحقق من قواعد Firebase والاتصال'),'error')}
 finally{if(button){button.disabled=false;button.innerHTML=original}}

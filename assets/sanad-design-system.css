@@ -353,6 +353,24 @@ textarea:focus-visible, [tabindex]:focus-visible {
 #admin-screen .bulk-import-row.is-failed { border-color: #F0B8BD; }
 #admin-screen .bulk-import-row.is-review { border-color: #E8C79E; }
 #admin-screen .admin-toast-container { z-index: 130; }
+#admin-screen .admin-panel { scroll-margin-top: 88px; }
+#admin-screen .admin-toolbar { gap: 12px; align-items: center; }
+#admin-screen .admin-action-btn { min-height: 40px; font-weight: 750; transition: transform .16s ease, box-shadow .16s ease, background .16s ease; }
+#admin-screen .admin-action-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 7px 18px rgba(30,20,24,.1); }
+#admin-screen .admin-action-btn:focus-visible, #admin-screen input:focus-visible, #admin-screen textarea:focus-visible, #admin-screen select:focus-visible { outline: 3px solid rgba(200,16,46,.24); outline-offset: 2px; }
+#admin-screen .admin-item { gap: 12px; }
+#admin-screen .admin-help-text { display: block; line-height: 1.65; }
+#admin-screen #admin-panel-notifications > .admin-item { padding: clamp(14px, 2.2vw, 22px); border-radius: 16px; background: linear-gradient(145deg,var(--card-bg),var(--bg)); }
+#admin-screen #admin-notif-queue .admin-item { border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+@media (max-width: 640px) {
+  #admin-screen .admin-body { padding: 12px 10px calc(32px + env(safe-area-inset-bottom)); }
+  #admin-screen .admin-navigation { padding: 10px; border-radius: 14px; }
+  #admin-screen .admin-category-tabs, #admin-screen .admin-tabs { display: flex; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  #admin-screen .admin-category-tab, #admin-screen .admin-tab { flex: 0 0 auto; }
+  #admin-screen .admin-panel { padding: 13px 11px; border-radius: 14px; }
+  #admin-screen .admin-toolbar { align-items: flex-start; flex-wrap: wrap; }
+  #admin-screen table { display: block; max-width: 100%; overflow-x: auto; }
+}
 
 /* Dialogs, image viewers, notification surfaces */
 .modal-overlay { z-index: 9000 !important; padding: 16px; background: rgba(22,14,17,.54); backdrop-filter: blur(5px); }
