@@ -57,6 +57,38 @@
       },
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true"
     },
+    "china_product_requests": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || (query.orderByChild === 'customerUid' && query.equalTo === auth.uid))",
+      ".indexOn": ["customerUid", "createdAt", "status"],
+      "$requestId": {
+        ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || data.child('customerUid').val() === auth.uid)",
+        ".write": "auth != null && ((root.child('admins').child(auth.uid).val() === true && newData.exists()) || (!data.exists() && newData.exists() && newData.child('customerUid').val() === auth.uid && newData.child('status').val() === 'new_request'))",
+        ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.hasChildren(['requestId','customerUid','customerName','customerPhone','products','status','createdAt','updatedAt']) && newData.child('requestId').val() === $requestId && newData.child('customerUid').val() === auth.uid && newData.child('customerName').isString() && newData.child('customerName').val().length >= 2 && newData.child('customerName').val().length <= 120 && newData.child('customerPhone').isString() && newData.child('customerPhone').val().length >= 7 && newData.child('customerPhone').val().length <= 32 && newData.child('products').child('0').exists() && newData.child('status').val() === 'new_request' && newData.child('createdAt').isNumber() && newData.child('updatedAt').isNumber())",
+        "products": {
+          "$productIndex": {
+            ".validate": "root.child('admins').child(auth.uid).val() === true || ($productIndex.matches(/^[0-7]$/) && newData.hasChildren(['url','quantity']) && newData.child('url').isString() && newData.child('url').val().matches(/^https:\\/\\/([A-Za-z0-9-]+\\.)*(1688\\.com|taobao\\.com)(\\/[^ ]*)?$/) && newData.child('quantity').isNumber() && newData.child('quantity').val() >= 1 && newData.child('quantity').val() <= 5000 && (!newData.child('estimatedPriceCNY').exists() || (newData.child('estimatedPriceCNY').isNumber() && newData.child('estimatedPriceCNY').val() > 0)))"
+          }
+        },
+        "notes": {
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 1500)"
+        },
+        "adminNotes": {
+          ".validate": "root.child('admins').child(auth.uid).val() === true || (newData.isString() && newData.val() === '')"
+        },
+        "additionalCostsLYD": {
+          ".validate": "root.child('admins').child(auth.uid).val() === true || !newData.exists()"
+        },
+        "finalEstimateLYD": {
+          ".validate": "root.child('admins').child(auth.uid).val() === true || !newData.exists()"
+        },
+        "confirmedPricesCNY": {
+          ".validate": "root.child('admins').child(auth.uid).val() === true || !newData.exists()"
+        },
+        "updatedBy": {
+          ".validate": "root.child('admins').child(auth.uid).val() === true || !newData.exists()"
+        }
+      }
+    },
     "products": {
       ".read": "auth != null",
       ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",

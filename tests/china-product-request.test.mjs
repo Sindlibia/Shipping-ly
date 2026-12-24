@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildChinaProductRequest, buildChinaRequestWhatsAppMessage, normalizeChinaProductUrl, saveChinaProductRequest } from '../china-product-request-core.mjs';
+import { uploadChinaRequestImage } from '../china-product-request-storage.mjs';
+import { readFile } from 'node:fs/promises';
+
+const valid = { customerUid:'uid-customer-1', customerName:'محمد سالم', customerPhone:'+218 91 234 5678', products:[{url:'https://detail.1688.com/offer/123456.html',quantity:2,color:'أحمر',sizeModel:'XL'}], now:1700000000000 };
+
+test('accepts HTTPS 1688 and Taobao URLs only; Tmall is excluded until explicitly supported', () => {
+  assert.equal(normalizeChinaProductUrl('https://detail.1688.com/offer/123456.html#top'),'https://detail.1688.com/offer/123456.html');
+  assert.equal(normalizeChinaProductUrl('https://item.taobao.com/item.htm?id=123'),'https://item.taobao.com/item.htm?id=123');
+  for (const url of ['http://1688.com/item','https://1688.com:8443/item','https://tmall.com/item','https://evil1688.com/','https://1688.com.evil.test/','javascript:alert(1)','https://user:pass@1688.com/x']) assert.equal(normalizeChinaProductUrl(url),'',url);
+});
+
+test('builds a request with multiple product details without inventing price or image', () => {
+  const request=buildChinaProductRequest({...valid,requestId:'-mock-req',products:[...valid.products,{url:'https://item.taobao.com/item.htm?id=7',quantity:1,estimatedPriceCNY:'',imageUrl:''}]});
+  assert.equal(request.requestId,'-mock-req');
+  assert.equal(request.status,'new_request');
+  assert.equal(request.products.length,2);
+  assert.equal(request.products[0].estimatedPriceCNY,null);
+  assert.equal(request.products[0].imageUrl,null);
+  assert.equal(request.products[1].estimatedPriceCNY,null);
+  assert.equal(request.adminNotes,'');
+});
+
+test('rejects invalid phone, unsupported host, bad quantity, nonpositive price, and too many products', () => {
+  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',customerPhone:'12'}),/رقم هاتف/);
+  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{url:'https://tmall.com/a',quantity:1}]}),/رابط المنتج/);
+  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{url:valid.products[0].url,quantity:0}]}),/كمية/);
+  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{...valid.products[0],estimatedPriceCNY:-2}]}),/السعر التقديري/);
+  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:Array(9).fill(valid.products[0])}),/8 منتجات/);
+});
+
+test('saves a new request to its own Firebase path through injected mocks', async () => {
+  const calls=[],database={mock:true};
+  const ref=(db,path)=>{assert.equal(db,database);return {path}};
+  const push=collection=>{calls.push(['push',collection.path]);return {key:'mock-request-id',path:`${collection.path}/mock-request-id`}};
+  const set=async (target,value)=>calls.push(['set',target.path,value]);
+  const request=await saveChinaProductRequest(valid,{database,ref,push,set});
+  assert.equal(request.requestId,'mock-request-id');
+  assert.deepEqual(calls.map(c=>c.slice(0,2)),[['push','china_product_requests'],['set','china_product_requests/mock-request-id']]);
+  assert.equal(calls[1][2].customerUid,'uid-customer-1');
+});
+
+test('uploads only small allowed image files into the authenticated customer request path', async () => {
+  const calls=[],storage={mock:true},file={type:'image/jpeg',size:1200,name:'source.jpg'};
+  const ref=(bucket,path)=>{assert.equal(bucket,storage);calls.push(['ref',path]);return {path}};
+  const uploadBytes=async (target,data,metadata)=>{calls.push(['upload',target.path,metadata,data]);return {ref:target}};
+  const getDownloadURL=async target=>`https://firebasestorage.googleapis.com/v0/b/sanad/o/${encodeURIComponent(target.path)}?alt=media&token=mock`;
+  const url=await uploadChinaRequestImage(file,{storage,ref,uploadBytes,getDownloadURL,customerUid:'uid-customer-1',requestId:'mock-request-id',productIndex:0});
+  assert.match(url,/^https:\/\//);
+  assert.match(calls[0][1],/^customer-product-requests\/uid-customer-1\/mock-request-id\/product-1-/);
+  assert.equal(calls[1][2].contentType,'image/jpeg');
+  await assert.rejects(uploadChinaRequestImage({...file,type:'application/octet-stream'},{storage,ref,uploadBytes,getDownloadURL,customerUid:'uid-customer-1',requestId:'x',productIndex:0}),/JPG أو PNG/);
+  await assert.rejects(uploadChinaRequestImage({...file,size:4*1024*1024},{storage,ref,uploadBytes,getDownloadURL,customerUid:'uid-customer-1',requestId:'x',productIndex:0}),/3MB/);
+});
+
+test('WhatsApp message contains request number, customer and each product options and quantity', () => {
+  const request=buildChinaProductRequest({...valid,requestId:'R-12'});
+  const message=buildChinaRequestWhatsAppMessage(request);
+  for(const text of ['R-12','محمد سالم','+218 91 234 5678','https://detail.1688.com/offer/123456.html','أحمر','XL','2']) assert.ok(message.includes(text),text);
+});
+
+test('interface adds the service inside existing calculators, without a main navigation item, and wires admin request management', async () => {
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/openChinaOrderService\(\)/);
+  assert.match(html,/id="china-order-modal"/);
+  assert.match(html,/data-admin-tab="china-product-requests"/);
+  assert.match(html,/id="admin-panel-china-product-requests"/);
+  assert.match(html,/loadChinaProductRequests\(\)/);
+  assert.match(html,/china_product_requests/);
+  assert.match(html,/saveChinaProductRequest/);
+  assert.match(html,/buildWhatsAppContactUrl/);
+  assert.doesNotMatch(html,/<button[^>]*class="nav-item[^>]*اطلب منتجك من الصين/);
+});
+
+test('database and storage rules isolate customer uploads and requests while allowing admin management', async () => {
+  const rules=JSON.parse(await readFile(new URL('../database.rules.json',import.meta.url),'utf8'));
+  const requestRules=rules.rules.china_product_requests;
+  assert.ok(requestRules);
+  assert.doesNotMatch(JSON.stringify(requestRules),/numChildren/);
+  assert.match(requestRules['$requestId']['.validate'],/child\('0'\)\.exists\(\)/);
+  assert.match(requestRules['$requestId'].products.$productIndex['.validate'],/\$productIndex\.matches\(\/\^\[0-7\]\$\//);
+  assert.match(requestRules['.read'],/admins/);
+  assert.match(requestRules['.read'],/customerUid/);
+  assert.match(requestRules['$requestId']['.write'],/admins/);
+  assert.match(requestRules['$requestId']['.write'],/customerUid/);
+  const storage=await readFile(new URL('../storage.rules',import.meta.url),'utf8');
+  assert.match(storage,/customer-product-requests/);
+  assert.match(storage,/request\.auth\.uid == uid/);
+  assert.match(storage,/request\.resource\.size/);
+});
