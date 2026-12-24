@@ -1568,7 +1568,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
       refreshedForWorker = true;
       window.location.reload();
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=23', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=24', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }

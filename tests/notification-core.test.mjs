@@ -49,8 +49,11 @@ test('admin notifications show a count only and delete the notice with its recei
 });
 
 test('service worker caches the notification module and uses a bumped cache version', () => {
-  assert.match(sw, /sanad-pwa-v23/);
+  assert.match(sw, /sanad-pwa-v24/);
   assert.match(sw, /notification-core\.mjs/);
+  assert.match(sw, /new Request\(url, \{ cache: 'reload' \}\)/);
+  assert.match(sw, /pathname\.endsWith\('\.mjs'\)/);
+  assert.match(sw, /cache:'no-store'/);
 });
 
 test('documentation explains privacy and separate Firebase rules publishing', () => {

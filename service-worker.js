@@ -1,5 +1,5 @@
 /* SANAD PWA service worker. Keep this scope-relative for GitHub Pages. */
-const CACHE_NAME = 'sanad-pwa-v23';
+const CACHE_NAME = 'sanad-pwa-v24';
 const APP_ROOT = new URL('./', self.location.href);
 const OFFLINE_URL = new URL('./offline.html', APP_ROOT).href;
 const PRECACHE_URLS = [
@@ -12,9 +12,11 @@ const PRECACHE_URLS = [
   new URL('./assets/sanad-emblem.webp', APP_ROOT).href,
   new URL('./bulk-import-core.mjs', APP_ROOT).href,
   new URL('./bulk-import-reader.mjs', APP_ROOT).href,
+  new URL('./bulk-file-import-core.mjs', APP_ROOT).href,
   new URL('./shipping-code-admin-core.mjs', APP_ROOT).href,
   new URL('./remittance-calculator-core.mjs', APP_ROOT).href,
   new URL('./shipping-profit-core.mjs', APP_ROOT).href,
+  new URL('./sanad-bot-core.mjs', APP_ROOT).href,
   new URL('./ui-sound-core.mjs', APP_ROOT).href,
   new URL('./notification-core.mjs', APP_ROOT).href,
   new URL('./assets/sounds/click.wav', APP_ROOT).href,
@@ -30,7 +32,9 @@ const PRECACHE_URLS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(
+    PRECACHE_URLS.map((url) => new Request(url, { cache: 'reload' }))
+  )));
   self.skipWaiting();
 });
 
@@ -58,9 +62,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (PRECACHE_URLS.includes(request.url)) {
-    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+  if (!PRECACHE_URLS.includes(request.url)) return;
+  if (new URL(request.url).pathname.endsWith('.mjs')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const fresh = await fetch(new Request(request, {cache:'no-store'}));
+        if (fresh.ok) await cache.put(request, fresh.clone());
+        return fresh;
+      } catch (_) {
+        return (await cache.match(request)) || Response.error();
+      }
+    })());
+    return;
   }
+
+  event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
 });
 
 // Firebase Cloud Messaging delivers push events to the registration passed to getToken().
