@@ -8,6 +8,90 @@ export function hasChineseText(value) {
   return /[\u3400-\u9fff]/.test(String(value ?? ''));
 }
 
+const BULK_URL_HEADERS = new Set(['url', 'link', 'producturl', 'sourceurl', '商品链接', '产品链接', '链接', 'رابط', 'رابطالمنتج']);
+
+export function normalizeBulkSourceUrl(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return { url: '', valid: false, reason: 'رابط فارغ' };
+  try {
+    const parsed = new URL(raw);
+    const host = parsed.hostname.toLowerCase();
+    const platform = host === '1688.com' || host.endsWith('.1688.com') ? '1688'
+      : host === 'taobao.com' || host.endsWith('.taobao.com') ? 'taobao' : '';
+    if (parsed.protocol !== 'https:') return { url: raw, valid: false, reason: 'الرابط يجب أن يستخدم HTTPS' };
+    if (!platform) return { url: raw, valid: false, reason: 'المنصة غير مدعومة' };
+    if (parsed.username || parsed.password || (parsed.port && parsed.port !== '443')) return { url: raw, valid: false, reason: 'الرابط يحتوي بيانات اعتماد أو منفذاً غير مسموح' };
+    parsed.hash = '';
+    for (const key of [...parsed.searchParams.keys()]) {
+      if (/^utm_/i.test(key) || /^(?:spm|scm|track|tracking_id)$/i.test(key)) parsed.searchParams.delete(key);
+    }
+    parsed.searchParams.sort();
+    return { url: parsed.href, valid: true, platform };
+  } catch (_) {
+    return { url: raw, valid: false, reason: 'رابط غير صالح' };
+  }
+}
+
+function detectDelimitedRows(source) {
+  const text = String(source ?? '').replace(/^\uFEFF/, '');
+  const firstLine = text.split(/\r?\n/, 1)[0] || '';
+  const candidates = [',', '\t', ';'];
+  const counts = candidates.map(delimiter => {
+    let quoted = false, count = 0;
+    for (let index = 0; index < firstLine.length; index++) {
+      if (firstLine[index] === '"' && firstLine[index + 1] === '"' && quoted) index++;
+      else if (firstLine[index] === '"') quoted = !quoted;
+      else if (firstLine[index] === delimiter && !quoted) count++;
+    }
+    return count;
+  });
+  return { text, delimiter: candidates[counts.indexOf(Math.max(...counts))] };
+}
+
+export function parseBulkImportDelimitedText(source) {
+  const { text, delimiter } = detectDelimitedRows(source);
+  const rows = [];
+  let row = [], cell = '', quoted = false, rowNumber = 1;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (char === '"' && quoted && text[index + 1] === '"') { cell += '"'; index++; }
+    else if (char === '"') quoted = !quoted;
+    else if (char === delimiter && !quoted) { row.push(cell); cell = ''; }
+    else if ((char === '\n' || char === '\r') && !quoted) {
+      if (char === '\r' && text[index + 1] === '\n') index++;
+      row.push(cell); rows.push({ cells: row, rowNumber }); row = []; cell = ''; rowNumber++;
+    } else cell += char;
+  }
+  if (cell || row.length || text.endsWith(delimiter)) { row.push(cell); rows.push({ cells: row, rowNumber }); }
+  return rows;
+}
+
+export function extractBulkImportUrlsFromRows(inputRows) {
+  const rows = (Array.isArray(inputRows) ? inputRows : []).map((entry, index) => ({
+    cells: Array.isArray(entry?.cells) ? entry.cells : Array.isArray(entry) ? entry : [entry],
+    rowNumber: Number(entry?.rowNumber) || index + 1
+  }));
+  const firstNonEmpty = rows.findIndex(row => row.cells.some(cell => String(cell ?? '').trim()));
+  if (firstNonEmpty < 0) return [];
+  const headerIndex = rows.findIndex(row => row.cells.some(cell => BULK_URL_HEADERS.has(String(cell ?? '').toLowerCase().replace(/[\s_-]+/g, ''))));
+  const urlColumn = headerIndex >= 0 ? rows[headerIndex].cells.findIndex(cell => BULK_URL_HEADERS.has(String(cell ?? '').toLowerCase().replace(/[\s_-]+/g, ''))) : -1;
+  const result = [];
+  for (let index = firstNonEmpty; index < rows.length; index++) {
+    if (index === headerIndex) continue;
+    const row = rows[index];
+    const values = urlColumn >= 0 ? [row.cells[urlColumn]] : row.cells.length === 1 ? row.cells : row.cells.filter(cell => /^https?:\/\//i.test(String(cell ?? '').trim()));
+    for (const candidate of values) {
+      const value = String(candidate ?? '').trim();
+      if (value) result.push({ url: value, rowNumber: row.rowNumber });
+    }
+  }
+  return result;
+}
+
+export function parseBulkImportDelimitedUrls(source) {
+  return extractBulkImportUrlsFromRows(parseBulkImportDelimitedText(source));
+}
+
 function decodeEntities(value) {
   return String(value ?? '')
     .replace(/&amp;/gi, '&')
@@ -155,6 +239,34 @@ function productOfferPrice(offers) {
   return { priceCNY: unique[0], priceMinCNY: unique[0], priceMaxCNY: unique[0], priceStatus: 'single' };
 }
 
+function quantityText(value) {
+  if (value && typeof value === 'object') {
+    const amount = value.value ?? value.minValue ?? '';
+    const unit = value.unitText || value.unitCode || '';
+    return amount === '' ? '' : `${amount}${unit ? ` ${unit}` : ''}`;
+  }
+  return String(value ?? '').trim();
+}
+
+function extractStructuredPriceTiers(offers) {
+  const tiers = [];
+  for (const offer of (Array.isArray(offers) ? offers : offers ? [offers] : [])) {
+    if (!offer || typeof offer !== 'object') continue;
+    const currency = String(offer.priceCurrency || '').toUpperCase();
+    const specifications = Array.isArray(offer.priceSpecification) ? offer.priceSpecification : offer.priceSpecification ? [offer.priceSpecification] : [];
+    for (const specification of specifications) {
+      if (!specification || typeof specification !== 'object' || !CNY_CURRENCIES.has(currency)) continue;
+      const price = Number(specification.price ?? offer.price);
+      const quantity = specification.eligibleQuantity || specification.referenceQuantity || {};
+      const minQuantity = Number(quantity.minValue ?? quantity.value ?? specification.minQuantity);
+      const maxQuantity = Number(quantity.maxValue ?? specification.maxQuantity);
+      if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(minQuantity) || minQuantity <= 0) continue;
+      tiers.push({ minQuantity, maxQuantity: Number.isFinite(maxQuantity) && maxQuantity >= minQuantity ? maxQuantity : null, priceCNY: price, currency: 'CNY' });
+    }
+  }
+  return tiers;
+}
+
 function extractStructuredProduct(text) {
   const products = extractJsonLdProducts(text);
   const product = products.find(entry => entry.name || entry.image || entry.offers) || products[0] || {};
@@ -171,7 +283,34 @@ function extractStructuredProduct(text) {
     .filter(value => !/:\s*$/.test(value))
     .slice(0, 20)
     .join('\n');
+  const variantDetails = relatedVariants.map(variant => {
+    const variantOffers = Array.isArray(variant.offers) ? variant.offers : variant.offers ? [variant.offers] : [];
+    const price = productOfferPrice(variantOffers);
+    const inventory = variant.inventoryLevel?.value ?? variant.inventoryLevel ?? variant.stock ?? null;
+    const stock = Number(inventory);
+    return {
+      sku: String(variant.sku || variant.mpn || '').trim(),
+      name: String(variant.name || '').trim(),
+      color: String(variant.color || '').trim(),
+      size: String(variant.size || '').trim(),
+      material: String(variant.material || '').trim(),
+      priceCNY: price.priceStatus === 'single' ? price.priceCNY : null,
+      priceMinCNY: price.priceMinCNY,
+      priceMaxCNY: price.priceMaxCNY,
+      priceStatus: price.priceStatus,
+      stock: Number.isFinite(stock) && stock >= 0 ? stock : null,
+      image: structuredImageUrls(variant.image)[0] || ''
+    };
+  }).filter(variant => Object.values(variant).some(value => value !== '' && value !== null));
   const brandValue = productAndVariants.map(entry => typeof entry.brand === 'string' ? entry.brand : entry.brand?.name).find(Boolean);
+  const mainOffer = Array.isArray(product.offers) ? product.offers[0] : product.offers || {};
+  const sellerValue = product.seller || mainOffer.seller || '';
+  const seller = typeof sellerValue === 'string' ? sellerValue : String(sellerValue?.name || sellerValue?.legalName || '').trim();
+  const inventory = mainOffer.inventoryLevel?.value ?? mainOffer.inventoryLevel ?? product.inventoryLevel?.value ?? product.inventoryLevel ?? product.stock ?? null;
+  const stock = Number(inventory);
+  const weight = quantityText(product.weight);
+  const dimensions = Object.fromEntries(['length', 'width', 'height', 'depth'].map(key => [key, quantityText(product[key])]).filter(([, value]) => value));
+  const priceTiers = extractStructuredPriceTiers(product.offers);
   const fieldValues = key => [...new Set(productAndVariants.map(entry => String(entry[key] || '').trim()).filter(Boolean))].slice(0, 30).join('، ');
   const brand = brandValue;
   return {
@@ -183,7 +322,13 @@ function extractStructuredProduct(text) {
     sizes: fieldValues('size'),
     materials: fieldValues('material'),
     category: String(product.category || '').trim(),
-    specifications: [brand ? `العلامة التجارية: ${brand}` : '', product.model ? `الموديل: ${product.model}` : '', product.sku ? `SKU: ${product.sku}` : '', extraSpecifications].filter(Boolean).join('\n')
+    specifications: [brand ? `العلامة التجارية: ${brand}` : '', product.model ? `الموديل: ${product.model}` : '', product.sku ? `SKU: ${product.sku}` : '', extraSpecifications].filter(Boolean).join('\n'),
+    variants: variantDetails,
+    seller,
+    stock: Number.isFinite(stock) && stock >= 0 ? stock : null,
+    weight,
+    dimensions,
+    priceTiers
   };
 }
 
@@ -287,6 +432,7 @@ export function extractBulkProductData(markdown, item = {}) {
   const features = firstLineValue(text, [/(?:特点|卖点|特征|功能|features?)\s*[:：]\s*([^\n]+)/i]);
   const category = structured.category || firstLineValue(text, [/(?:类目|分类|category)\s*[:：]\s*([^\n]+)/i]);
   const specifications = [...new Set([extractSpecifications(text), structured.specifications].filter(Boolean))].join('\n').slice(0, 6000);
+  const moq = firstLineValue(text, [/(?:起订量|起批量|最小起订量|MOQ)\s*[:：]?\s*([^\n]{1,80})/i]);
   const originalProduct = {
     name: title,
     description,
@@ -300,6 +446,13 @@ export function extractBulkProductData(markdown, item = {}) {
     priceMinCNY: prices.priceMinCNY,
     priceMaxCNY: prices.priceMaxCNY,
     priceStatus: prices.priceStatus,
+    variants: structured.variants,
+    seller: structured.seller,
+    stock: structured.stock,
+    weight: structured.weight,
+    dimensions: structured.dimensions,
+    moq,
+    priceTiers: structured.priceTiers,
     currency: 'CNY',
     image: images[0] || '',
     images,
@@ -314,7 +467,7 @@ export function extractBulkProductData(markdown, item = {}) {
     url: item.url || '',
     sourceUrl: item.url || '',
     store: item.platform || '',
-    stock: null,
+    stock: structured.stock,
     originalProduct
   };
 }

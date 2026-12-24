@@ -32,6 +32,22 @@ test('all queue-mutating and publishing operations retain administrator checks',
     'window.validateBulkImportProducts=async function(){\nif(!requireAdmin())return',
     'window.publishBulkProducts=async function(mode=\'selected\'){\nif(!requireAdmin())return'
   ]) assert.ok(html.includes(fragment), `missing administrator check: ${fragment}`);
+  assert.match(html, /window\.loadBulkImportFile=async function\(input\)\{\s*if\(!requireAdmin\(\)\)/);
+});
+
+test('manual importer accepts a single URL and spreadsheet uploads without auto-publishing', () => {
+  assert.match(html, /id="bulk-import-single-url"/);
+  assert.match(html, /id="bulk-import-file"[^>]*accept="\.csv,\.tsv,\.txt,\.xlsx,\.xls"/);
+  assert.match(html, /bulkImportFileRows=extracted/);
+  assert.match(html, /window\.publishBulkProducts=async function\(mode='selected'\)/);
+  assert.match(html, /await adminManageBulkImportScheduleCallable/);
+  assert.match(html, /data\.translation\?\.variantsOmitted!==true/);
+});
+
+test('translation retry reuses extraction results and never publishes partial variant translation', () => {
+  assert.match(html, /item\.status==='review'&&!bulkTranslationComplete\(item\.data\|\|\{\}\)/);
+  assert.match(html, /item\.data\?\.extractionVersion===2\?item\.data:await extractBulkProduct/);
+  assert.match(html, /bulkTranslationComplete\(data\)/);
 });
 
 test('interrupted rows recover to the queue and publication requires verified data', () => {
@@ -40,4 +56,11 @@ test('interrupted rows recover to the queue and publication requires verified da
   assert.match(html, /!isBulkProductReady\(data\)\|\|!bulkTranslationComplete\(data\)/);
   assert.match(html, /bulkProductDbKey\(sourceUrl\)/);
   assert.ok(html.includes('if(bulkImportRunning){if(bulkImportPaused){bulkImportPaused=false;persistBulkImport();updateBulkImportStats()'));
+});
+
+test('published product payload preserves optional source fields and unknown stock', () => {
+  for (const field of ['product.seller=', 'product.weight=', 'product.dimensions=', 'product.moq=', 'product.priceTiers=', 'product.priceMinCNY=', 'product.priceMaxCNY=']) assert.ok(html.includes(field), `missing published source field: ${field}`);
+  assert.ok(html.includes('if(data.stock===null||data.stock===undefined)product.stock=null'));
+  assert.ok(html.includes('bulkImportFileRows=[]'));
+  assert.ok(html.includes("$('bulk-import-single-url').value=''"));
 });

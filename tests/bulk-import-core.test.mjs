@@ -1,11 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  extractBulkImportUrlsFromRows,
   extractBulkProductData,
   isBulkProductReady,
   normalizeBulkImageUrl,
+  normalizeBulkSourceUrl,
+  parseBulkImportDelimitedText,
+  parseBulkImportDelimitedUrls,
   parseBulkPrice
 } from '../bulk-import-core.mjs';
+
+test('normalizes safe Taobao and 1688 HTTPS links and removes only tracking metadata', () => {
+  assert.deepEqual(normalizeBulkSourceUrl('https://item.taobao.com/item.htm?id=42&utm_source=share&skuId=9#top'), {
+    url: 'https://item.taobao.com/item.htm?id=42&skuId=9', valid: true, platform: 'taobao'
+  });
+  assert.equal(normalizeBulkSourceUrl('http://detail.1688.com/offer/1.html').valid, false);
+  assert.equal(normalizeBulkSourceUrl('https://1688.com.evil.example/offer/1').valid, false);
+  assert.equal(normalizeBulkSourceUrl('https://user:pass@item.taobao.com/item.htm?id=42').valid, false);
+});
+
+test('parses UTF-8 CSV and TSV, quoted commas, headers and source row numbers', () => {
+  const csv = '\uFEFFurl,title\r\nhttps://detail.1688.com/offer/1.html,"bag, large"\r\nhttps://item.taobao.com/item.htm?id=2,"产品"';
+  assert.deepEqual(parseBulkImportDelimitedUrls(csv), [
+    { url: 'https://detail.1688.com/offer/1.html', rowNumber: 2 },
+    { url: 'https://item.taobao.com/item.htm?id=2', rowNumber: 3 }
+  ]);
+  const tsv = parseBulkImportDelimitedText('URL\ttitle\nhttps://detail.1688.com/offer/7.html\t商品');
+  assert.equal(extractBulkImportUrlsFromRows(tsv)[0].rowNumber, 2);
+});
 
 test('normalizes CDN URLs without dropping signed/query parameters', () => {
   const url = normalizeBulkImageUrl('//img.alicdn.com/item/photo.avif?x-oss-process=image/resize,w_800&auth_key=abc');
@@ -118,6 +141,39 @@ test('collects distinct CNY prices from ProductGroup variants as a reviewable ra
   assert.equal(parsed.priceStatus, 'range');
   assert.equal(parsed.colors, '黑色، 棕色');
   assert.equal(parsed.sizes, '小号، 大号');
+});
+
+test('preserves SKU-level source price, stock, image and original option labels', () => {
+  const source = `<script type="application/ld+json">${JSON.stringify({
+    '@type': 'ProductGroup', name: '鞋子', hasVariant: [{
+      '@type': 'Product', sku: 'SKU-黑-38', name: '黑色 38 码', color: '黑色', size: '38码',
+      inventoryLevel: { value: 0 }, image: 'https://img.alicdn.com/item/black.jpg',
+      offers: { priceCurrency: 'CNY', price: '89' }
+    }]
+  })}</script>`;
+  const parsed = extractBulkProductData(source, { url: 'https://detail.1688.com/offer/11.html', platform: '1688' });
+  assert.equal(parsed.variants.length, 1);
+  assert.equal(parsed.variants[0].sku, 'SKU-黑-38');
+  assert.equal(parsed.variants[0].priceCNY, 89);
+  assert.equal(parsed.variants[0].stock, 0);
+  assert.equal(parsed.variants[0].color, '黑色');
+  assert.equal(parsed.originalProduct.variants[0].size, '38码');
+});
+
+test('preserves structured seller, weight, dimensions, MOQ and quantity price tiers', () => {
+  const source = `<script type="application/ld+json">${JSON.stringify({
+    '@type': 'Product', name: '测试商品', seller: { '@type': 'Organization', name: '示例卖家' },
+    weight: { value: 2.5, unitText: 'kg' }, length: { value: 20, unitText: 'cm' }, width: { value: 10, unitText: 'cm' },
+    offers: { priceCurrency: 'CNY', price: '15', priceSpecification: { price: '15', eligibleQuantity: { minValue: 10 } } }
+  })}</script>\n起订量：10件`;
+  const parsed = extractBulkProductData(source, { url: 'https://detail.1688.com/offer/12.html', platform: '1688' });
+  assert.equal(parsed.seller, '示例卖家');
+  assert.equal(parsed.weight, '2.5 kg');
+  assert.equal(parsed.dimensions.length, '20 cm');
+  assert.equal(parsed.dimensions.width, '10 cm');
+  assert.match(parsed.moq, /10件/);
+  assert.equal(parsed.priceTiers[0].minQuantity, 10);
+  assert.equal(parsed.priceTiers[0].priceCNY, 15);
 });
 
 test('shows conflicting structured and visible prices as ambiguous, not as a guessed single amount', () => {
