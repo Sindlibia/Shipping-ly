@@ -31,8 +31,18 @@ test('builds a request with multiple product details without inventing price or 
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'bad-delivery',products:[{...valid.products[0],domesticDeliveryCNY:-1}]}),/التوصيل المحلي/);
 });
 
+test('allows a URL-only customer request with account-derived fallback identity and no phone', () => {
+  const request=buildChinaProductRequest({requestId:'url-only',customerUid:'uid-customer-1',products:[{url:'https://item.taobao.com/item.htm?id=123',quantity:1}],now:1700000000000});
+  assert.equal(request.customerName,'عميل سند');
+  assert.equal(request.customerPhone,'');
+  assert.equal(request.products[0].name,'');
+  assert.equal(request.products[0].imageUrl,null);
+  assert.equal(request.products[0].estimatedPriceCNY,null);
+  assert.equal(request.products[0].quantity,1);
+});
+
 test('rejects invalid phone, unsupported host, bad quantity, nonpositive price, and too many products', () => {
-  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',customerPhone:'12'}),/رقم هاتف/);
+  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',customerPhone:'12'}),/رقم الهاتف/);
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{url:'https://tmall.com/a',quantity:1}]}),/رابط المنتج/);
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{url:valid.products[0].url,quantity:0}]}),/كمية/);
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{...valid.products[0],estimatedPriceCNY:-2}]}),/السعر التقديري/);
@@ -72,10 +82,11 @@ test('uploads only small allowed image files into the authenticated customer req
   await assert.rejects(uploadChinaRequestImage({...file,size:4*1024*1024},{storage,ref,uploadBytes,getDownloadURL,customerUid:'uid-customer-1',requestId:'x',productIndex:0}),/3MB/);
 });
 
-test('WhatsApp message contains request number, customer and each product options and quantity', () => {
+test('WhatsApp message contains the saved request number and product links only', () => {
   const request=buildChinaProductRequest({...valid,requestId:'R-12'});
   const message=buildChinaRequestWhatsAppMessage(request);
-  for(const text of ['R-12','محمد سالم','+218 91 234 5678','https://detail.1688.com/offer/123456.html','أحمر','XL','2']) assert.ok(message.includes(text),text);
+  for(const text of ['R-12','محمد سالم','+218 91 234 5678','https://detail.1688.com/offer/123456.html']) assert.ok(message.includes(text),text);
+  for(const text of ['أحمر','XL','الكمية','السعر التقديري']) assert.ok(!message.includes(text),text);
 });
 
 test('interface adds the service inside existing calculators, without a main navigation item, and wires admin request management', async () => {
@@ -92,6 +103,11 @@ test('interface adds the service inside existing calculators, without a main nav
   assert.match(html,/statusHistory/);
   assert.match(html,/applyChinaPricingSettings/);
   assert.match(html,/chinaShopping:config\.chinaShopping/);
+  const modal=html.slice(html.indexOf('id="china-order-modal"'),html.indexOf('id="china-order-modal"')+2200);
+  assert.match(modal,/id="china-product-entries"/);
+  assert.doesNotMatch(modal,/china-customer-name|china-customer-phone|china-request-notes|تحليل الرابط|رفع صورة/);
+  assert.match(html,/فتح صفحة المنتج/);
+  assert.match(html,/saveChinaProductRequest/);
   assert.doesNotMatch(html,/<button[^>]*class="nav-item[^>]*اطلب منتجك من الصين/);
 });
 
@@ -101,6 +117,8 @@ test('database and storage rules isolate customer uploads and requests while all
   assert.ok(requestRules);
   assert.doesNotMatch(JSON.stringify(requestRules),/numChildren/);
   assert.match(requestRules['$requestId']['.validate'],/child\('0'\)\.exists\(\)/);
+  assert.match(requestRules['$requestId']['.validate'],/customerPhone/);
+  assert.match(requestRules['$requestId']['.validate'],/length === 0/);
   assert.match(requestRules['$requestId'].products.$productIndex['.validate'],/\$productIndex\.matches\(\/\^\[0-7\]\$\//);
   assert.match(requestRules['.read'],/admins/);
   assert.match(requestRules['.read'],/customerUid/);

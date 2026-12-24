@@ -39,11 +39,10 @@ function optionalNonnegativeNumber(value, label) {
 export function buildChinaProductRequest({ requestId, customerUid, customerName, customerPhone, products, notes = '', now = Date.now() } = {}) {
   if (!String(requestId ?? '').trim()) throw new Error('معرّف الطلب غير صالح.');
   if (!String(customerUid ?? '').trim()) throw new Error('سجّل الدخول قبل إرسال الطلب.');
-  const name = cleanText(customerName, 120);
-  if (name.length < 2) throw new Error('اكتب اسم العميل.');
+  const name = cleanText(customerName, 120) || 'عميل سند';
   const phone = cleanText(customerPhone, 32);
   const phoneDigits = phone.replace(/\D/g, '');
-  if (phoneDigits.length < 7 || phoneDigits.length > 15) throw new Error('اكتب رقم هاتف صحيحاً للتواصل.');
+  if (phone && (phoneDigits.length < 7 || phoneDigits.length > 15)) throw new Error('رقم الهاتف في ملف الحساب غير صالح.');
   if (!Array.isArray(products) || products.length < 1 || products.length > 8) throw new Error('أضف منتجاً واحداً على الأقل، وبحد أقصى 8 منتجات للطلب.');
   const normalizedProducts = products.map((product, index) => {
     const url = normalizeChinaProductUrl(product?.url);
@@ -111,11 +110,11 @@ export async function saveChinaProductRequest(raw, { database, ref, push, set, r
 export function buildChinaRequestWhatsAppMessage(request) {
   const lines = [
     `طلب منتجات من الصين رقم ${request.requestId}`,
-    `العميل: ${request.customerName}`,
-    `الهاتف: ${request.customerPhone}`
+    `العميل: ${request.customerName || 'عميل سند'}`
   ];
+  if (request.customerPhone) lines.push(`الهاتف: ${request.customerPhone}`);
   for (const [index, product] of (request.products || []).entries()) {
-    lines.push(``, `المنتج ${index + 1}: ${product.name || 'بدون اسم'}`, `الرابط: ${product.url}`, `اللون: ${product.color || 'غير محدد'}`, `المقاس/الموديل: ${product.sizeModel || 'غير محدد'}`, `الكمية: ${product.quantity}`);
+    lines.push('', `رابط المنتج ${index + 1}: ${product.url}`);
     if (product.estimatedPriceCNY) lines.push(`السعر التقديري: ${product.estimatedPriceCNY} CNY`);
     if (product.priceStatus === 'range' && product.priceMinCNY !== null && product.priceMaxCNY !== null) lines.push(`نطاق السعر الظاهر: ${product.priceMinCNY}–${product.priceMaxCNY} CNY (يحتاج تحديد المواصفة)`);
     if (product.estimatedPriceLYD) lines.push(`تقدير آلي غير مؤكد: ${product.estimatedPriceLYD} LYD — يحتاج مراجعة الإدارة`);
