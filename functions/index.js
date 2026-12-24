@@ -179,8 +179,8 @@ exports.adminListCustomerAccounts = onCall({ region: 'europe-west1' }, async (re
 });
 
 function cleanManualCode(value) {
-  const code = String(value || '').trim().toUpperCase();
-  if (!isValidShippingCode(code)) throw new HttpsError('invalid-argument', 'الكود يجب أن يكون بصيغة MMT_MW0000.');
+  const code = String(value ?? '').trim();
+  if (!isValidShippingCode(code)) throw new HttpsError('invalid-argument', 'أدخل كوداً من 1 إلى 64 حرفاً، من دون / أو . أو $ أو # أو الأقواس المربعة أو علامات الاقتباس أو الشرطة العكسية.');
   return code;
 }
 
@@ -485,7 +485,7 @@ async function createTrackingRecord(record, adminUid) {
   const uid = String(record.uid || '').trim();
   const trackingNumber = String(record.trackingNumber || '').trim();
   if (!uid || !trackingNumber || trackingNumber.length > 120) throw new HttpsError('invalid-argument', 'UID ورقم التتبع مطلوبان.');
-  const shippingCode = String(record.shippingCode || '').trim().toUpperCase();
+  const shippingCode = String(record.shippingCode || '').trim();
   const user = await validateTrackingOwner(uid, shippingCode);
   await ensureTrackingNumberUnique(trackingNumber);
   const status = cleanTrackingStatus(record.status);

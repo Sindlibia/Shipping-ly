@@ -137,7 +137,7 @@ test('privacy agreement requires the current policy to be read and accepted befo
   assert.match(html, /if\(!hasLegalConsent\(\)\).*?login-screen.*?classList\.remove/s);
   assert.match(html, /sanad_privacy_policy_read_version/);
   assert.match(privacy, /recordPolicyReadAtEnd/);
-  assert.match(html, /service-worker\.js\?v=22/);
+  assert.match(html, /service-worker\.js\?v=23/);
   assert.match(privacy, /https:\/\/sindlibia\.github\.io\/Shipping-ly\//);
 });
 
@@ -227,4 +227,18 @@ test('orders expose the shipping stages without a return-request workflow', () =
   assert.doesNotMatch(backend, /exports\.requestOrderReturn/);
   assert.match(html, /firstItem\.image/);
   assert.match(html, /firstItem\.name/);
+});
+
+test('manual shipping-code UI and backend accept safe custom codes across assignment, import, display and tracking', () => {
+  assert.match(html, /id="shipping-code-form-code"[^>]*maxlength="64"/);
+  assert.match(html, /function isSafeManualShippingCode\(value\)/);
+  assert.match(html, /window\.saveShippingCodeForm=async function\(\).*?isSafeManualShippingCode\(code\)/s);
+  assert.match(html, /window\.requestShippingCodeDelete=function\(code\).*?isSafeManualShippingCode\(code\)/s);
+  assert.match(html, /window\.requestShippingCodeUnlink=function\(uid,code\).*?isSafeManualShippingCode\(code\)/s);
+  assert.match(html, /record=>!isSafeManualShippingCode\(record\.code\)/);
+  assert.match(html, /const valid=isSafeManualShippingCode\(code\)/);
+  assert.match(backend, /function cleanManualCode\(value\)[\s\S]*?isValidShippingCode\(code\)/);
+  assert.match(backend, /from 1 to 64|1 إلى 64/);
+  assert.doesNotMatch(html, /\^MMT_MW\\d\{4\}\$/);
+  assert.doesNotMatch(backend, /shippingCode = String\(record\.shippingCode \|\| ''\)\.trim\(\)\.toUpperCase\(\)/);
 });

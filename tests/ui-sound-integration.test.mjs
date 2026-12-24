@@ -30,7 +30,7 @@ test('sound cues are connected to navigation, cart, toasts, app notifications, n
 });
 
 test('all cues are present, scope-relative, and precached with a bumped cache version', () => {
-  assert.match(worker, /sanad-pwa-v22/);
+  assert.match(worker, /sanad-pwa-v23/);
   assert.match(worker, /new URL\('\.\/ui-sound-core\.mjs', APP_ROOT\)/);
   for (const cue of Object.values(SANAD_SOUND_CUES)) {
     const filename = cue.src.replace(/^\.\//, '');

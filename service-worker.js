@@ -1,5 +1,5 @@
 /* SANAD PWA service worker. Keep this scope-relative for GitHub Pages. */
-const CACHE_NAME = 'sanad-pwa-v22';
+const CACHE_NAME = 'sanad-pwa-v23';
 const APP_ROOT = new URL('./', self.location.href);
 const OFFLINE_URL = new URL('./offline.html', APP_ROOT).href;
 const PRECACHE_URLS = [
@@ -11,6 +11,7 @@ const PRECACHE_URLS = [
   new URL('./assets/sanad-brand.webp', APP_ROOT).href,
   new URL('./assets/sanad-emblem.webp', APP_ROOT).href,
   new URL('./bulk-import-core.mjs', APP_ROOT).href,
+  new URL('./bulk-import-reader.mjs', APP_ROOT).href,
   new URL('./shipping-code-admin-core.mjs', APP_ROOT).href,
   new URL('./remittance-calculator-core.mjs', APP_ROOT).href,
   new URL('./shipping-profit-core.mjs', APP_ROOT).href,
