@@ -19,8 +19,16 @@ test('builds a request with multiple product details without inventing price or 
   assert.equal(request.products.length,2);
   assert.equal(request.products[0].estimatedPriceCNY,null);
   assert.equal(request.products[0].imageUrl,null);
+  assert.equal(request.products[0].marketplace,'1688');
+  assert.equal(request.products[1].marketplace,'taobao');
+  assert.equal(request.products[1].priceStatus,'missing');
   assert.equal(request.products[1].estimatedPriceCNY,null);
   assert.equal(request.adminNotes,'');
+  assert.deepEqual(request.statusHistory,[{status:'new_request',at:valid.now}]);
+  const delivery=buildChinaProductRequest({...valid,requestId:'delivery-req',products:[{...valid.products[0],domesticDeliveryCNY:'0',extractionWarning:'السعر يحتاج مراجعة'}]});
+  assert.equal(delivery.products[0].domesticDeliveryCNY,0);
+  assert.equal(delivery.products[0].extractionWarning,'السعر يحتاج مراجعة');
+  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'bad-delivery',products:[{...valid.products[0],domesticDeliveryCNY:-1}]}),/التوصيل المحلي/);
 });
 
 test('rejects invalid phone, unsupported host, bad quantity, nonpositive price, and too many products', () => {
@@ -29,6 +37,15 @@ test('rejects invalid phone, unsupported host, bad quantity, nonpositive price, 
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{url:valid.products[0].url,quantity:0}]}),/كمية/);
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{...valid.products[0],estimatedPriceCNY:-2}]}),/السعر التقديري/);
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:Array(9).fill(valid.products[0])}),/8 منتجات/);
+});
+
+test('preserves extracted ranges as ranges and distinguishes manual estimate from final confirmation', () => {
+  const request=buildChinaProductRequest({...valid,requestId:'range-req',products:[{url:valid.products[0].url,quantity:1,priceStatus:'range',priceMinCNY:'12',priceMaxCNY:'19'}]});
+  assert.equal(request.products[0].priceStatus,'range');
+  assert.equal(request.products[0].priceMinCNY,12);
+  assert.equal(request.products[0].priceMaxCNY,19);
+  assert.equal(request.products[0].estimatedPriceLYD,null);
+  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'bad-range',products:[{url:valid.products[0].url,quantity:1,priceMinCNY:'20',priceMaxCNY:'10'}]}),/نطاق السعر/);
 });
 
 test('saves a new request to its own Firebase path through injected mocks', async () => {
@@ -71,6 +88,10 @@ test('interface adds the service inside existing calculators, without a main nav
   assert.match(html,/china_product_requests/);
   assert.match(html,/saveChinaProductRequest/);
   assert.match(html,/buildWhatsAppContactUrl/);
+  assert.match(html,/loadCustomerChinaProductRequests/);
+  assert.match(html,/statusHistory/);
+  assert.match(html,/applyChinaPricingSettings/);
+  assert.match(html,/chinaShopping:config\.chinaShopping/);
   assert.doesNotMatch(html,/<button[^>]*class="nav-item[^>]*اطلب منتجك من الصين/);
 });
 
@@ -85,6 +106,8 @@ test('database and storage rules isolate customer uploads and requests while all
   assert.match(requestRules['.read'],/customerUid/);
   assert.match(requestRules['$requestId']['.write'],/admins/);
   assert.match(requestRules['$requestId']['.write'],/customerUid/);
+  assert.match(requestRules['$requestId'].statusHistory['.validate'],/new_request/);
+  assert.match(requestRules['$requestId'].statusHistory['.validate'],/admins/);
   const storage=await readFile(new URL('../storage.rules',import.meta.url),'utf8');
   assert.match(storage,/customer-product-requests/);
   assert.match(storage,/request\.auth\.uid == uid/);

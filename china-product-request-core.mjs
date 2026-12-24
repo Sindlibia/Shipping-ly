@@ -29,6 +29,12 @@ function optionalPositiveNumber(value, label) {
   if (!Number.isFinite(number) || number <= 0) throw new Error(`${label} لازم يكون أكبر من صفر أو تتركه فارغ.`);
   return number;
 }
+function optionalNonnegativeNumber(value, label) {
+  if (value === '' || value === null || value === undefined) return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) throw new Error(`${label} لازم يكون صفراً أو أكثر أو تتركه فارغ.`);
+  return number;
+}
 
 export function buildChinaProductRequest({ requestId, customerUid, customerName, customerPhone, products, notes = '', now = Date.now() } = {}) {
   if (!String(requestId ?? '').trim()) throw new Error('معرّف الطلب غير صالح.');
@@ -42,8 +48,13 @@ export function buildChinaProductRequest({ requestId, customerUid, customerName,
   const normalizedProducts = products.map((product, index) => {
     const url = normalizeChinaProductUrl(product?.url);
     if (!url) throw new Error(`رابط المنتج رقم ${index + 1} لازم يكون HTTPS من 1688.com أو Taobao.com.`);
+    const marketplace = new URL(url).hostname.toLowerCase().includes('1688.com') ? '1688' : 'taobao';
     const quantity = Number(product?.quantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5000) throw new Error(`حدد كمية صحيحة للمنتج رقم ${index + 1}.`);
+    const priceStatus = ['single', 'range', 'ambiguous', 'missing', 'manual'].includes(product?.priceStatus) ? product.priceStatus : 'missing';
+    const priceMinCNY = optionalPositiveNumber(product?.priceMinCNY, `أقل سعر باليوان للمنتج ${index + 1}`);
+    const priceMaxCNY = optionalPositiveNumber(product?.priceMaxCNY, `أعلى سعر باليوان للمنتج ${index + 1}`);
+    if (priceMinCNY !== null && priceMaxCNY !== null && priceMaxCNY < priceMinCNY) throw new Error(`نطاق السعر للمنتج ${index + 1} غير صالح.`);
     let imageUrl = cleanText(product?.imageUrl, 2048);
     if (imageUrl) {
       try { const parsed = new URL(imageUrl); if (!['https:', 'http:'].includes(parsed.protocol)) throw new Error(); imageUrl = parsed.href; }
@@ -51,12 +62,20 @@ export function buildChinaProductRequest({ requestId, customerUid, customerName,
     }
     return {
       url,
+      marketplace,
       name: cleanText(product?.name, 180),
       imageUrl: imageUrl || null,
       color: cleanText(product?.color, 100),
       sizeModel: cleanText(product?.sizeModel, 120),
       quantity,
       estimatedPriceCNY: optionalPositiveNumber(product?.estimatedPriceCNY, `السعر التقديري للمنتج ${index + 1}`),
+      priceStatus,
+      priceMinCNY,
+      priceMaxCNY,
+      estimatedPriceLYD: optionalPositiveNumber(product?.estimatedPriceLYD, `التقدير بالدينار للمنتج ${index + 1}`),
+      quoteConfigVersion: Number.isInteger(Number(product?.quoteConfigVersion)) && Number(product?.quoteConfigVersion) >= 0 ? Number(product.quoteConfigVersion) : null,
+      domesticDeliveryCNY: optionalNonnegativeNumber(product?.domesticDeliveryCNY, `التوصيل المحلي للمنتج ${index + 1}`),
+      extractionWarning: cleanText(product?.extractionWarning, 500),
       notes: cleanText(product?.notes, 1000)
     };
   });
@@ -74,6 +93,7 @@ export function buildChinaProductRequest({ requestId, customerUid, customerName,
     confirmedPricesCNY: null,
     additionalCostsLYD: null,
     finalEstimateLYD: null,
+    statusHistory: [{ status: 'new_request', at: timestamp }],
     createdAt: timestamp,
     updatedAt: timestamp
   };
@@ -97,6 +117,8 @@ export function buildChinaRequestWhatsAppMessage(request) {
   for (const [index, product] of (request.products || []).entries()) {
     lines.push(``, `المنتج ${index + 1}: ${product.name || 'بدون اسم'}`, `الرابط: ${product.url}`, `اللون: ${product.color || 'غير محدد'}`, `المقاس/الموديل: ${product.sizeModel || 'غير محدد'}`, `الكمية: ${product.quantity}`);
     if (product.estimatedPriceCNY) lines.push(`السعر التقديري: ${product.estimatedPriceCNY} CNY`);
+    if (product.priceStatus === 'range' && product.priceMinCNY !== null && product.priceMaxCNY !== null) lines.push(`نطاق السعر الظاهر: ${product.priceMinCNY}–${product.priceMaxCNY} CNY (يحتاج تحديد المواصفة)`);
+    if (product.estimatedPriceLYD) lines.push(`تقدير آلي غير مؤكد: ${product.estimatedPriceLYD} LYD — يحتاج مراجعة الإدارة`);
     if (product.imageUrl) lines.push(`الصورة: ${product.imageUrl}`);
     if (product.notes) lines.push(`ملاحظة المنتج: ${product.notes}`);
   }

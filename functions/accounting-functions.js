@@ -1,6 +1,7 @@
 'use strict';
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const accounting = require('./accounting-core');
+const chinaShoppingPricing = require('./china-shopping-pricing-core');
 
 module.exports = (db) => {
   async function actorFor(request) {
@@ -58,6 +59,7 @@ module.exports = (db) => {
         accounting.nonnegative(t.minCNY, 'حد العمولة'); if (t.maxCNY != null) accounting.nonnegative(t.maxCNY, 'حد العمولة الأعلى');
         if (t.percent != null && (accounting.units(t.percent) < 0n || accounting.units(t.percent) > accounting.units('100'))) throw new Error('نسبة العمولة يجب أن تكون بين صفر و100.');
       }
+      chinaShoppingPricing.validateSettings(next);
       return next;
     });
     if (!result.committed) throw new HttpsError('aborted', 'تعذر حفظ الإعدادات.');
@@ -139,6 +141,11 @@ module.exports = (db) => {
     const result = accounting.calculatePurchasing({ ...request.data, commissionTiers: cfg.commissionTiers || [] }); const rates = cfg.exchangeRates || {}; const converted = { CNY: result.finalCustomerPriceCNY || null, USD: null, LYD: null }; const missingRates = [];
     for (const [c, key] of [['USD', 'CNY_USD'], ['LYD', 'CNY_LYD']]) { if (converted.CNY === null) break; if (!rates[key]) missingRates.push(key); else converted[c] = accounting.convert(converted.CNY, accounting.makeFxSnapshot(rates, 'CNY', c)); }
     return { ...result, converted, missingRates, configVersion: Number(cfg.version || 0) };
+  });
+  api.accountingQuoteChinaProduct = wrap(async (request) => {
+    if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'سجّل الدخول لحساب تكلفة الطلب.');
+    const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {};
+    return chinaShoppingPricing.calculateChinaShoppingQuote(request.data || {}, cfg);
   });
   api.accountingSetRole = wrap(async (request) => {
     const actor = await actorFor(request); if (!actor.isAdmin) throw new HttpsError('permission-denied', 'إدارة الصلاحيات للمدير فقط.'); const uid = String(request.data?.uid || '').trim(); const role = String(request.data?.role || '').trim();
