@@ -1938,7 +1938,7 @@ const adminManageShipmentRecordCallable = httpsCallable(functions, 'adminManageS
 const UAD_STARS_WORKER_URL = 'https://sanad-uad-proxy.ansbnabwsby.workers.dev';
 const adminManageUadStarsCallable = async (payload) => {
   const user = auth.currentUser;
-  if (!user || user.isAnonymous) throw new Error('سجّل الدخول للبحث عن المنتجات.');
+  if (!user) throw new Error('ابدأ التصفح كزائر أو سجّل الدخول للبحث عن المنتجات.');
   const token = await user.getIdToken(true);
   const response = await fetch(UAD_STARS_WORKER_URL, {
     method: 'POST',
@@ -2728,7 +2728,7 @@ window.handleStoreSearchKeydown=function(event){if(event.key==='Enter'){event.pr
 window.search1688Store=async function(page=1,forceFresh=false){
 const keyword=($('store-search')?.value||'').trim();
 if(keyword.length<2)return showToast('اكتب كلمتين على الأقل للبحث','info');
-if(!state.user||state.user.isAnonymous)return showToast('سجّل الدخول للبحث عن المنتجات','error');
+if(!state.user)return showToast('ادخل كزائر أو بحسابك للبحث عن المنتجات','error');
 const store=currentStore,channel=store==='taobao'?2:1,status=$('store-1688-search-status'),cacheKey=await createUadCacheKey('search',{keyword,channel,page,pageSize:20});
 if(status){status.style.display='block';status.textContent='جاري البحث في المصدر…'}
 try{
@@ -2742,7 +2742,7 @@ const pg=$('store-search-pagination');if(pg){pg.style.display=remoteSearchPage.p
 }catch(error){if(isUad502(error)){const until=Date.now()+UAD_FAILURE_COOLDOWN_MS;if(cacheKey)try{sessionStorage.setItem(UAD_FAILURE_COOLDOWN_PREFIX+cacheKey.slice(UAD_CLIENT_CACHE_PREFIX.length),String(until))}catch(_){}showUad502Cooldown(status,until,()=>window.search1688Store(page,true))}else if(status)status.textContent=humanizeSanadError(error,'تعذر البحث');showToast(error.message||'تعذر البحث','error')}};
 window.changeStoreSearchPage=function(delta){const next=remoteSearchPage.current+delta;if(next<1||next>remoteSearchPage.pages)return;if(remoteSearchPage.imageId)window.searchStoreByImage(null,next);else window.search1688Store(next)};
 window.searchProductByUrl=async function(forceFresh=false,overrideUrl=''){
-const url=String(overrideUrl||$('store-product-url')?.value||'').trim(),status=$('store-url-search-status');if(!url)return showToast('الصق رابط المنتج أولاً','info');if(!state.user||state.user.isAnonymous)return showToast('سجّل الدخول لجلب المنتج','error');
+const url=String(overrideUrl||$('store-product-url')?.value||'').trim(),status=$('store-url-search-status');if(!url)return showToast('الصق رابط المنتج أولاً','info');if(!state.user)return showToast('ادخل كزائر أو بحسابك لجلب المنتج','error');
 if(status){status.style.display='block';status.textContent='جاري جلب تفاصيل المنتج…'}
 try{const channel=/taobao|tmall/i.test(new URL(url).hostname)?2:1,cacheKey=await createUadCacheKey('item',{url:new URL(url).href,channel});let data,cached=forceFresh?null:readUadResultCache(cacheKey);
 if(cached){data=cached.data;if(status)status.textContent=`تفاصيل محفوظة من هذا الجهاز؛ لا يوجد طلب جديد إلى UAD (صالحة حتى ${uadCacheExpiryLabel(cached.expiresAt)})`}
@@ -2750,7 +2750,7 @@ else{const result=await adminManageUadStarsCallable({action:'item',url,channel})
 const product=data.product;if(!product)throw new Error('لم تصل تفاصيل المنتج');product.store=channel===2?'taobao':'1688';product.id=`uad-${product.store}-${product.id}`;remoteUrlProducts=[product,...remoteUrlProducts.filter(p=>p.url!==product.url)];openProduct(product)
 }catch(error){if(status)status.textContent=humanizeSanadError(error,'تعذر جلب الرابط');showToast(error.message||'تعذر جلب المنتج','error')}};
 window.searchStoreByImage=async function(event,page=1,forceFresh=false){
-const file=event?.target?.files?.[0];if(!file&&!remoteSearchPage.imageId)return;if(file&&file.size>5*1024*1024)return showToast('اختر صورة أصغر من 5 ميغابايت','error');if(!state.user||state.user.isAnonymous)return showToast('سجّل الدخول للبحث بالصورة','error');
+const file=event?.target?.files?.[0];if(!file&&!remoteSearchPage.imageId)return;if(file&&file.size>5*1024*1024)return showToast('اختر صورة أصغر من 5 ميغابايت','error');if(!state.user)return showToast('ادخل كزائر أو بحسابك للبحث بالصورة','error');
 const store=currentStore,channel=store==='taobao'?2:1,status=$('store-1688-search-status');if(status)status.textContent='جاري البحث بالصورة…';
 let failureCacheKey=null;try{let imageId=file?null:remoteSearchPage.imageId,image,identity;if(file&&!imageId){try{if(globalThis.crypto?.subtle){const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());identity=await createUadCacheKey('image-file',{fingerprint:Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join(''),channel})}}catch(_){identity=null}}else identity=await createUadCacheKey('image-id',{imageId,channel});
 const cacheKey=identity?await createUadCacheKey('image-page',{identity,page,channel,pageSize:20}):null;failureCacheKey=cacheKey;let data,cached=forceFresh?null:readUadResultCache(cacheKey);

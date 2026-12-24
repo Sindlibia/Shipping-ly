@@ -86,8 +86,15 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       if (path === 'item') {
         calls.item++;
         lastItemUrl = params.get('url') || '';
-        lastItemChannel = Number(params.get('channel'));
-        if (Number(params.get('channel')) === 3) {
+        if (lastItemUrl) {
+          assert.equal(params.has('channel'), false, 'UAD URL requests must omit channel; UAD infers the platform from the URL');
+          const host = new URL(lastItemUrl).hostname.toLowerCase();
+          lastItemChannel = host === 'weidian.com' || host.endsWith('.weidian.com') ? 3 : host.includes('taobao.com') || host.includes('tmall.com') ? 2 : 1;
+        } else {
+          assert.equal(params.has('goodsId'), true, 'goodsId lookups must include a goodsId');
+          lastItemChannel = Number(params.get('channel'));
+        }
+        if (lastItemChannel === 3) {
           return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'weidian-1', title: 'Weidian partial detail', price: 11.5, detailUrl: 'https://weidian.com/item.html?itemID=weidian-1', inventory: null } }), { status: 200 });
         }
         if (lastItemUrl.includes('item-range')) {

@@ -60,6 +60,22 @@ test('opening a source tab does not trigger a paid search and remote results are
   assert.doesNotMatch(filter, /remote1688Products\.filter\(p=>p\.store===currentStore&&String\(p\.name/);
 });
 
+test('guest sessions can look up product links and search by image without accessing admin-only actions', () => {
+  const workerCall = section('const adminManageUadStarsCallable = async', 'const adminProductSyncFunction =');
+  const keywordSearch = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
+  const productLookup = section('window.searchProductByUrl=async function(forceFresh=false,overrideUrl=', 'window.searchStoreByImage=async function(event,page=1,forceFresh=false)');
+  const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
+
+  assert.match(html, /signInAnonymously\(auth\)/);
+  assert.match(workerCall, /if \(!user\) throw/);
+  assert.doesNotMatch(workerCall, /isAnonymous/);
+  assert.doesNotMatch(keywordSearch, /isAnonymous/);
+  assert.match(productLookup, /action:'item'/);
+  assert.doesNotMatch(productLookup, /isAnonymous/);
+  assert.match(imageSearch, /action:'imageSearch'/);
+  assert.doesNotMatch(imageSearch, /isAnonymous/);
+});
+
 test('receipt-bearing confirmation opens the fixed purchases chat after saving and warns about manual attachment', () => {
   const confirmOrder = section('window.confirmOrder = async function(){', '// ============ ORDERS ============');
   assert.match(confirmOrder, /reserveWhatsAppWindow\(\)/);

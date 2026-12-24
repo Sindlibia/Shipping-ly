@@ -3,12 +3,24 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const worker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
+const workerRuntime = (await import(`data:text/javascript;base64,${Buffer.from(worker).toString('base64')}`)).default;
 
 test('admin test/status actions only inspect configured secret and never call UAD', () => {
   const actions = worker.slice(worker.indexOf("if (action === 'status' || action === 'test')"), worker.indexOf("if (action === 'prefill')"));
   assert.match(actions, /Boolean\(env\.UAD_API_KEY\)/);
   assert.doesNotMatch(actions, /callUad\(/);
   assert.match(actions, /logRequest\(action, true, 0/);
+});
+
+test('CORS accepts SANAD custom domains and the legacy Pages origin while rejecting other origins', async () => {
+  for (const origin of ['https://sindlibia.shop', 'https://www.sindlibia.shop', 'https://sindlibia.github.io']) {
+    const response = await workerRuntime.fetch(new Request('https://worker.test/', { method: 'OPTIONS', headers: { origin } }), {});
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('access-control-allow-origin'), origin);
+    assert.match(response.headers.get('access-control-allow-methods'), /POST/);
+  }
+  const blocked = await workerRuntime.fetch(new Request('https://worker.test/', { method: 'OPTIONS', headers: { origin: 'https://evil.example' } }), {});
+  assert.equal(blocked.status, 403);
 });
 
 test('search validation caps pages and emits application-normalized records', () => {
@@ -67,9 +79,11 @@ test('normalized product details include sourceUrl required by the admin import 
   assert.match(worker, /uniqueSkuPrices\.length > 1/);
 });
 
-test('item extraction posts direct URLs and retains requestId on upstream failures', () => {
+test('item and syncItem match UAD parameter rules: URL alone or goodsId with channel', () => {
   const item = worker.slice(worker.indexOf("if (action === 'item')"), worker.indexOf("return responseJson({ error: 'unknown_action'"));
-  assert.match(item, /params\.url = url/);
+  const syncItem = worker.slice(worker.indexOf("if (action === 'syncItem')"), worker.indexOf("if (action === 'search')"));
+  assert.match(item, /const params = url \? \{ url \} : \{ goodsId, channel \}/);
+  assert.match(syncItem, /const params = url \? \{ url \} : \{ goodsId, channel \}/);
   assert.match(item, /callUad\('\/item', params, env\)/);
   assert.match(item, /requestId: result\.requestId \|\| null/);
   assert.match(worker, /requestId: error\.requestId \|\| null/);

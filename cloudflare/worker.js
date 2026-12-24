@@ -1,4 +1,5 @@
-const ALLOWED_ORIGIN = 'https://sindlibia.github.io';
+const PRIMARY_ORIGIN = 'https://sindlibia.shop';
+const ALLOWED_ORIGINS = new Set(['https://sindlibia.shop', 'https://www.sindlibia.shop', 'https://sindlibia.github.io']);
 const FIREBASE_PROJECT_ID = 'air-and-sea-freight-bill';
 const FIREBASE_DATABASE_URL = 'https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app';
 const UAD_BASE = 'https://services.uadstars.com/api/v2';
@@ -14,7 +15,7 @@ const inFlight = new Map();
 let jwksCache = { expiresAt: 0, keys: [] };
 const userRateLimits = new Map();
 
-function responseJson(data, status = 200, origin = ALLOWED_ORIGIN) {
+function responseJson(data, status = 200, origin = PRIMARY_ORIGIN) {
   return new Response(JSON.stringify(data), { status, headers: {
     'content-type': 'application/json;charset=utf-8',
     'access-control-allow-origin': origin,
@@ -23,6 +24,7 @@ function responseJson(data, status = 200, origin = ALLOWED_ORIGIN) {
     'vary': 'Origin', 'cache-control': 'no-store'
   }});
 }
+
 function decodeBase64Url(value) {
   const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
   return Uint8Array.from(atob(normalized + '='.repeat((4 - normalized.length % 4) % 4)), c => c.charCodeAt(0));
@@ -330,8 +332,9 @@ function normaliseItemForSync(payload, channel) {
 export default {
   async fetch(request, env) {
     const requestOrigin = request.headers.get('origin');
-    if (requestOrigin && requestOrigin !== ALLOWED_ORIGIN) return responseJson({ error: 'origin_not_allowed' }, 403, ALLOWED_ORIGIN);
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': ALLOWED_ORIGIN, 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-max-age': '86400', vary: 'Origin' } });
+    const responseOrigin = requestOrigin && ALLOWED_ORIGINS.has(requestOrigin) ? requestOrigin : PRIMARY_ORIGIN;
+    if (requestOrigin && !ALLOWED_ORIGINS.has(requestOrigin)) return responseJson({ error: 'origin_not_allowed' }, 403, responseOrigin);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'access-control-allow-origin': responseOrigin, 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-max-age': '86400', vary: 'Origin' } });
     if (request.method !== 'POST') return responseJson({ error: 'method_not_allowed' }, 405);
     const claims = await verifyFirebaseToken(request);
     if (!claims) return responseJson({ error: 'unauthorized', message: 'سجل الدخول بحسابك لاستخدام بحث المنتجات.' }, 401);
@@ -410,8 +413,7 @@ export default {
         }
         const goodsId = cleanText(input.goodsId, 300);
         if (!url && !/^[A-Za-z0-9_-]{1,100}$/.test(goodsId)) return responseJson({ error: 'invalid_item', message: 'معرّف المنتج غير صالح.' }, 400);
-        const params = { channel };
-        if (url) params.url = url; else params.goodsId = goodsId;
+        const params = url ? { url } : { goodsId, channel };
         const key = `uad:sync-item:${await hashKey(JSON.stringify(['syncItem', url || goodsId, channel]))}`;
         const cached = await cachedUad(env, key, CACHE_SYNC_ITEM_TTL, 1, String(claims.sub), () => callUad('/item', params, env));
         if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error, { cached: cached.cached, dailyUsed: cached.dailyUsed });
@@ -458,8 +460,8 @@ export default {
           if (parsed.protocol !== 'https:' || !['1688.com', 'taobao.com', 'tmall.com', 'weidian.com'].some(domain => host === domain || host.endsWith(`.${domain}`))) return responseJson({ error: 'unsupported_item_url', message: 'الرابط لازم يكون من 1688 أو تاوباو أو Tmall أو Weidian.' }, 400);
         }
         const goodsId = cleanText(input.goodsId, 300) || goodsIdFromItemUrl(url);
-        if (!url && !/^[A-Za-z0-9_-]{1,100}$/.test(goodsId)) return responseJson({ error: 'invalid_item', message: 'معرّف المنتج غير صالح.' }, 400);
-        const params = { channel }; if (url) params.url = url; else params.goodsId = goodsId;
+        if (!url && !/^[A-Za-z0-9_-]{1,100}$/.test(goodsId)) return responseJson({ error: 'invalid_item', message: 'رابط المنتج أو goodsId مطلوب.' }, 400);
+        const params = url ? { url } : { goodsId, channel };
         const key = `uad:item:${await hashKey(JSON.stringify(['item', url || goodsId, channel]))}`;
         const cached = await cachedUad(env, key, CACHE_ITEM_TTL, 1, String(claims.sub), () => callUad('/item', params, env));
         if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error, { cached: cached.cached, dailyUsed: cached.dailyUsed });
