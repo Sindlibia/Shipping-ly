@@ -45,17 +45,45 @@ test('rejects invalid phone, unsupported host, bad quantity, nonpositive price, 
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',customerPhone:'12'}),/رقم الهاتف/);
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{url:'https://tmall.com/a',quantity:1}]}),/رابط المنتج/);
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{url:valid.products[0].url,quantity:0}]}),/كمية/);
-  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{...valid.products[0],estimatedPriceCNY:-2}]}),/السعر التقديري/);
+  assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:[{...valid.products[0],estimatedPriceCNY:-2}]}),/السعر (التقديري|الظاهر)/);
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'x',products:Array(9).fill(valid.products[0])}),/8 منتجات/);
 });
 
 test('preserves extracted ranges as ranges and distinguishes manual estimate from final confirmation', () => {
-  const request=buildChinaProductRequest({...valid,requestId:'range-req',products:[{url:valid.products[0].url,quantity:1,priceStatus:'range',priceMinCNY:'12',priceMaxCNY:'19'}]});
+  const request=buildChinaProductRequest({...valid,requestId:'range-req',products:[{url:valid.products[0].url,quantity:1,priceStatus:'range',priceMinCNY:'12',priceMaxCNY:'19',estimatedPriceCNY:15}]});
   assert.equal(request.products[0].priceStatus,'range');
   assert.equal(request.products[0].priceMinCNY,12);
   assert.equal(request.products[0].priceMaxCNY,19);
+  assert.equal(request.products[0].estimatedPriceCNY,null,'a range must never be collapsed to a single unconfirmed price');
   assert.equal(request.products[0].estimatedPriceLYD,null);
   assert.throws(()=>buildChinaProductRequest({...valid,requestId:'bad-range',products:[{url:valid.products[0].url,quantity:1,priceMinCNY:'20',priceMaxCNY:'10'}]}),/نطاق السعر/);
+});
+
+test('stores an extracted source snapshot, choices, image, translation, and source price without turning a range into one price', () => {
+  const request=buildChinaProductRequest({...valid,requestId:'snapshot-req',products:[{url:valid.products[0].url,quantity:1,extractionStatus:'ready',extractedAt:1700000000000,extractedData:{name:'女式外套',translatedName:'معطف نسائي',image:'https://img.example.test/item.jpg',colors:'黑色،红色',translatedColors:'أسود، أحمر',sizes:'M،L',translatedSizes:'M،L',description:'原始描述',specifications:'材料：棉',priceStatus:'range',priceCNY:null,priceMinCNY:25,priceMaxCNY:42,variants:[{sku:'black-m',name:'黑色 M码',color:'黑色',size:'M',priceStatus:'single',priceCNY:29,stock:4,image:'https://img.example.test/black.jpg'}]}}]});
+  const product=request.products[0];
+  assert.equal(product.name,'女式外套');
+  assert.equal(product.translatedName,'معطف نسائي');
+  assert.equal(product.imageUrl,'https://img.example.test/item.jpg');
+  assert.equal(product.translatedColors,'أسود، أحمر');
+  assert.equal(product.description,'原始描述');
+  assert.equal(product.priceStatus,'range');
+  assert.equal(product.priceMinCNY,25);
+  assert.equal(product.priceMaxCNY,42);
+  assert.equal(product.estimatedPriceCNY,null,'the request must not pick a variant price as the product price');
+  assert.equal(product.sourceVariants[0].color,'黑色');
+  assert.equal(product.sourceVariants[0].priceCNY,29);
+  assert.equal(product.extractionStatus,'ready');
+  assert.equal(product.extractedAt,1700000000000);
+});
+
+test('a blocked or partial extraction keeps the customer URL and warning so the request can still be submitted', () => {
+  const request=buildChinaProductRequest({...valid,requestId:'blocked-source',products:[{url:valid.products[0].url,quantity:1,extractionStatus:'failed',extractionWarning:'المصدر منع القراءة أو طلب تحقق CAPTCHA.'}]});
+  assert.equal(request.products[0].url,valid.products[0].url);
+  assert.equal(request.products[0].extractionStatus,'failed');
+  assert.match(request.products[0].extractionWarning,/CAPTCHA/);
+  assert.equal(request.products[0].name,'');
+  assert.equal(request.products[0].estimatedPriceCNY,null);
 });
 
 test('saves a new request to its own Firebase path through injected mocks', async () => {
@@ -82,11 +110,12 @@ test('uploads only small allowed image files into the authenticated customer req
   await assert.rejects(uploadChinaRequestImage({...file,size:4*1024*1024},{storage,ref,uploadBytes,getDownloadURL,customerUid:'uid-customer-1',requestId:'x',productIndex:0}),/3MB/);
 });
 
-test('WhatsApp message contains the saved request number and product links only', () => {
-  const request=buildChinaProductRequest({...valid,requestId:'R-12'});
+test('WhatsApp message sends the source title, options, range and direct URL without inventing a price', () => {
+  const request=buildChinaProductRequest({...valid,requestId:'R-12',products:[{url:valid.products[0].url,quantity:1,extractedData:{name:'女式外套',translatedName:'معطف نسائي',colors:'黑色',translatedColors:'أسود',priceStatus:'range',priceMinCNY:25,priceMaxCNY:42}}]});
   const message=buildChinaRequestWhatsAppMessage(request);
-  for(const text of ['R-12','محمد سالم','+218 91 234 5678','https://detail.1688.com/offer/123456.html']) assert.ok(message.includes(text),text);
-  for(const text of ['أحمر','XL','الكمية','السعر التقديري']) assert.ok(!message.includes(text),text);
+  for(const text of ['R-12','محمد سالم','+218 91 234 5678','https://detail.1688.com/offer/123456.html','معطف نسائي','أسود','الكمية: 1','25–42 CNY']) assert.ok(message.includes(text),text);
+  assert.doesNotMatch(message,/السعر الظاهر في الصفحة: 25 CNY/);
+  assert.doesNotMatch(message,/السعر المؤكد من المورد/);
 });
 
 test('interface adds the service inside existing calculators, without a main navigation item, and wires admin request management', async () => {
@@ -100,13 +129,19 @@ test('interface adds the service inside existing calculators, without a main nav
   assert.match(html,/saveChinaProductRequest/);
   assert.match(html,/buildWhatsAppContactUrl/);
   assert.match(html,/loadCustomerChinaProductRequests/);
+  assert.match(html,/loadChinaProductDetails/);
+  assert.match(html,/retryChinaProductExtraction/);
+  assert.match(html,/sourceVariants/);
+  assert.match(html,/selectChinaConfirmedVariant/);
+  assert.match(html,/confirmedColor/);
+  assert.match(html,/finalEstimateLYD/);
   assert.match(html,/statusHistory/);
   assert.match(html,/applyChinaPricingSettings/);
   assert.match(html,/chinaShopping:config\.chinaShopping/);
   const modal=html.slice(html.indexOf('id="china-order-modal"'),html.indexOf('id="china-order-modal"')+2200);
   assert.match(modal,/id="china-product-entries"/);
   assert.doesNotMatch(modal,/china-customer-name|china-customer-phone|china-request-notes|تحليل الرابط|رفع صورة/);
-  assert.match(html,/فتح صفحة المنتج/);
+  assert.match(html,/فتح المنتج في/);
   assert.match(html,/saveChinaProductRequest/);
   assert.doesNotMatch(html,/<button[^>]*class="nav-item[^>]*اطلب منتجك من الصين/);
 });
