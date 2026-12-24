@@ -1,4 +1,4 @@
-const CAPTCHA_OR_BLOCK = /captcha|robot check|verify you are human|access denied|安全验证|验证码/i;
+const CAPTCHA_OR_BLOCK = /captcha|robot check|verify you are human|access denied|安全验证|验证码|rgv587_flag|(?:bixi|punish)\.alicdn\.com\/punish|"action"\s*:\s*"deny"|login_jump|login\.taobao\.com\/member\/login|login\.m\.taobao\.com\/login\.htm/i;
 const MAX_READER_BODY = 1_500_000;
 
 function priceBounds(data) {

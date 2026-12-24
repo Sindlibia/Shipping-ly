@@ -82,6 +82,26 @@ test('stops on CAPTCHA or platform denial without attempting another engine', as
   assert.equal(calls, 1);
 });
 
+test('recognizes real 1688 challenge and Taobao login gates even when returned with HTTP 200', async () => {
+  for (const body of [
+    '<html><body><!-- rgv587_flag:sm --><script>window._config_={"action":"deny"}</script><a href="https://bixi.alicdn.com/punish/punish"></a></body></html>',
+    '<html><script>var jump="https://item.taobao.com/wow/z/app/tbpc/pc-detail-ssr-2025/home/_____tmd_____/page/login_jump"</script><a href="https://login.taobao.com/member/login.jhtml?redirectURL=x"></a></html>'
+  ]) {
+    let calls = 0;
+    await assert.rejects(
+      readBulkProductSource({
+        url: item.url,
+        item,
+        extract: extractBulkProductData,
+        allowBrowserRendering: true,
+        fetchImpl: async () => { calls++; return reply(body, 200); }
+      }),
+      /CAPTCHA/
+    );
+    assert.equal(calls, 1, 'blocked pages must not trigger another extraction mode');
+  }
+});
+
 test('stops on HTTP 403 and does not retry a blocked source through browser mode', async () => {
   let calls = 0;
   await assert.rejects(

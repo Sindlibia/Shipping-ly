@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   extractBulkImportUrlsFromRows,
+  extractBulkProductIdentity,
   extractBulkProductData,
   isBulkProductReady,
   normalizeBulkImageUrl,
@@ -18,6 +19,29 @@ test('normalizes safe Taobao and 1688 HTTPS links and removes only tracking meta
   assert.equal(normalizeBulkSourceUrl('http://detail.1688.com/offer/1.html').valid, false);
   assert.equal(normalizeBulkSourceUrl('https://1688.com.evil.example/offer/1').valid, false);
   assert.equal(normalizeBulkSourceUrl('https://user:pass@item.taobao.com/item.htm?id=42').valid, false);
+});
+
+test('accepts direct product pages only and explains unsupported or non-product URLs', () => {
+  for (const url of [
+    'https://www.1688.com/',
+    'https://s.1688.com/selloffer/offer_search.htm?keywords=bag',
+    'https://detail.1688.com/offer/not-a-number.html',
+    'https://world.taobao.com/',
+    'https://s.taobao.com/search?q=bag',
+    'https://shop123.taobao.com/'
+  ]) {
+    const result = normalizeBulkSourceUrl(url);
+    assert.equal(result.valid, false, url);
+    assert.match(result.reason, /رابط|معرّف/);
+  }
+  assert.equal(normalizeBulkSourceUrl('https://detail.1688.com/offer/774249365947.html').valid, true);
+  assert.equal(normalizeBulkSourceUrl('https://item.taobao.com/item.htm?id=650436686182').valid, true);
+});
+
+test('product identity is stable across tracking parameters and platform IDs', () => {
+  assert.equal(extractBulkProductIdentity('https://detail.1688.com/offer/123456.html?spm=x'), '1688:123456');
+  assert.equal(extractBulkProductIdentity('https://item.taobao.com/item.htm?id=123456&utm_source=x'), 'taobao:123456');
+  assert.equal(extractBulkProductIdentity('https://s.taobao.com/search?q=123456'), '');
 });
 
 test('parses UTF-8 CSV and TSV, quoted commas, headers and source row numbers', () => {

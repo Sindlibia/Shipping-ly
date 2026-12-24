@@ -64,3 +64,12 @@ test('published product payload preserves optional source fields and unknown sto
   assert.ok(html.includes('bulkImportFileRows=[]'));
   assert.ok(html.includes("$('bulk-import-single-url').value=''"));
 });
+
+test('queue and publishing deduplicate by platform product identity and explain missing extraction fields', () => {
+  assert.match(html, /const seenUrls=new Set\(\),seenIds=new Set\(\)/);
+  assert.match(html, /extractBulkProductIdentity\(normalized\.url\)/);
+  assert.match(html, /const existingUrls=new Set\(\),existingIds=new Set\(\)/);
+  assert.match(html, /sourceProductId:identity/);
+  assert.match(html, /بيانات ناقصة:/);
+  assert.match(html, /طريقة القراءة:/);
+});

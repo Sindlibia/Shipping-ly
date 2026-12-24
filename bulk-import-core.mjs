@@ -16,11 +16,18 @@ export function normalizeBulkSourceUrl(value) {
   try {
     const parsed = new URL(raw);
     const host = parsed.hostname.toLowerCase();
-    const platform = host === '1688.com' || host.endsWith('.1688.com') ? '1688'
+  const platform = host === '1688.com' || host.endsWith('.1688.com') ? '1688'
       : host === 'taobao.com' || host.endsWith('.taobao.com') ? 'taobao' : '';
     if (parsed.protocol !== 'https:') return { url: raw, valid: false, reason: 'الرابط يجب أن يستخدم HTTPS' };
     if (!platform) return { url: raw, valid: false, reason: 'المنصة غير مدعومة' };
     if (parsed.username || parsed.password || (parsed.port && parsed.port !== '443')) return { url: raw, valid: false, reason: 'الرابط يحتوي بيانات اعتماد أو منفذاً غير مسموح' };
+    const is1688Product = platform === '1688' && /^\/offer\/\d+\.html$/i.test(parsed.pathname);
+    const isTaobaoProductPath = platform === 'taobao' && /^\/(?:item\.htm|item\/\d+\.htm|awp\/core\/detail\.htm)$/i.test(parsed.pathname);
+    const productId = platform === '1688'
+      ? parsed.pathname.match(/^\/offer\/(\d+)\.html$/i)?.[1]
+      : (parsed.searchParams.get('id') || parsed.pathname.match(/^\/item\/(\d+)\.htm$/i)?.[1] || '');
+    if (!is1688Product && !isTaobaoProductPath) return { url: raw, valid: false, reason: 'الرابط ليس صفحة منتج مباشرة؛ روابط البحث والمتاجر والأقسام غير مقبولة' };
+    if (!productId || !/^\d+$/.test(productId)) return { url: raw, valid: false, reason: 'معرّف المنتج غير موجود في الرابط المباشر' };
     parsed.hash = '';
     for (const key of [...parsed.searchParams.keys()]) {
       if (/^utm_/i.test(key) || /^(?:spm|scm|track|tracking_id)$/i.test(key)) parsed.searchParams.delete(key);
@@ -30,6 +37,16 @@ export function normalizeBulkSourceUrl(value) {
   } catch (_) {
     return { url: raw, valid: false, reason: 'رابط غير صالح' };
   }
+}
+
+export function extractBulkProductIdentity(value) {
+  const normalized = normalizeBulkSourceUrl(value);
+  if (!normalized.valid) return '';
+  const parsed = new URL(normalized.url);
+  const id = normalized.platform === '1688'
+    ? parsed.pathname.match(/^\/offer\/(\d+)\.html$/i)?.[1]
+    : (parsed.searchParams.get('id') || parsed.pathname.match(/^\/item\/(\d+)\.htm$/i)?.[1] || '');
+  return id ? `${normalized.platform}:${id}` : '';
 }
 
 function detectDelimitedRows(source) {
