@@ -117,9 +117,15 @@ test('uploads only small allowed image files into the authenticated customer req
 test('WhatsApp message sends the source title, options, range and direct URL without inventing a price', () => {
   const request=buildChinaProductRequest({...valid,requestId:'R-12',shippingMethod:'sea',paymentMethod:'office_payment',termsAcceptedAt:1700000000000,prohibitedGoodsAcknowledged:true,shippingCity:'طرابلس',shippingAddress:'شارع example',shippingNotes:'اتصال قبل الوصول',products:[{url:valid.products[0].url,quantity:1,extractedData:{name:'女式外套',translatedName:'معطف نسائي',colors:'黑色',translatedColors:'أسود',priceStatus:'range',priceMinCNY:25,priceMaxCNY:42}}]});
   const message=buildChinaRequestWhatsAppMessage(request);
-  for(const text of ['R-12','محمد سالم','+218 91 234 5678','الشحن المطلوبة: بحري','الدفع المفضلة: الدفع في مقر الشركة','مدينة التسليم: طرابلس','عنوان التسليم: شارع example','ملاحظات التسليم: اتصال قبل الوصول','https://detail.1688.com/offer/123456.html','معطف نسائي','أسود','الكمية: 1','25–42 CNY']) assert.ok(message.includes(text),text);
+  for(const text of ['R-12','محمد سالم','+218 91 234 5678','الشحن المطلوبة: بحري','الدفع المفضلة: الدفع في مقر الشركة','مدينة التسليم: طرابلس','عنوان التسليم: شارع example','ملاحظات التسليم: اتصال قبل الوصول','https://detail.1688.com/offer/123456.html','معطف نسائي','أسود','الكمية المطلوبة: 1','25–42 CNY']) assert.ok(message.includes(text),text);
   assert.doesNotMatch(message,/السعر الظاهر في الصفحة: 25 CNY/);
   assert.doesNotMatch(message,/السعر المؤكد من المورد/);
+});
+
+test('WhatsApp link message includes available product snapshot, variant stock, payment receipt, and customer acknowledgements', () => {
+  const request=buildChinaProductRequest({...valid,requestId:'FULL-9',paymentMethod:'bank_transfer',paymentReceiptName:'transfer.jpg',termsAcceptedAt:1700000000000,prohibitedGoodsAcknowledged:true,notes:'يرجى الاتصال قبل الشراء',products:[{url:valid.products[0].url,quantity:3,extractedData:{name:'原始名称',translatedName:'اسم مترجم',description:'وصف المورد كامل',specifications:'المادة: قطن',priceStatus:'single',priceCNY:31,variants:[{sku:'sku-red-m',name:'أحمر M',color:'أحمر',size:'M',material:'قطن',stock:7,priceStatus:'single',priceCNY:31}]}}]});
+  const message=buildChinaRequestWhatsAppMessage(request);
+  for(const text of ['FULL-9','transfer.jpg','الموافقة على الشروط: نعم','الإقرار بالمواد المحظورة: نعم','ملاحظات الطلب: يرجى الاتصال قبل الشراء','اسم المنتج الأصلي: 原始名称','الاسم بالعربية: اسم مترجم','الكمية المطلوبة: 3','وصف المورد كامل','المواصفات الأصلية: المادة: قطن','SKU sku-red-m','المخزون 7','31 CNY']) assert.ok(message.includes(text),text);
 });
 
 test('interface adds the service inside existing calculators, without a main navigation item, and wires admin request management', async () => {
@@ -128,7 +134,9 @@ test('interface adds the service inside existing calculators, without a main nav
   assert.match(html,/id="china-order-modal"/);
   assert.match(html,/data-admin-tab="china-product-requests"/);
   assert.match(html,/id="admin-panel-china-product-requests"/);
+  assert.match(html,/id="admin-order-link-requests-list"/);
   assert.match(html,/loadChinaProductRequests\(\)/);
+  assert.match(html,/updateChinaRequestStatusFromOrders/);
   assert.match(html,/china_product_requests/);
   assert.match(html,/saveChinaProductRequest/);
   assert.match(html,/buildWhatsAppContactUrl/);
@@ -147,6 +155,8 @@ test('interface adds the service inside existing calculators, without a main nav
   assert.match(html,/id="china-payment-method"/);
   assert.match(html,/id="china-policy-consent"/);
   assert.match(html,/deleteChinaProductRequest/);
+  assert.match(html,/deleteCustomerChinaProductRequest/);
+  assert.match(html,/حذف الطلب نهائياً/);
   assert.match(html,/void loadCustomerChinaProductRequests\(\)/);
   assert.match(html,/prohibitedGoodsAcknowledged:true/);
   assert.match(html,/id="home-order-link-cta"[^>]*onclick="openChinaOrderService\(\)"/);
@@ -177,6 +187,7 @@ test('database and storage rules isolate customer uploads and requests while all
   assert.match(requestRules['$requestId']['.write'],/admins/);
   assert.match(requestRules['$requestId']['.write'],/customerUid/);
   assert.match(requestRules['$requestId']['.write'],/newData\.exists\(\)/);
+  assert.match(requestRules['$requestId']['.write'],/data\.exists\(\) && !newData\.exists\(\) && data\.child\('customerUid'\)\.val\(\) === auth\.uid/);
   assert.match(requestRules['$requestId'].statusHistory['.validate'],/new_request/);
   assert.match(requestRules['$requestId'].statusHistory['.validate'],/admins/);
   const storage=await readFile(new URL('../storage.rules',import.meta.url),'utf8');

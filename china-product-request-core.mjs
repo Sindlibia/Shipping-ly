@@ -167,31 +167,61 @@ export async function saveChinaProductRequest(raw, { database, ref, push, set, r
 
 export function buildChinaRequestWhatsAppMessage(request) {
   const lines = [
-    `طلب منتجات من الصين رقم ${request.requestId}`,
+    '*طلب شراء بالرابط — سند*',
+    `رقم الطلب: ${request.requestId}`,
     `العميل: ${request.customerName || 'عميل سند'}`,
+    `حالة الطلب: ${CHINA_REQUEST_STATUSES[request.status] || request.status || CHINA_REQUEST_STATUSES.new_request}`,
     `طريقة الشحن المطلوبة: ${request.shippingMethod === 'sea' ? 'بحري' : 'جوي'}`,
     `طريقة الدفع المفضلة: ${request.paymentMethod === 'office_payment' ? 'الدفع في مقر الشركة' : 'حوالة مصرفية بعد اعتماد السعر'}`
   ];
-  if (request.customerPhone) lines.push(`الهاتف: ${request.customerPhone}`);
-  if (request.shippingCity) lines.push(`مدينة التسليم: ${request.shippingCity}`);
-  if (request.shippingAddress) lines.push(`عنوان التسليم: ${request.shippingAddress}`);
-  if (request.shippingNotes) lines.push(`ملاحظات التسليم: ${request.shippingNotes}`);
-  if (request.paymentReceiptName) lines.push(`اسم صورة الوصل المختارة: ${request.paymentReceiptName} — يلزم إرفاقها يدوياً في واتساب؛ لم تُرفع إلى Firebase.`);
+  const add = (label, value, max = 1200) => {
+    const text = String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').trim();
+    if (text) lines.push(`${label}: ${text.slice(0, max)}${text.length > max ? '… [اختُصر النص]' : ''}`);
+  };
+  const createdAt = Number(request.createdAt);
+  if (Number.isFinite(createdAt) && createdAt > 0) lines.push(`تاريخ إنشاء الطلب: ${new Date(createdAt).toISOString()}`);
+  add('الهاتف', request.customerPhone, 40);
+  add('مدينة التسليم', request.shippingCity, 120);
+  add('عنوان التسليم', request.shippingAddress, 500);
+  add('ملاحظات التسليم', request.shippingNotes, 500);
+  add('ملاحظات الطلب', request.notes, 1000);
+  if (request.termsAcceptedAt) lines.push(`الموافقة على الشروط: نعم — ${new Date(Number(request.termsAcceptedAt)).toISOString()}`);
+  lines.push(`الإقرار بالمواد المحظورة: ${request.prohibitedGoodsAcknowledged === true ? 'نعم' : 'غير مسجل'}`);
+  if (request.paymentReceiptName) lines.push(`اسم صورة الوصل المختارة: ${request.paymentReceiptName} — أرفق الصورة يدوياً في واتساب؛ لم تُرفع إلى Firebase.`);
   for (const [index, product] of (request.products || []).entries()) {
-    lines.push('', `المنتج ${index + 1}: ${product.translatedName || product.name || 'الاسم غير متاح'}`, `الرابط: ${product.url}`, `الكمية: ${product.quantity || 1}`);
-    if (product.translatedColors || product.sourceColors || product.color) lines.push(`الألوان/المواصفات الظاهرة: ${product.translatedColors || product.sourceColors || product.color}`);
-    if (product.translatedSizes || product.sourceSizes || product.sizeModel) lines.push(`المقاسات الظاهرة: ${product.translatedSizes || product.sourceSizes || product.sizeModel}`);
+    lines.push('', `— المنتج ${index + 1} —`);
+    add('الاسم بالعربية', product.translatedName, 180);
+    add('اسم المنتج الأصلي', product.name, 180);
+    add('المنصة', product.marketplace === '1688' ? '1688' : product.marketplace === 'taobao' ? 'Taobao' : product.marketplace, 40);
+    add('رابط المنتج', product.url, 2048);
+    add('الكمية المطلوبة', product.quantity, 20);
+    add('الصورة', product.imageUrl, 2048);
+    add('الألوان/المواصفات الظاهرة', product.translatedColors || product.sourceColors || product.color, 1200);
+    add('المقاسات الظاهرة', product.translatedSizes || product.sourceSizes || product.sizeModel, 1000);
+    if (product.confirmedColor || product.confirmedSize) add('المواصفة التي اعتمدتها الإدارة', [product.confirmedColor, product.confirmedSize].filter(Boolean).join(' • '), 240);
     if (product.priceStatus === 'single' && product.estimatedPriceCNY) lines.push(`السعر الظاهر في الصفحة: ${product.estimatedPriceCNY} CNY — غير مؤكد من الإدارة`);
-    if (['range', 'ambiguous'].includes(product.priceStatus) && product.priceMinCNY !== null && product.priceMaxCNY !== null) lines.push(`نطاق/أسعار المورد: ${product.priceMinCNY}–${product.priceMaxCNY} CNY (لا يوجد سعر مفرد معتمد؛ يلزم تحديد المواصفة)`);
-    if (product.confirmedColor || product.confirmedSize) lines.push(`المواصفة التي اعتمدتها الإدارة: ${[product.confirmedColor, product.confirmedSize].filter(Boolean).join(' • ')}`);
-    if (product.confirmedPriceCNY) lines.push(`السعر المؤكد من المورد: ${product.confirmedPriceCNY} CNY`);
+    if (['range', 'ambiguous'].includes(product.priceStatus) && product.priceMinCNY !== null && product.priceMaxCNY !== null) lines.push(`نطاق/أسعار المورد: ${product.priceMinCNY}–${product.priceMaxCNY} CNY — لا يوجد سعر مفرد معتمد`);
+    if (product.priceStatus === 'manual' && product.estimatedPriceCNY) lines.push(`السعر المدخل يدوياً: ${product.estimatedPriceCNY} CNY — غير معتمد بعد`);
+    if (!product.priceStatus || product.priceStatus === 'missing') lines.push('السعر: لم يظهر أو لم يتوفر في بيانات المصدر؛ يحتاج مراجعة ولا يوجد سعر مفترض.');
+    if (product.confirmedPriceCNY) lines.push(`السعر المؤكد للمواصفة المختارة: ${product.confirmedPriceCNY} CNY`);
     if (product.estimatedPriceLYD) lines.push(`تقدير آلي غير مؤكد: ${product.estimatedPriceLYD} LYD — يحتاج مراجعة الإدارة`);
-    if (product.sourceVariants?.length) lines.push(`عدد الخيارات التي التقطها المصدر: ${product.sourceVariants.length}`);
-    if (product.extractionWarning) lines.push(`ملاحظة الاستخراج: ${product.extractionWarning}`);
-    if (product.imageUrl) lines.push(`الصورة: ${product.imageUrl}`);
-    if (product.notes) lines.push(`ملاحظة المنتج: ${product.notes}`);
+    add('حالة جلب البيانات', product.extractionStatus, 40);
+    add('الوصف الأصلي', product.description, 900);
+    add('المواصفات الأصلية', product.specifications, 900);
+    const variants = Array.isArray(product.sourceVariants) ? product.sourceVariants : [];
+    if (variants.length) {
+      lines.push(`الخيارات المستخرجة (${variants.length}):`);
+      for (const [variantIndex, variant] of variants.slice(0, 8).entries()) {
+        const details = [variant.name, variant.color && `اللون ${variant.color}`, variant.size && `المقاس ${variant.size}`, variant.material && `الخامة ${variant.material}`, variant.sku && `SKU ${variant.sku}`, variant.stock !== null && variant.stock !== undefined && `المخزون ${variant.stock}`, variant.priceCNY && `${variant.priceCNY} CNY`].filter(Boolean);
+        lines.push(`${variantIndex + 1}) ${details.join(' — ') || 'تفاصيل الخيار غير متاحة'}`);
+      }
+      if (variants.length > 8) lines.push(`باقي الخيارات (${variants.length - 8}) محفوظة في سجل الطلب داخل لوحة الإدارة.`);
+    }
+    add('تحذير الاستخراج', product.extractionWarning, 400);
+    add('ملاحظة المنتج', product.notes, 500);
   }
   if (request.finalEstimateLYD) lines.push('', `السعر النهائي الذي اعتمدته سند: ${request.finalEstimateLYD} LYD`);
-  if (request.notes) lines.push('', `ملاحظات إضافية: ${request.notes}`);
+  if (request.additionalCostsLYD !== null && request.additionalCostsLYD !== undefined) lines.push(`تكاليف إضافية معتمدة: ${request.additionalCostsLYD} LYD`);
+  if (request.adminMessage) add('رسالة الإدارة', request.adminMessage, 1000);
   return lines.join('\n');
 }
