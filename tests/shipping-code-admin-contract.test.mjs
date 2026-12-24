@@ -219,6 +219,18 @@ test('profile completion handles concurrent assignment and hides technical inter
   assert.doesNotMatch(html, /profileCompletionError\(error\?\.message\)/);
 });
 
+test('admin UI converts Firebase internal and permission errors to Arabic messages', () => {
+  const source = html.match(/^function humanizeSanadError[\s\S]*?^\}/m)?.[0];
+  assert.ok(source, 'shared Firebase error formatter exists');
+  const humanize = new Function(`${source}\nreturn humanizeSanadError`)();
+  assert.match(humanize('internal'), /خلل داخلي/);
+  assert.match(humanize({ code: 'functions/internal' }), /خلل داخلي/);
+  assert.match(humanize({ code: 'database/permission-denied' }), /صلاحية/);
+  assert.equal(humanize({ message: 'تعذر إكمال العملية' }), 'تعذر إكمال العملية');
+  assert.match(html, /function showToast\(msg,type='default',soundCue=null\)\{msg=humanizeSanadError\(msg/);
+  assert.doesNotMatch(html, /status\.textContent=error\?\.message\|\|error\?\.code/);
+});
+
 test('orders expose the shipping stages without a return-request workflow', () => {
   for (const marker of ['قيد التجهيز', 'وصل لمخزن الصين', 'في طريقها الى ليبيا', 'وصلت مقر الشركة', 'updateOrderStatus', 'stat-users']) {
     assert.ok(html.includes(marker), `missing order workflow marker: ${marker}`);
