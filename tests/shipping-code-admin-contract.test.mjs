@@ -137,7 +137,7 @@ test('privacy agreement requires the current policy to be read and accepted befo
   assert.match(html, /if\(!hasLegalConsent\(\)\).*?login-screen.*?classList\.remove/s);
   assert.match(html, /sanad_privacy_policy_read_version/);
   assert.match(privacy, /recordPolicyReadAtEnd/);
-  assert.match(html, /service-worker\.js\?v=23/);
+  assert.match(html, /service-worker\.js\?v=24/);
   assert.match(privacy, /https:\/\/sindlibia\.github\.io\/Shipping-ly\//);
 });
 

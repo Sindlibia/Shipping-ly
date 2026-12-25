@@ -8,19 +8,19 @@ test('profile completion modal and all post-login entry points are removed', () 
   assert.match(html, /id="login-screen"/);
   assert.doesNotMatch(html, /id="guest-login-btn"/);
   assert.match(html, /auth-email[^>]*onclick="showLoginStep\('email'\)"/);
-  assert.match(html, /auth-phone[^>]*onclick="showLoginStep\('phone'\)"/);
+  assert.match(html, /تسجيل الدخول برقم الهاتف غير متاح من داخل التطبيق حالياً/);
+  assert.doesNotMatch(html, /auth-phone[^>]*onclick="showLoginStep\('phone'\)"/);
   assert.doesNotMatch(html, /profile-completion-modal|profile-completion-cta|showProfileCompletion|openProfileCompletion|submitProfileCompletion/);
   assert.match(html, /const code=state\.userData\?\.shippingCode\|\|state\.userData\?\.personalShippingCode\|\|state\.userData\?\.personalCode/);
 });
 
-test('email/password registration does not require name or phone', () => {
+test('email/password registration requires the profile name and WhatsApp fields used by profile completion', () => {
   assert.match(html, /id="signup-full-name"/);
   assert.match(html, /id="signup-whatsapp"/);
-  assert.match(html, /Boolean\(fullName\)!==Boolean\(whatsapp\)/);
-  assert.match(html, /if\(fullName&&fullName\.split\(\/\\s\+\/u\)\.filter\(Boolean\)\.length<3\)/);
-  assert.match(html, /if\(whatsapp&&!normalizePhoneNumber\(whatsapp\)\)/);
+  assert.match(html, /if\(!fullName\|\|!whatsapp\)return showLoginError/);
+  assert.match(html, /if\(fullName\.split\(\/\\s\+\/u\)\.filter\(Boolean\)\.length<3\)/);
+  assert.match(html, /if\(!normalizePhoneNumber\(whatsapp\)\)return showLoginError/);
   assert.match(html, /await completeCustomerProfile\(fullName,whatsapp\)/);
-  assert.match(html, /\}else showToast\('تم إنشاء الحساب بالبريد وكلمة المرور/);
   assert.match(html, /signInWithPhoneNumber\(auth,phone,phoneRecaptchaVerifier\)/);
 });
 

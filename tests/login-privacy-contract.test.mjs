@@ -10,7 +10,8 @@ const [html, privacy, worker] = await Promise.all([
 
 test('email and phone entry buttons remain clickable and consent failures are visible', () => {
   assert.match(html, /auth-email[^>]*onclick="showLoginStep\('email'\)"/);
-  assert.match(html, /auth-phone[^>]*onclick="showLoginStep\('phone'\)"/);
+  assert.match(html, /تسجيل الدخول برقم الهاتف غير متاح من داخل التطبيق حالياً/);
+  assert.doesNotMatch(html, /auth-phone[^>]*onclick="showLoginStep\('phone'\)"/);
   assert.match(html, /window\.showLoginStep=window\.showLoginStep\|\|function\(step\)/);
   assert.doesNotMatch(html, /button\.disabled=!allowed/);
   assert.match(html, /للدخول، اقرأ سياسة الخصوصية كاملة/);
