@@ -14,6 +14,7 @@ const CACHE_SYNC_ITEM_TTL = 55 * 60;
 const inFlight = new Map();
 let jwksCache = { expiresAt: 0, keys: [] };
 const userRateLimits = new Map();
+const userTranslationLimits = new Map();
 
 function responseJson(data, status = 200, origin = PRIMARY_ORIGIN) {
   return new Response(JSON.stringify(data), { status, headers: {
@@ -128,6 +129,34 @@ function channelNumber(value) {
   if (channel === 'taobao' || channel === '2') return 2;
   throw Object.assign(new Error('المنصة غير مدعومة. اختر 1688 أو تاوباو.'), { status: 400 });
 }
+async function translateTextToArabic(text, env) {
+  const source = cleanText(text, 800);
+  if (!source || /[\u0600-\u06FF]/.test(source)) return { text: source, cached: true };
+  const kv = cacheBinding(env);
+  const key = `uad:translation:${await hashKey(JSON.stringify(['ar', source]))}`;
+  if (kv) {
+    try { const cached = await kv.get(key); if (cached) return { text: cached, cached: true }; } catch (_) {}
+  }
+  try {
+    const endpoint = new URL('https://translate.googleapis.com/translate_a/single');
+    endpoint.searchParams.set('client', 'gtx'); endpoint.searchParams.set('sl', 'auto');
+    endpoint.searchParams.set('tl', 'ar'); endpoint.searchParams.set('dt', 't'); endpoint.searchParams.set('q', source);
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(8000), headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error(`translation_http_${response.status}`);
+    const payload = await response.json();
+    const translated = Array.isArray(payload?.[0]) ? payload[0].map(part => part?.[0] || '').join('').trim() : '';
+    if (!translated || !/[\u0600-\u06FF]/.test(translated)) return { text: source, cached: false, failed: true };
+    if (kv) { try { await kv.put(key, translated, { expirationTtl: 30 * 24 * 60 * 60 }); } catch (_) {} }
+    return { text: translated, cached: false };
+  } catch (_) { return { text: source, cached: false, failed: true }; }
+}
+async function translateTextsToArabic(texts, env) {
+  const results = new Array(texts.length); let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(4, texts.length) }, async () => {
+    while (cursor < texts.length) { const index = cursor++; results[index] = await translateTextToArabic(texts[index], env); }
+  }));
+  return results;
+}
 function itemChannelNumber(value) {
   const channel = String(value ?? '').trim().toLowerCase();
   if (channel === 'weidian' || channel === '3') return 3;
@@ -144,6 +173,13 @@ function enforceUserRateLimit(uid, units) {
   if (userRateLimits.size > 2000) {
     for (const [key, value] of userRateLimits) if (now - value.startedAt >= RATE_WINDOW_MS) userRateLimits.delete(key);
   }
+}
+function enforceTranslationRateLimit(uid, count) {
+  const now = Date.now(); let entry = userTranslationLimits.get(uid);
+  if (!entry || now - entry.startedAt >= RATE_WINDOW_MS) entry = { startedAt: now, count: 0 };
+  if (entry.count + count > 120) throw Object.assign(new Error('وصلت للحد المؤقت لترجمة تفاصيل المنتجات. انتظر دقيقة ثم حاول مرة أخرى.'), { status: 429, code: 'translation_rate_limit' });
+  entry.count += count; userTranslationLimits.set(uid, entry);
+  if (userTranslationLimits.size > 2000) for (const [key, value] of userTranslationLimits) if (now - value.startedAt >= RATE_WINDOW_MS) userTranslationLimits.delete(key);
 }
 async function callUad(path, params, env) {
   if (!env.UAD_API_KEY) throw Object.assign(new Error('Secret UAD_API_KEY غير مربوط في Worker.'), { status: 503, code: 'uad_secret_missing' });
@@ -174,6 +210,14 @@ function normaliseStock(value) {
   if (value === null || value === undefined || value === '') return null;
   const stock = Number(value);
   return Number.isFinite(stock) && stock >= 0 ? stock : null;
+}
+function firstPositivePrice(...values) {
+  for (const value of values) {
+    if (value === null || value === undefined || value === '') continue;
+    const price = Number(value);
+    if (Number.isFinite(price) && price > 0) return price;
+  }
+  return null;
 }
 function normaliseSearchRecord(record, channel) {
   if (!record || !(record.goodsId || record.id)) return null;
@@ -247,13 +291,13 @@ function normaliseItem(payload, channel, fallbackUrl = '', fallbackGoodsId = '')
     return { ...sku, variantSpecs: specs, image: sku.imgUrl || sku.image || '', stock: sku.stock ?? sku.inventory ?? null };
   });
   const valuesFor = pattern => properties.filter(property => pattern.test(`${property.propName || ''} ${property.propNameEn || ''}`)).flatMap(property => (property.valuesList || property.valueList || []).map(value => typeof value === 'object' ? value.valueNameEn || value.valueName || value.name : value).filter(Boolean)).slice(0, 40);
-  const skuPrices = rawSkus.map(sku => Number(sku.discountPrice ?? sku.price)).filter(price => Number.isFinite(price) && price > 0);
+  const skuPrices = rawSkus.map(sku => firstPositivePrice(sku.discountPrice, sku.price, sku.priceCNY, sku.unitPrice)).filter(price => price !== null);
   const uniqueSkuPrices = [...new Set(skuPrices.map(price => Number(price.toFixed(4))))];
-  const listedPrice = Number(data.price);
+  const listedPrice = firstPositivePrice(data.price, data.priceCNY, data.salePrice);
   const priceMinCNY = uniqueSkuPrices.length ? Math.min(...uniqueSkuPrices) : null;
   const priceMaxCNY = uniqueSkuPrices.length ? Math.max(...uniqueSkuPrices) : null;
   const priceVariesBySku = uniqueSkuPrices.length > 1;
-  const priceCNY = priceVariesBySku ? null : Number.isFinite(listedPrice) && listedPrice > 0 ? listedPrice : uniqueSkuPrices.length === 1 ? uniqueSkuPrices[0] : null;
+  const priceCNY = priceVariesBySku ? null : listedPrice ?? (uniqueSkuPrices.length === 1 ? uniqueSkuPrices[0] : null);
   const images = Array.isArray(data.images) ? data.images.filter(Boolean).map(String).slice(0, 20) : [];
   const image = String(data.image || data.mainImage || data.picUrl || images[0] || '');
   if (image && !images.includes(image)) images.unshift(image);
@@ -408,11 +452,11 @@ async function readMonitorData(kv) {
 function normaliseItemForSync(payload, channel) {
   const data = payload?.data?.product || payload?.data || payload?.product || {};
   const rawSkus = Array.isArray(data.skuList) ? data.skuList : [];
-  const skuPrices = rawSkus.map(sku => Number(sku.discountPrice ?? sku.price)).filter(price => Number.isFinite(price) && price > 0);
+  const skuPrices = rawSkus.map(sku => firstPositivePrice(sku.discountPrice, sku.price, sku.priceCNY, sku.unitPrice)).filter(price => price !== null);
   const uniqueSkuPrices = [...new Set(skuPrices.map(price => Number(price.toFixed(4))))];
-  const listedPrice = Number(data.price);
+  const listedPrice = firstPositivePrice(data.price, data.priceCNY, data.salePrice);
   const priceVariesBySku = uniqueSkuPrices.length > 1;
-  const priceCNY = priceVariesBySku ? null : Number.isFinite(listedPrice) && listedPrice > 0 ? listedPrice : uniqueSkuPrices.length === 1 ? uniqueSkuPrices[0] : null;
+  const priceCNY = priceVariesBySku ? null : listedPrice ?? (uniqueSkuPrices.length === 1 ? uniqueSkuPrices[0] : null);
   const images = Array.isArray(data.images) ? [...new Set(data.images.filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()))].slice(0, 30) : [];
   const image = String(data.image || data.mainImage || data.picUrl || images[0] || '').trim();
   if (image && !images.includes(image)) images.unshift(image);
@@ -502,6 +546,13 @@ export default {
         const dailyUsed = Number(await kv.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`) || current);
         await logRequest(env, action, cacheHits === tasks.length, units, dailyUsed, { traceId, responseMs: Date.now() - requestStartedAt, status: failures.length ? 207 : 200, errorCode: failures[0]?.error || null });
         return responseJson({ ok: true, traceId, responseMs: Date.now() - requestStartedAt, confirmed: true, tasks: tasks.length, filled, cacheHits, failures, cached: units === 0, usage: { units, dailyUsed, dailyLimit, remaining: Math.max(0, dailyLimit - dailyUsed) } });
+      }
+      if (action === 'translate') {
+        const texts = Array.isArray(input.texts) ? input.texts.slice(0, 30).map(value => cleanText(value, 800)) : [cleanText(input.text, 800)];
+        if (texts.some(value => !value) || texts.reduce((sum, value) => sum + value.length, 0) > 12000) return responseJson({ error: 'invalid_translation', message: 'نص الترجمة غير صالح أو أطول من الحد المسموح.' }, 400);
+        enforceTranslationRateLimit(String(claims.sub), texts.length);
+        const translations = await translateTextsToArabic(texts, env);
+        return responseJson({ translations, usage: { units: 0 }, message: 'ترجمة مستقلة؛ لم يتم إرسال أي طلب إلى UAD.' });
       }
       let channel = action === 'imageSearch' ? 2 : ['syncItem', 'item'].includes(action) ? itemChannelNumber(input.channel) : channelNumber(input.channel);
       if (action === 'item' && input.url) {

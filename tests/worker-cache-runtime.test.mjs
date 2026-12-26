@@ -77,6 +77,10 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       const uid = decodeURIComponent(endpoint.pathname.split('/').at(-1).replace(/\.json$/, ''));
       return new Response(JSON.stringify(adminUids.has(uid)), { status: 200, headers: { 'content-type': 'application/json' } });
     }
+    if (url.startsWith('https://translate.googleapis.com/translate_a/single')) {
+      const source = new URL(url).searchParams.get('q') || '';
+      return new Response(JSON.stringify([[ [`مترجم ${source}`, source, null, null] ]]), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
     if (url.startsWith('https://services.uadstars.com/api/v2/')) {
       assert.ok(!url.includes('/api/v2//'), `malformed UAD endpoint: ${url}`);
       const path = url.split('/').at(-1);
@@ -124,6 +128,9 @@ test('Worker status checks KV without UAD and search/item/image results are shar
         if (lastItemUrl.includes('item-range')) {
           return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'item-range', title: 'Variable SKU item', images: ['https://img.example/range.jpg'], price: 10, detailUrl: lastItemUrl, skuList: [{ price: 10 }, { price: 20 }] } }), { status: 200 });
         }
+        if (lastItemUrl.includes('item-zero-discount')) {
+          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'item-zero-discount', title: 'Valid SKU price', price: 0, detailUrl: lastItemUrl, skuList: [{ skuId: 'one', discountPrice: 0, price: 12 }] } }), { status: 200 });
+        }
         const itemId = lastItemUrl.match(/\/offer\/([^/.]+)/)?.[1] || new URL(lastItemUrl || 'https://x.invalid/').searchParams.get('id') || 'item-1';
         return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: itemId, title: 'Item detail', titleEn: 'Item detail', images: ['https://img.example/detail.jpg'], price: 9, detailUrl: lastItemUrl || `https://detail.1688.com/offer/${itemId}.html`, skuList: [] } }), { status: 200 });
       }
@@ -149,6 +156,19 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(status.body.cacheHealthy, true);
     assert.equal(status.body.usage.units, 0);
     assert.deepEqual(calls, { search: 0, image: 0, item: 0 });
+    const translation = await call('translate', 'ordinary-customer', { texts: ['black', 'wall mounted cable organizer'] });
+    assert.equal(translation.status, 200);
+    assert.deepEqual(translation.body.translations.map(item => item.text), ['مترجم black', 'مترجم wall mounted cable organizer']);
+    assert.equal(translation.body.usage.units, 0, 'translation must never consume UAD units');
+    assert.deepEqual(calls, { search: 0, image: 0, item: 0 }, 'translation must not call UAD');
+    for (let batch = 0; batch < 4; batch++) {
+      const permitted = await call('translate', 'translation-limit-user', { texts: Array.from({ length: 30 }, (_, index) => `phrase ${batch}-${index}`) });
+      assert.equal(permitted.status, 200);
+    }
+    const limitedTranslation = await call('translate', 'translation-limit-user', { text: 'one extra phrase' });
+    assert.equal(limitedTranslation.status, 429, 'translation requests have an independent per-user limit');
+    assert.equal(limitedTranslation.body.error, 'translation_rate_limit');
+    assert.deepEqual(calls, { search: 0, image: 0, item: 0 }, 'rate-limited translation must never call UAD');
     const deniedStatus = await call('status', 'ordinary-customer');
     assert.equal(deniedStatus.status, 403, 'an authenticated non-admin must be denied by the RTDB admins record');
     assert.equal(deniedStatus.body.error, 'admin_required');
@@ -218,6 +238,11 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(rangedItem.body.product.priceMaxCNY, 20);
     assert.equal(rangedItem.body.product.priceVariesBySku, true);
     assert.equal(rangedItem.body.product.sourcePriceCNY, null);
+    const zeroDiscountItem = await call('item', 'zero-discount-user', { url: 'https://detail.1688.com/offer/item-zero-discount.html', channel: 1 });
+    assert.equal(zeroDiscountItem.status, 200);
+    assert.equal(zeroDiscountItem.body.product.priceCNY, 12, 'use the positive SKU price when discountPrice is zero');
+    assert.equal(zeroDiscountItem.body.product.priceMinCNY, 12);
+    assert.equal(zeroDiscountItem.body.product.priceMaxCNY, 12);
     const taobaoItem = await call('item', 'taobao-link-user', { url: 'https://item.taobao.com/item.htm?id=tao-1', channel: 1 });
     assert.equal(taobaoItem.status, 200);
     assert.equal(lastItemChannel, 2, 'the source hostname must select Taobao channel even when the client sent channel 1');
@@ -271,7 +296,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '38');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '39');
   } finally {
     globalThis.fetch = originalFetch;
   }

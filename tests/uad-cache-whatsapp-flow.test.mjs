@@ -76,6 +76,15 @@ test('guest sessions can look up product links and search by image without acces
   assert.doesNotMatch(imageSearch, /isAnonymous/);
 });
 
+test('direct product links render only the matched product card and defer details until the customer taps it', () => {
+  const lookup = section('window.searchProductByUrl=async function(forceFresh=false,overrideUrl=', 'const uadItemDetailsInFlight=new Map();');
+  assert.match(lookup, /remoteUrlProducts=\[product\]/);
+  assert.match(lookup, /renderProducts\(\[product\],'home-search-results'\)/);
+  assert.match(lookup, /renderProducts\(\[product\],'store-products'\)/);
+  assert.doesNotMatch(lookup, /openProduct\(product\)/);
+  assert.match(html, /اضغط على بطاقته لعرض التفاصيل واختيار اللون أو المواصفة/);
+});
+
 test('receipt-bearing confirmation opens the fixed purchases chat after saving and warns about manual attachment', () => {
   const confirmOrder = section('window.confirmOrder = async function(){', '// ============ ORDERS ============');
   assert.match(confirmOrder, /reserveWhatsAppWindow\(\)/);
@@ -145,7 +154,8 @@ test('home UAD searches render in place, discard stale requests, and translate t
   assert.match(imageSearch, /const request=\+\+storeSearchRequestSequence/);
   assert.doesNotMatch(section('window.searchHomeCatalog=async function(forceFresh=false)', 'window.openImageSearchPicker ='), /showScreen\(/);
   assert.match(html, /bulkMapLimit\(pendingTitleTranslations,2/);
-  assert.match(html, /translateBulkChunk\(source\.slice\(0,500\)\)/);
+  assert.match(html, /adminManageUadStarsCallable\(\{action:'translate',texts:/);
+  assert.match(html, /translateUadHtmlDetails\(htmlBox\)/);
 });
 
 test('UAD cards use alternate images and never render zero as a price', () => {
