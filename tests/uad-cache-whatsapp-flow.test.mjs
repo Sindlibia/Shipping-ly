@@ -122,11 +122,14 @@ test('primary home search accepts keywords, product links, and images in one sea
   assert.match(html,/id="home-search-market-taobao"/);
   assert.match(html,/id="home-search-status"/);
   assert.match(html,/id="home-main-search-title"/);
-  assert.match(homeSearch,/normalizeBulkSourceUrl\(query\)/);
+  assert.match(homeSearch,/normalizeUadProductUrl\(query\)/);
+  assert.match(homeSearch,/looksLikeUadProductUrl\(query\)/);
   assert.match(homeSearch,/window\.searchProductByUrl\(forceFresh,parsed\.url,'home'\)/);
   assert.match(homeSearch,/window\.search1688Store\(1,forceFresh\)/);
   assert.match(homeSearch,/window\.searchStoreByImage\(\{target:\{files:\[file\]\}\},1,forceFresh\)/);
   assert.match(imageHandler,/void window\.searchHomeCatalog\(\)/);
+  assert.doesNotMatch(html,/class="search-suggestions|class="suggestion-item|id="search-history/);
+  assert.doesNotMatch(homeSearch,/normalizeBulkSourceUrl|bulkImport/);
   assert.doesNotMatch(html,/#screen-home \.search-container,#screen-home \.flash-sale/);
   assert.doesNotMatch(html, /Visual Search API here/);
 });

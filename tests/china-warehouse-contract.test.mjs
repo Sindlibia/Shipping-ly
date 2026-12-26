@@ -14,14 +14,15 @@ test('homepage keeps the existing shopping surface and adds the requested contig
   for (const marker of ['id="home-search"', 'id="home-products"', 'id="screen-stores"', 'id="screen-cart"', 'id="screen-orders"', 'id="screen-account"']) {
     assert.ok(html.includes(marker), `existing feature missing: ${marker}`);
   }
-  const promo = html.indexOf('id="home-promo-title"');
+  const search = html.indexOf('id="home-main-search-title"');
   const air = html.indexOf("openShippingInfo('air')");
   const sea = html.indexOf("openShippingInfo('sea')");
   const warehouse = html.indexOf('id="china-warehouse-card"');
-  assert.ok(promo >= 0 && promo < air && air < warehouse, 'homepage blocks are not in the required order');
+  assert.ok(search >= 0 && search < air && air < warehouse, 'homepage search and shipping blocks are not in the required order');
   assert.ok(sea > air && sea < warehouse, 'sea option is missing from the shipping options block');
-  assert.ok(html.includes('الطريقة الأساسية: اطلب المنتج برابطه'));
-  assert.ok(html.includes('id="home-order-link-cta"'));
+  assert.ok(!html.includes('id="home-order-link-cta"'));
+  assert.ok(!html.includes('الطريقة الأساسية: اطلب المنتج برابطه'));
+  assert.ok(html.includes('id="home-search" placeholder="اسم المنتج أو رابط 1688 / Taobao"'));
   assert.ok(html.includes("id=\"nav-stores\" onclick=\"showScreen('screen-stores')\""));
   assert.ok(!html.includes('#screen-home .quick-access'));
 });

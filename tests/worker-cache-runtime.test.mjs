@@ -56,6 +56,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
   let adminReads = 0;
   let lastItemUrl = '';
   let lastItemChannel = null;
+  let lastItemGoodsId = '';
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') {
@@ -94,7 +95,21 @@ test('Worker status checks KV without UAD and search/item/image results are shar
           lastItemChannel = host === 'weidian.com' || host.endsWith('.weidian.com') ? 3 : host.includes('taobao.com') || host.includes('tmall.com') ? 2 : 1;
         } else {
           assert.equal(params.has('goodsId'), true, 'goodsId lookups must include a goodsId');
+          lastItemGoodsId = params.get('goodsId');
           lastItemChannel = Number(params.get('channel'));
+        }
+        if (!lastItemUrl && lastItemChannel === 2 && lastItemGoodsId === 'opaque-taobao-goods-77') {
+          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: {
+            goodsId: lastItemGoodsId, title: '女士休闲鞋', titleEn: 'Women casual shoes', images: ['https://img.example/taobao-shoe.jpg'],
+            price: 15, stock: 88, salesVolume: 320, minBuyCount: 2, shopId: 'shop-77', shopName: '淘宝鞋店', shopNameEn: 'Taobao Shoe Shop',
+            deliveryPrice: 5, supportReturns: 1, detailUrl: '',
+            properties: [
+              { propId: '1627207', propName: '颜色', propNameEn: 'Color', valuesList: [{ valueId: '28320', valueName: '红色', valueNameEn: 'Red', picUrl: 'https://img.example/red.jpg' }] },
+              { propId: '20509', propName: '尺码', propNameEn: 'Size', valuesList: [{ valueId: '28315', valueName: '大码', valueNameEn: 'L' }] }
+            ],
+            propertiesVOList: [{ propName: '货号', propNameEn: 'Item number', valueName: '鞋-77', valueNameEn: 'Shoe-77' }],
+            skuList: [{ skuId: 'sku-red-l', stock: 8, price: 18, discountPrice: 16, valueIds: ['1627207:28320', '20509:28315'], specId: 'spec-77', imgUrl: 'https://img.example/red.jpg' }]
+          } }), { status: 200 });
         }
         if (lastItemChannel === 3) {
           return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'weidian-1', title: 'Weidian partial detail', price: 11.5, detailUrl: 'https://weidian.com/item.html?itemID=weidian-1', inventory: null } }), { status: 200 });
@@ -193,6 +208,19 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(lastItemChannel, 2, 'the source hostname must select Taobao channel even when the client sent channel 1');
     assert.equal(taobaoItem.body.product.store, 'taobao');
 
+    const opaqueTaobaoItem = await call('item', 'opaque-taobao-user', { goodsId: 'opaque-taobao-goods-77', channel: 2 });
+    assert.equal(opaqueTaobaoItem.status, 200);
+    assert.equal(lastItemUrl, '', 'opaque Taobao item lookup must use goodsId, not require a public URL');
+    assert.equal(lastItemGoodsId, 'opaque-taobao-goods-77');
+    assert.equal(lastItemChannel, 2);
+    assert.equal(opaqueTaobaoItem.body.product.sourceUrl, 'https://item.taobao.com/item.htm?id=opaque-taobao-goods-77');
+    assert.equal(opaqueTaobaoItem.body.product.shopName, 'Taobao Shoe Shop');
+    assert.equal(opaqueTaobaoItem.body.product.minOrderQuantity, 2);
+    assert.deepEqual(opaqueTaobaoItem.body.product.colors, ['Red']);
+    assert.deepEqual(opaqueTaobaoItem.body.product.sizes, ['L']);
+    assert.equal(opaqueTaobaoItem.body.product.skuList[0].skuId, 'sku-red-l');
+    assert.deepEqual(opaqueTaobaoItem.body.product.variantAxes[0].variantSpecs, { Color: 'Red', Size: 'L' });
+
     const beforeDeniedSync = calls.item;
     const deniedSync = await call('syncItem', 'sync-customer', { url: 'https://weidian.com/item.html?itemID=weidian-1', channel: 3 });
     assert.equal(deniedSync.status, 403, 'non-admin sync must be rejected before the upstream request');
@@ -228,7 +256,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '36');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '37');
   } finally {
     globalThis.fetch = originalFetch;
   }

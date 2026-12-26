@@ -193,8 +193,8 @@ function normalisePage(payload, requestedPage, pageSize) {
 }
 function normaliseItem(payload, channel, fallbackUrl = '', fallbackGoodsId = '') {
   const data = payload?.data?.product || payload?.data || payload?.product || payload || {};
-  const rawSkus = Array.isArray(data.skuList) ? data.skuList : [];
-  const properties = Array.isArray(data.properties) ? data.properties : [];
+  const rawSkus = Array.isArray(data.skuList) ? data.skuList.slice(0, 400) : [];
+  const properties = Array.isArray(data.properties) ? data.properties.slice(0, 100) : [];
   const propertyValue = (property, valueId) => {
     const found = (property.valuesList || property.valueList || []).find(item => String(item.valueId ?? item.id ?? '') === String(valueId));
     return found?.valueNameEn || found?.valueName || found?.name || String(valueId);
@@ -206,9 +206,16 @@ function normaliseItem(payload, channel, fallbackUrl = '', fallbackGoodsId = '')
       const property = properties.find(item => String(item.propId ?? '') === propId);
       if (property) specs[property.propNameEn || property.propName || propId] = propertyValue(property, valueId);
     }
+    const embedded = sku.variantSpecs ?? sku.attributes ?? sku.axes ?? sku.properties ?? sku.props;
+    if (embedded && typeof embedded === 'object') {
+      const entries = Array.isArray(embedded)
+        ? embedded.map(item => [item?.name || item?.label || item?.key, item?.value || item?.text || item?.val])
+        : Object.entries(embedded);
+      for (const [name, value] of entries) if (name && value != null && String(value).trim()) specs[String(name)] = String(value?.value ?? value?.name ?? value).trim();
+    }
     return { ...sku, variantSpecs: specs, image: sku.imgUrl || sku.image || '', stock: sku.stock ?? sku.inventory ?? null };
   });
-  const valuesFor = pattern => properties.filter(property => pattern.test(`${property.propName || ''} ${property.propNameEn || ''}`)).flatMap(property => (property.valuesList || property.valueList || []).map(value => value.valueNameEn || value.valueName || value.name).filter(Boolean)).slice(0, 40);
+  const valuesFor = pattern => properties.filter(property => pattern.test(`${property.propName || ''} ${property.propNameEn || ''}`)).flatMap(property => (property.valuesList || property.valueList || []).map(value => typeof value === 'object' ? value.valueNameEn || value.valueName || value.name : value).filter(Boolean)).slice(0, 40);
   const skuPrices = rawSkus.map(sku => Number(sku.discountPrice ?? sku.price)).filter(price => Number.isFinite(price) && price > 0);
   const uniqueSkuPrices = [...new Set(skuPrices.map(price => Number(price.toFixed(4))))];
   const listedPrice = Number(data.price);
@@ -222,24 +229,51 @@ function normaliseItem(payload, channel, fallbackUrl = '', fallbackGoodsId = '')
   const sourceUrl = cleanText(payload?.sourceUrl || data.detailUrl || data.sourceUrl || data.url || fallbackUrl || '', 2000);
   const goodsId = cleanText(data.goodsId || payload?.goodsId || fallbackGoodsId || goodsIdFromItemUrl(sourceUrl), 300);
   const name = cleanText(data.titleEn || data.title || data.name || '', 200);
-  if (!goodsId || !sourceUrl) throw Object.assign(new Error('لم تُرجع UAD Stars معرّف المنتج أو رابطه.'), { status: 502, code: 'invalid_item_identity' });
+  if (!goodsId || (!sourceUrl && !fallbackGoodsId)) throw Object.assign(new Error('لم تُرجع UAD Stars معرّف المنتج أو رابطه.'), { status: 502, code: 'invalid_item_identity' });
   let sourceHost = '';
   try { sourceHost = new URL(sourceUrl).hostname.toLowerCase(); } catch (_) {}
   const store = channel === 3 ? 'weidian' : channel === 2 ? (sourceHost === 'tmall.com' || sourceHost.endsWith('.tmall.com') ? 'tmall' : 'taobao') : '1688';
-  const specs = Array.isArray(data.propertiesVOList) ? data.propertiesVOList.map(property => `${property.propName || property.name || ''}: ${property.valueName || property.value || ''}`).filter(value => !value.startsWith(': ')).join('\n') : '';
+  const specs = Array.isArray(data.propertiesVOList) ? data.propertiesVOList.slice(0, 100).map(property => {
+    const label = property.propNameEn && property.propName && property.propNameEn !== property.propName ? `${property.propNameEn} (${property.propName})` : property.propNameEn || property.propName || property.name || '';
+    const value = property.valueNameEn && property.valueName && property.valueNameEn !== property.valueName ? `${property.valueNameEn} (${property.valueName})` : property.valueNameEn || property.valueName || property.value || '';
+    return label && value ? `${label}: ${value}` : '';
+  }).filter(Boolean).join('\n') : '';
   const description = typeof data.description === 'string' ? data.description : '';
+  const deliveryPrice = data.deliveryPrice == null || data.deliveryPrice === '' ? null : Number(data.deliveryPrice);
+  const salesVolume = data.salesVolume == null || data.salesVolume === '' ? null : Number(data.salesVolume);
+  const originalProduct = {
+    uadStars: true, goodsId, channel, sourceUrl,
+    title: cleanText(data.title || data.name || '', 500),
+    titleEn: cleanText(data.titleEn || '', 500),
+    shopId: cleanText(data.shopId || '', 200),
+    shopName: cleanText(data.shopName || '', 200),
+    shopNameEn: cleanText(data.shopNameEn || '', 200),
+    salesVolume: Number.isFinite(salesVolume) ? salesVolume : null,
+    stock: normaliseStock(data.stock ?? data.inventory),
+    deliveryPrice: Number.isFinite(deliveryPrice) && deliveryPrice >= 0 ? deliveryPrice : null,
+    deliveryPriceCurrency: cleanText(data.deliveryPriceCurrency || '', 20) || null,
+    supportReturns: data.supportReturns ?? null,
+    goodsLabelType: data.goodsLabelType ?? null,
+    showSizeGuide: data.showSizeGuide ?? null,
+    categoryName: cleanText(data.categoryName || '', 200),
+    properties,
+    propertiesVOList: Array.isArray(data.propertiesVOList) ? data.propertiesVOList.slice(0, 100) : [],
+    skuList: rawSkus
+  };
   return {
-    id: goodsId, name,
+    id: goodsId, goodsId, name,
     description: cleanText(data.title || (description ? description.replace(/<[^>]*>/g, ' ') : name), 1000),
     descriptionHtml: description.slice(0, 40000), specifications: specs,
     priceCNY, priceMinCNY, priceMaxCNY, priceVariesBySku, sourcePriceCNY: priceVariesBySku ? null : priceCNY, currency: 'CNY', image, images, url: sourceUrl, sourceUrl,
     store, category: cleanText(data.categoryName || 'منتجات مستوردة', 100),
-    stock: normaliseStock(data.stock ?? data.inventory),
+    stock: normaliseStock(data.stock ?? data.inventory), salesVolume: originalProduct.salesVolume,
     minOrderQuantity: Math.max(1, Number(data.minBuyCount ?? data.minOrderQuantity ?? 1) || 1),
+    deliveryPrice: originalProduct.deliveryPrice, deliveryPriceCurrency: originalProduct.deliveryPriceCurrency,
+    supportReturns: originalProduct.supportReturns, shopId: originalProduct.shopId, shopName: originalProduct.shopNameEn || originalProduct.shopName,
     colors: valuesFor(/color|colour|颜色|顏色|لون/i), sizes: valuesFor(/size|尺码|尺寸|المقاس|مقاس/i),
-    skuDetails: { variants: variants.slice(0, 400) },
-    originalProduct: { uadStars: true, goodsId: String(data.goodsId || payload?.goodsId || ''), channel, shopName: cleanText(data.shopNameEn || data.shopName || '', 160), properties: properties.slice(0, 100), skuList: rawSkus.slice(0, 400) },
-    translation: { titleEn: cleanText(data.titleEn || '', 200) }, importedAt: Date.now(), uadDetailsLoaded: true
+    skuDetails: { variants },
+    originalProduct,
+    translation: { titleEn: cleanText(data.titleEn || '', 500) }, importedAt: Date.now(), uadDetailsLoaded: true
   };
 }
 function normaliseRecords(payload, channel) {
@@ -302,7 +336,7 @@ async function cachedUad(env, key, ttl, units, uid, loader) {
   })();
   inFlight.set(key, promise); try { return await promise; } finally { inFlight.delete(key); }
 }
-function normaliseItemForApp(payload, channel, fallbackUrl = '', fallbackGoodsId = '') { const product = normaliseItem(payload, channel, fallbackUrl, fallbackGoodsId); return { id: product.id, name: product.name, nameEn: product.translation?.titleEn || product.name, descriptionText: product.description, descriptionHtml: product.descriptionHtml, specifications: product.specifications, images: product.images, image: product.image, priceCNY: product.priceCNY, priceMinCNY: product.priceMinCNY, priceMaxCNY: product.priceMaxCNY, priceVariesBySku: product.priceVariesBySku, sourcePriceCNY: product.sourcePriceCNY, stock: product.stock, minOrderQuantity: product.minOrderQuantity, skuList: product.originalProduct?.skuList || [], variantAxes: product.skuDetails?.variants || [], description: product.descriptionHtml || product.description, shopName: product.originalProduct?.shopName || '', url: product.url, sourceUrl: product.sourceUrl, store: product.store, category: product.category, colors: product.colors, sizes: product.sizes, originalProduct: product.originalProduct, translation: product.translation, importedAt: product.importedAt, uadDetailsLoaded: true }; }
+function normaliseItemForApp(payload, channel, fallbackUrl = '', fallbackGoodsId = '') { const product = normaliseItem(payload, channel, fallbackUrl, fallbackGoodsId); return { id: product.id, goodsId: product.goodsId, name: product.name, nameEn: product.translation?.titleEn || product.name, originalTitle: product.originalProduct?.title || '', descriptionText: product.description, descriptionHtml: product.descriptionHtml, specifications: product.specifications, images: product.images, image: product.image, priceCNY: product.priceCNY, priceMinCNY: product.priceMinCNY, priceMaxCNY: product.priceMaxCNY, priceVariesBySku: product.priceVariesBySku, sourcePriceCNY: product.sourcePriceCNY, stock: product.stock, salesVolume: product.salesVolume, minOrderQuantity: product.minOrderQuantity, deliveryPrice: product.deliveryPrice, deliveryPriceCurrency: product.deliveryPriceCurrency, supportReturns: product.supportReturns, shopId: product.shopId, shopName: product.shopName, skuList: product.originalProduct?.skuList || [], variantAxes: product.skuDetails?.variants || [], description: product.descriptionHtml || product.description, url: product.url, sourceUrl: product.sourceUrl, store: product.store, category: product.category, colors: product.colors, sizes: product.sizes, originalProduct: product.originalProduct, translation: product.translation, importedAt: product.importedAt, uadDetailsLoaded: true }; }
 async function logRequest(env, action, cached, units, dailyUsed, details = {}) {
   const event = {
     traceId: details.traceId || crypto.randomUUID(), at: Date.now(), action,
