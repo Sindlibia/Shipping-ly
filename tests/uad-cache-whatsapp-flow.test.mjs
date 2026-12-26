@@ -114,6 +114,23 @@ test('UAD search and direct-link results persist as Firebase drafts and can be r
   assert.match(html, /await saveUadStarsSearchRows\(uadStarsSearchRows,keyword\)/);
 });
 
+test('primary home search accepts keywords, product links, and images in one search surface', () => {
+  const homeSearch=section('window.searchHomeCatalog=async function(forceFresh=false)', 'window.openImageSearchPicker =');
+  const imageHandler=section('window.handleImageSearchChange = function(event)', 'window.clearImageSearch =');
+  assert.match(html,/id="home-search" placeholder="اسم المنتج أو رابط 1688 \/ Taobao"/);
+  assert.match(html,/id="home-search-market-1688"/);
+  assert.match(html,/id="home-search-market-taobao"/);
+  assert.match(html,/id="home-search-status"/);
+  assert.match(html,/id="home-main-search-title"/);
+  assert.match(homeSearch,/normalizeBulkSourceUrl\(query\)/);
+  assert.match(homeSearch,/window\.searchProductByUrl\(forceFresh,parsed\.url,'home'\)/);
+  assert.match(homeSearch,/window\.search1688Store\(1,forceFresh\)/);
+  assert.match(homeSearch,/window\.searchStoreByImage\(\{target:\{files:\[file\]\}\},1,forceFresh\)/);
+  assert.match(imageHandler,/void window\.searchHomeCatalog\(\)/);
+  assert.doesNotMatch(html,/#screen-home \.search-container,#screen-home \.flash-sale/);
+  assert.doesNotMatch(html,/Visual Search API here/);
+});
+
 test('variable SKU ranges never inherit a guessed search price and require manager price selection before publishing', () => {
   assert.match(html, /product\.uadDetailsLoaded\?product\.priceCNY/);
   assert.match(html, /نطاق المواصفات:/);

@@ -763,7 +763,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 #china-order-modal{align-items:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}
 #china-order-modal .modal-content{width:min(100%,720px);max-width:720px;max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:18px}
 .china-modal-head,.china-admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}.china-product-entry,.china-admin-request{background:var(--bg-alt);border:1px solid var(--border);border-radius:14px;padding:13px;margin:12px 0}.china-entry-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.china-entry-grid,.china-admin-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.china-entry-grid .full,.china-admin-fields .full{grid-column:1/-1}.china-product-entry label,.china-admin-request label{display:block;margin-bottom:5px;font-size:.78rem;font-weight:800}.china-product-entry input,.china-product-entry textarea,.china-admin-request input,.china-admin-request textarea,.china-admin-request select{width:100%;padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--card-bg);color:var(--text-main);font:inherit;font-size:.85rem}.china-product-entry textarea,.china-admin-request textarea{min-height:72px;resize:vertical}.china-url-field{direction:ltr;text-align:left}.china-form-actions,.china-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.china-small-note{color:var(--text-muted);font-size:.76rem;line-height:1.65}.china-order-product-summary{padding:10px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}.china-order-product-summary:last-child{border-bottom:0}.china-image-preview{max-width:70px;max-height:70px;border-radius:8px;object-fit:cover;margin-top:6px}.china-status-pill{display:inline-block;padding:4px 9px;border-radius:20px;background:var(--accent-light);color:var(--accent);font-size:.75rem;font-weight:800}
-.china-link-shopping{position:relative;overflow:hidden;margin:0 0 18px;padding:22px;border-radius:22px;background:linear-gradient(135deg,#941225,#C8102E 65%,#E74759);color:#fff;box-shadow:0 14px 30px rgba(148,18,37,.18)}.china-link-shopping h2{font-size:1.25rem;font-weight:900;margin-bottom:7px}.china-link-shopping p{font-size:.82rem;line-height:1.7;color:#FFE8EA;margin-bottom:15px}.china-link-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.china-link-actions button{min-height:46px;border:1px solid rgba(255,255,255,.5);border-radius:13px;background:#fff;color:#941225;font:inherit;font-weight:900;cursor:pointer}.china-link-actions button:active{transform:scale(.98)}#screen-home .search-container,#screen-home .flash-sale,#screen-home .featured-carousel,#screen-home .carousel-dots{display:none!important}
+.china-link-shopping{position:relative;overflow:hidden;margin:0 0 18px;padding:22px;border-radius:22px;background:linear-gradient(135deg,#941225,#C8102E 65%,#E74759);color:#fff;box-shadow:0 14px 30px rgba(148,18,37,.18)}.china-link-shopping h2{font-size:1.25rem;font-weight:900;margin-bottom:7px}.china-link-shopping p{font-size:.82rem;line-height:1.7;color:#FFE8EA;margin-bottom:15px}.china-link-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.china-link-actions button{min-height:46px;border:1px solid rgba(255,255,255,.5);border-radius:13px;background:#fff;color:#941225;font:inherit;font-weight:900;cursor:pointer}.china-link-actions button:active{transform:scale(.98)}.home-main-search{margin:0 0 18px;padding:18px;border:1px solid var(--border);border-radius:20px;background:var(--card-bg);box-shadow:var(--shadow)}.home-main-search h2{margin:0 0 5px;color:var(--primary);font-size:1.12rem;font-weight:900}.home-main-search>p{margin:0 0 12px;color:var(--text-muted);font-size:.82rem;line-height:1.65}.home-main-search .search-container{margin:0}.home-search-markets{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;color:var(--text-muted);font-size:.78rem;font-weight:800}.home-search-market{min-height:36px;padding:6px 13px;border:1px solid var(--border);border-radius:999px;background:var(--bg-alt);color:var(--text-main);font:inherit;font-weight:900;cursor:pointer}.home-search-market.active,.home-search-market[aria-pressed="true"]{border-color:var(--primary);background:var(--primary);color:#fff}.home-search-status{display:block;min-height:1.25em;margin:7px 2px 0;color:var(--text-muted);font-size:.77rem;line-height:1.6}#screen-home .flash-sale,#screen-home .featured-carousel,#screen-home .carousel-dots{display:none!important}
 @media(max-width:560px){#china-order-modal .modal-content{padding:14px}.china-entry-grid,.china-admin-fields{grid-template-columns:1fr}.china-entry-grid .full,.china-admin-fields .full{grid-column:auto}.china-modal-head h3{font-size:1rem}.home-promo-actions{grid-template-columns:1fr}}
 </style>
 </head>
@@ -833,15 +833,18 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 
 <main>
 <section id="screen-home" class="screen active">
-<section class="china-link-shopping" aria-labelledby="china-link-shopping-title"><h2 id="china-link-shopping-title">اطلب من 1688 أو تاوباو برابط المنتج</h2><p>الصق الرابط فقط؛ الاسم والصورة والتفاصيل تجي تلقائياً من UAD API. حدد الكمية والشحن، والسعر النهائي يراجعه فريق سند ويؤكده.</p><div class="china-link-actions"><button type="button" onclick="openChinaOrderService('1688')">طلب من 1688</button><button type="button" onclick="openChinaOrderService('taobao')">طلب من Taobao</button></div></section>
+<section class="home-main-search" aria-labelledby="home-main-search-title"><h2 id="home-main-search-title">ابحث عن منتجك</h2><p>اكتب اسم المنتج أو الصق رابط 1688 أو Taobao في نفس الخانة، أو اختَر صورة من زر الكاميرا.</p>
 <div class="search-container">
-<i class="fas fa-search search-icon"></i>
+<button type="button" class="search-icon" aria-label="بحث" title="بحث بالاسم أو الرابط" style="border:0;background:transparent;cursor:pointer;padding:8px" onclick="searchHomeCatalog()"><i class="fas fa-search"></i></button>
 <button type="button" class="image-search-btn" aria-label="البحث بالصورة" title="البحث بالصورة" onclick="openImageSearchPicker()"><i class="fas fa-camera"></i></button>
 <input type="file" id="image-search-input" class="image-search-input" accept="image/*" onchange="handleImageSearchChange(event)">
-<input type="text" id="home-search" placeholder="ابحث عن منتجات..." oninput="onSearchInput()" onfocus="showSearchSuggestions()" onblur="hideSearchSuggestions()">
+<input type="text" id="home-search" placeholder="اسم المنتج أو رابط 1688 / Taobao" maxlength="2000" oninput="onSearchInput()" onkeydown="handleHomeSearchKeydown(event)" onfocus="showSearchSuggestions()" onblur="hideSearchSuggestions()">
 <div class="search-suggestions" id="search-suggestions"></div>
 <div class="image-search-preview" id="image-search-preview"><img id="image-search-preview-image" alt="الصورة المختارة للبحث"><span id="image-search-file-name"></span><button type="button" aria-label="إزالة الصورة" title="إزالة الصورة" onclick="clearImageSearch()"><i class="fas fa-times"></i></button></div>
 </div>
+<div class="home-search-markets" role="group" aria-label="اختيار المتجر للبحث"><span>ابحث في:</span><button type="button" id="home-search-market-1688" class="home-search-market active" aria-pressed="true" onclick="setHomeSearchStore('1688')">1688</button><button type="button" id="home-search-market-taobao" class="home-search-market" aria-pressed="false" onclick="setHomeSearchStore('taobao')">Taobao</button></div><div id="home-search-status" class="home-search-status" role="status" aria-live="polite"></div>
+</section>
+<section class="china-link-shopping" aria-labelledby="china-link-shopping-title"><h2 id="china-link-shopping-title">تبي طلب شراء خاص بالرابط؟</h2><p>استخدم البحث فوق للعثور على المنتج بالاسم أو الصورة أو الرابط؛ ولو تبي ترسل طلب شراء مباشر، الصق الرابط في النموذج.</p><div class="china-link-actions"><button type="button" onclick="openChinaOrderService('1688')">طلب خاص من 1688</button><button type="button" onclick="openChinaOrderService('taobao')">طلب خاص من Taobao</button></div></section>
 <div class="modal-overlay" id="image-search-source-modal" role="dialog" aria-modal="true" aria-labelledby="image-search-source-title">
 <div class="modal-content" style="max-width:360px;text-align:center">
 <h3 id="image-search-source-title" style="margin:0 0 8px">اختر مصدر الصورة</h3>
@@ -1578,7 +1581,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
       refreshedForWorker = true;
       window.location.reload();
     });
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=24', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=25', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -2636,7 +2639,12 @@ if(recordHistory){const savedResults=Object.fromEntries(Object.entries(quote.res
 function setSyncStatus(s){const dot = $('sync-dot');if(!dot) return;dot.classList.remove('connected','error');if(s==='connected') dot.classList.add('connected');else if(s==='error') dot.classList.add('error')}
 
 // ============ SEARCH ============
-window.onSearchInput = function(){const term = $('home-search').value.trim();clearTimeout(searchDebounceTimer);searchDebounceTimer = setTimeout(()=>{filterHomeProducts();if(term.length>=2) addSearchHistory(term)}, 400)};
+let homeSearchStore='1688';
+window.onSearchInput = function(){const term = $('home-search').value.trim(),looksLikeUrl=/^https?:\/\//i.test(term);clearTimeout(searchDebounceTimer);searchDebounceTimer = setTimeout(()=>{if(!looksLikeUrl)filterHomeProducts();if(term.length>=2&&!looksLikeUrl)addSearchHistory(term)}, 400)};
+window.setHomeSearchStore=function(store){if(!['1688','taobao'].includes(store))return;homeSearchStore=store;for(const platform of ['1688','taobao']){const button=$(`home-search-market-${platform}`);button?.classList.toggle('active',platform===store);button?.setAttribute('aria-pressed',String(platform===store))}};
+window.handleHomeSearchKeydown=function(event){if(event.key==='Enter'){event.preventDefault();window.searchHomeCatalog()}};
+async function waitForHomeSearchStore(){window.showScreen('screen-stores',homeSearchStore);await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))}
+window.searchHomeCatalog=async function(forceFresh=false){const query=String($('home-search')?.value||'').trim(),file=window.imageSearchFile,status=$('home-search-status');const say=text=>{if(status)status.textContent=text};window.hideSearchSuggestions();if(!query&&!file){say('اكتب اسم المنتج أو رابطاً، أو اختَر صورة للبحث.');return showToast('اكتب اسم المنتج أو الرابط أو اختَر صورة.','info')}if(file){say(`جاري البحث بالصورة في ${homeSearchStore==='1688'?'1688':'Taobao'}…`);await waitForHomeSearchStore();return window.searchStoreByImage({target:{files:[file]}},1,forceFresh)}if(/^https?:\/\//i.test(query)){const parsed=normalizeBulkSourceUrl(query);if(!parsed.valid){say(parsed.reason||'الرابط غير مدعوم؛ استخدم رابط منتج HTTPS مباشر من 1688 أو Taobao.');return showToast('الرابط غير مدعوم؛ استخدم رابط منتج مباشر.','error')}say('جاري جلب تفاصيل المنتج عبر UAD API…');return window.searchProductByUrl(forceFresh,parsed.url,'home')}if(query.length<2){say('اكتب اسم المنتج من حرفين على الأقل.');return showToast('اكتب اسم المنتج من حرفين على الأقل.','info')}say(`جاري البحث عن «${query}» في ${homeSearchStore==='1688'?'1688':'Taobao'}…`);await waitForHomeSearchStore();const storeSearch=$('store-search');if(storeSearch)storeSearch.value=query;storeSearchTerms[homeSearchStore]=query;return window.search1688Store(1,forceFresh)};
 window.openImageSearchPicker = function(){
 const picker=$('image-search-input');if(!picker)return;
 $('image-search-source-modal')?.classList.add('active');
@@ -2661,8 +2669,8 @@ window.imageSearchPreviewUrl=URL.createObjectURL(file);
 if(image) image.src=window.imageSearchPreviewUrl;
 if(name) name.textContent=file.name;
 preview?.classList.add('show');
-// نقطة الربط المستقبلية: أرسل window.imageSearchFile إلى مزود Visual Search API هنا.
-showToast('تم اختيار الصورة؛ البحث بالصورة جاهز للربط مع API','info');
+if(event.target)event.target.value='';
+void window.searchHomeCatalog();
 };
 window.clearImageSearch = function(){
 if(window.imageSearchPreviewUrl) URL.revokeObjectURL(window.imageSearchPreviewUrl);
@@ -2673,7 +2681,7 @@ $('image-search-preview')?.classList.remove('show');
 function addSearchHistory(term){const hist = JSON.parse(localStorage.getItem('search_history')||'[]');const updated = [term,...hist.filter(h=>h!==term)].slice(0,8);localStorage.setItem('search_history', JSON.stringify(updated))}
 window.showSearchSuggestions = function(){const box = $('search-suggestions');let html = '';const hist = JSON.parse(localStorage.getItem('search_history')||'[]');if(hist.length>0){html += '<div class="suggestion-title">بحث سابق</div>';hist.slice(0,5).forEach(h => {html += `<div class="suggestion-item" onmousedown="applySuggestion('${h.replace(/'/g,"\\'")}')"><i class="fas fa-history"></i> ${h}</div>`})}html += '<div class="suggestion-title">اقتراحات</div>';['حقيبة','ساعة','سماعات','حذاء','نظارة'].forEach(s => {html += `<div class="suggestion-item" onmousedown="applySuggestion('${s}')"><i class="fas fa-search"></i> ${s}</div>`});box.innerHTML = html;box.classList.add('show')};
 window.hideSearchSuggestions = function(){setTimeout(()=>{const b=$('search-suggestions');if(b)b.classList.remove('show')},150)};
-window.applySuggestion = function(term){$('home-search').value = term;filterHomeProducts();addSearchHistory(term);hideSearchSuggestions()};
+window.applySuggestion = function(term){$('home-search').value = term;addSearchHistory(term);hideSearchSuggestions();void window.searchHomeCatalog()};
 
 // ============ PRODUCTS ============
 function productSkeletonMarkup(count=4){return Array.from({length:count},()=>'<div class="skeleton-card" aria-hidden="true"><div class="skeleton-img"></div><div class="skeleton-line skeleton-title"></div><div class="skeleton-line"></div><div class="skeleton-line skeleton-price"></div><div class="skeleton-line skeleton-action"></div></div>').join('')}
@@ -2762,8 +2770,8 @@ last1688SearchQuery=keyword;remoteSearchPage={current:data.page?.current||page,p
 const pg=$('store-search-pagination');if(pg){pg.style.display=remoteSearchPage.pages>1?'flex':'none';$('store-search-page-label').textContent=`${remoteSearchPage.current} / ${remoteSearchPage.pages}`}filterStoreProducts()
 }catch(error){if(isUad502(error)){const until=Date.now()+UAD_FAILURE_COOLDOWN_MS;if(cacheKey)try{sessionStorage.setItem(UAD_FAILURE_COOLDOWN_PREFIX+cacheKey.slice(UAD_CLIENT_CACHE_PREFIX.length),String(until))}catch(_){}showUad502Cooldown(status,until,()=>window.search1688Store(page,true))}else if(status)status.textContent=humanizeSanadError(error,'تعذر البحث');showToast(error.message||'تعذر البحث','error')}};
 window.changeStoreSearchPage=function(delta){const next=remoteSearchPage.current+delta;if(next<1||next>remoteSearchPage.pages)return;if(remoteSearchPage.imageId)window.searchStoreByImage(null,next);else window.search1688Store(next)};
-window.searchProductByUrl=async function(forceFresh=false,overrideUrl=''){
-const url=String(overrideUrl||$('store-product-url')?.value||'').trim(),status=$('store-url-search-status');if(!url)return showToast('الصق رابط المنتج أولاً','info');if(!state.user)return showToast('ادخل كزائر أو بحسابك لجلب المنتج','error');
+window.searchProductByUrl=async function(forceFresh=false,overrideUrl='',source='store'){
+const url=String(overrideUrl||$('store-product-url')?.value||'').trim(),status=source==='home'?$('home-search-status'):$('store-url-search-status');if(!url)return showToast('الصق رابط المنتج أولاً','info');if(!state.user)return showToast('ادخل كزائر أو بحسابك لجلب المنتج','error');
 if(status){status.style.display='block';status.textContent='جاري جلب تفاصيل المنتج…'}
 try{const channel=/taobao|tmall/i.test(new URL(url).hostname)?2:1,cacheKey=await createUadCacheKey('item',{url:new URL(url).href,channel});let data,cached=forceFresh?null:readUadResultCache(cacheKey);
 if(cached){data=cached.data;if(status)status.textContent=`تفاصيل محفوظة من هذا الجهاز؛ لا يوجد طلب جديد إلى UAD (صالحة حتى ${uadCacheExpiryLabel(cached.expiresAt)})`}
