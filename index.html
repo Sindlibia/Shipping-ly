@@ -3087,7 +3087,8 @@ createdAt: Date.now(),
 status: 'pending_admin',
 uid: state.user.uid,
 	shippingCode: state.userData?.shippingCode || state.userData?.personalShippingCode || state.userData?.personalCode || null,
-		items: cart.map(i => ({id: i.id, goodsId:i.goodsId||i.originalProduct?.goodsId||'', name: i.name, image: i.image || i.images?.[0] || '', images:i.images||[], url: i.url || i.sourceUrl || '', sourceUrl:i.sourceUrl||i.url||'', priceCNY: i.priceCNY, basePriceCNY: i.sourcePriceCNY??null, costPriceCNY: i.costPriceCNY ?? i.sourcePriceCNY ?? null, qty: i.qty, color: i.color || '', size: i.size || '', skuId:i.skuId||'', skuVariant:i.skuVariant||null, store: i.store || '', specifications:i.specifications||'', minOrderQuantity:i.minOrderQuantity||1})),
+	items: cart.map(i => ({id: i.id, goodsId:i.goodsId||i.originalProduct?.goodsId||'', name: i.name, image: i.image || i.images?.[0] || '', images:i.images||[], url: i.url || i.sourceUrl || '', sourceUrl:i.sourceUrl||i.url||'', priceCNY: i.priceCNY, basePriceCNY: i.sourcePriceCNY??null, costPriceCNY: i.costPriceCNY ?? i.sourcePriceCNY ?? null, qty: i.qty, color: i.color || '', size: i.size || '', skuId:i.skuId||'', skuVariant:i.skuVariant||null, store: i.store || '', specifications:i.specifications||'', minOrderQuantity:i.minOrderQuantity||1})),
+	items: cart.map(i => ({id: i.id, goodsId:i.goodsId||i.originalProduct?.goodsId||'', name: i.name, image: i.image || i.images?.[0] || '', images:i.images||[], url: i.url || i.sourceUrl || '', sourceUrl:i.sourceUrl||i.url||'', priceCNY: i.priceCNY, basePriceCNY: i.sourcePriceCNY??null, costPriceCNY: i.costPriceCNY ?? i.sourcePriceCNY ?? null, qty: i.qty, color: i.color || '', size: i.size || '', skuId:i.skuId||'', skuVariant:i.skuVariant||null, store: i.store || '', specifications:i.specifications||'', description:i.description||i.descriptionText||'', productProperties:(Array.isArray(i.originalProduct?.properties)?i.originalProduct.properties:[]).slice(0,30).map(p=>({name:p.propNameEn||p.propName||p.name||'',values:(p.valuesList||p.valueList||[]).map(v=>v.valueNameEn||v.valueName||v.name||'').filter(Boolean).slice(0,12)})), shopName:i.shopName||i.originalProduct?.shopName||'', stock:i.stock??null, minOrderQuantity:i.minOrderQuantity||1})),
 subtotal: formatCurrency(subCNY),
 commission: {rate: commRate, amount: formatCurrency(commCNY)},
 discount: formatCurrency(discountCNY),
@@ -3177,24 +3178,39 @@ window.loadCustomerInvoices=async function(){const c=$('orders-container');if(!c
 function buildWhatsAppMessage(order){
 const customer=order.customer||{};
 const present=value=>{if(value===null||value===undefined)return false;const text=String(value).trim();return !!text&&!['—','-','افتراضي','غير محدد','undefined','null'].includes(text)};
-const labeled=(label,value)=>present(value)?`${label}: ${String(value).trim()}`:'';
+const cleanText=(value,max=500)=>String(value??'').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/gi,'&').replace(/&lt;/gi,'<').replace(/&gt;/gi,'>').replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/\s+/g,' ').trim().slice(0,max);
+const labeled=(label,value)=>present(value)?`${label}: ${cleanText(value)}`:'';
 const currencyLine=(label,values)=>{const parts=values.filter(([,value])=>present(value)).map(([,value])=>String(value).trim());return parts.length?`${label}: ${parts.join(' | ')}`:''};
-const items=(order.items||[]).map((item,index)=>{
-const qty=Number(item.qty);
-const unit=Number(item.priceCNY);
-const details=[present(item.name)?`*${index+1}. ${String(item.name).trim()}*`:`*المنتج ${index+1}*`];
+const itemDetails=(item,index)=>{
+const qty=Number(item.qty),unit=Number(item.priceCNY),details=[present(item.name)?`*${index+1}. ${cleanText(item.name,200)}*`:`*المنتج ${index+1}*`];
 const store=item.store==='taobao'?'Taobao':item.store==='1688'?'1688':item.store;
-if(present(store))details.push(`المتجر: ${store}`);
-const variants=[labeled('اللون',item.color),labeled('المقاس',item.size)].filter(Boolean);
+if(present(store))details.push(`المتجر: ${cleanText(store,80)}`);
+if(present(item.goodsId))details.push(`معرّف المنتج: ${cleanText(item.goodsId,100)}`);
+const variants=[labeled('اللون المحدد',item.color),labeled('المقاس المحدد',item.size)].filter(Boolean);
 if(variants.length)details.push(variants.join(' | '));
-if(present(item.skuId))details.push(`SKU: ${String(item.skuId).trim()}`);
+const variant=item.skuVariant||item.selectedVariant||{},source=variant.variantSpecs??variant.attributes??variant.axes??variant.properties??variant.props??{};
+let selectedSpecs=[];
+if(Array.isArray(source))selectedSpecs=source.map(x=>[x?.name||x?.label||x?.key||'',x?.value||x?.text||x?.val||'']).filter(([,v])=>present(v)).map(([k,v])=>k?`${cleanText(k,80)}: ${cleanText(v,120)}`:cleanText(v,120));
+else if(source&&typeof source==='object')selectedSpecs=Object.entries(source).filter(([,v])=>present(v)).map(([k,v])=>`${cleanText(k,80)}: ${cleanText(typeof v==='object'?(v.value||v.name||JSON.stringify(v)):v,120)}`);
+if(!selectedSpecs.length){const label=variant.skuName||variant.label||variant.name||variant.specs;if(present(label))selectedSpecs.push(cleanText(label,300))}
+if(selectedSpecs.length)details.push(`المواصفات المختارة: ${[...new Set(selectedSpecs)].join(' | ')}`);
+if(present(item.skuId))details.push(`SKU: ${cleanText(item.skuId,100)}`);
+if(present(item.specifications))details.push(`مواصفات المنتج: ${cleanText(item.specifications,900)}`);
+const properties=(Array.isArray(item.productProperties)?item.productProperties:[]).slice(0,15).map(p=>{const name=cleanText(p?.name||p?.propName||p?.propNameEn||'',80),values=Array.isArray(p?.values)?p.values:Array.isArray(p?.valuesList)?p.valuesList:[];const options=values.map(v=>cleanText(typeof v==='object'?(v.valueNameEn||v.valueName||v.name||''):v,80)).filter(Boolean).slice(0,12);return name?`${name}${options.length?`: ${options.join('، ')}`:''}`:''}).filter(Boolean);
+if(properties.length)details.push(`خيارات المواصفات من المصدر: ${properties.join(' • ')}`);
+if(present(item.description))details.push(`تفاصيل إضافية: ${cleanText(item.description,500)}`);
+if(present(item.shopName))details.push(`المتجر/المورد: ${cleanText(item.shopName,120)}`);
+if(Number.isFinite(Number(item.stock))&&item.stock!==null&&item.stock!==undefined)details.push(`المخزون الظاهر: ${Number(item.stock)}`);
+if(Number(item.minOrderQuantity)>1)details.push(`الحد الأدنى للطلب: ${Number(item.minOrderQuantity)}`);
 if(Number.isFinite(qty)&&qty>0)details.push(`الكمية: ${qty}`);
-if(Number.isFinite(unit)&&unit>=0){const money=formatCurrency(unit);details.push(`السعر النهائي للوحدة: ${[money.cny,money.usd,money.lyd].filter(present).join(' | ')}`);if(Number.isFinite(qty)&&qty>0)details.push(`إجمالي المنتجات: ${(unit*qty).toFixed(2)} CNY`)}
-if(present(item.url))details.push(`رابط المنتج الأصلي: ${String(item.url).trim()}`);
-const imageUrl=present(item.image)?item.image:item.images?.find(present);
-if(present(imageUrl))details.push(`الصورة: ${String(imageUrl).trim()}`);
+if(Number.isFinite(unit)&&unit>=0){const money=formatCurrency(unit);details.push(`السعر النهائي للوحدة: ${[money.cny,money.usd,money.lyd].filter(present).join(' | ')}`);if(Number.isFinite(qty)&&qty>0){const lineTotal=formatCurrency(unit*qty);details.push(`إجمالي هذا المنتج: ${[lineTotal.cny,lineTotal.usd,lineTotal.lyd].filter(present).join(' | ')}`)}}
+if(present(item.basePriceCNY)&&Number(item.basePriceCNY)!==unit)details.push(`السعر الظاهر من المصدر: ${cleanText(item.basePriceCNY,40)} CNY`);
+if(present(item.url||item.sourceUrl))details.push(`رابط المنتج الأصلي: ${cleanText(item.url||item.sourceUrl,1000)}`);
+const imageUrls=[item.image,...(Array.isArray(item.images)?item.images:[])].filter(present).map(value=>cleanText(value,1000));
+if(imageUrls.length)imageUrls.slice(0,3).forEach((url,i)=>details.push(`${i?'صورة إضافية '+i:'صورة المنتج'}: ${url}`));
 return details.join('\n');
-}).join('\n\n');
+};
+const items=(order.items||[]).map(itemDetails).join('\n\n');
 const shippingMethod=order.shippingMethod==='air'?'جوي':order.shippingMethod==='sea'?'بحري':'';
 const paymentText=order.paymentMethod==='office_payment'?'الدفع عند الاستلام في مقر شركة سند':order.paymentMethod==='bank_transfer'?'حوالة مصرفية إلى مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات':'';
 const total=order.total||{};

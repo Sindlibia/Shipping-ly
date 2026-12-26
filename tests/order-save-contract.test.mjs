@@ -38,13 +38,18 @@ test('WhatsApp confirmation includes available product and order details without
   });
   const message = buildMessage({
     orderId: 'SN-TEST', customer: { name: 'عميل تجريبي', phone: '0910000000', city: 'طرابلس', address: 'العنوان' },
-    items: [{ name: 'حقيبة', store: '1688', color: 'أحمر', size: 'كبير', skuId: 'SKU-1', qty: 2, priceCNY: 10,
-      url: 'https://detail.1688.com/item/1.html', image: 'https://example.com/item.jpg' }],
+    items: [{ name: 'حقيبة', store: '1688', goodsId: 'GOODS-22', color: 'أحمر', size: 'كبير', skuId: 'SKU-1', qty: 2, priceCNY: 10, basePriceCNY: 8,
+      skuVariant: { variantSpecs: { اللون: 'أحمر', الخامة: 'قطن', المقاس: 'كبير' } }, specifications: 'الخامة: قطن • النقشة: سادة',
+      productProperties: [{ name: 'الخامة', values: ['قطن', 'بوليستر'] }], description: 'حقيبة قماشية للاستعمال اليومي', shopName: 'متجر تجريبي', stock: 17, minOrderQuantity: 2,
+      url: 'https://detail.1688.com/item/1.html', image: 'https://example.com/item.jpg', images: ['https://example.com/item.jpg', 'https://example.com/item-2.jpg'] }],
     shippingMethod: 'air', subtotal: { cny: '20.00 CNY', lyd: '14.00 LYD' }, discount: { cny: '0.00 CNY', lyd: '0.00 LYD' },
     total: { cny: '20.00 CNY', usd: '2.86 USD', lyd: '14.00 LYD' }, paymentMethod: 'bank_transfer'
   });
-  for (const detail of ['SN-TEST', 'عميل تجريبي', '0910000000', 'أحمر', 'كبير', 'SKU-1', 'الكمية: 2', '10.00 CNY',
-    'https://detail.1688.com/item/1.html', 'https://example.com/item.jpg', 'السعر النهائي للمنتجات (بدون الشحن)', '20.00 CNY', '14.00 LYD']) {
+  for (const detail of ['SN-TEST', 'عميل تجريبي', '0910000000', 'معرّف المنتج: GOODS-22', 'اللون المحدد: أحمر', 'المقاس المحدد: كبير',
+    'المواصفات المختارة: اللون: أحمر | الخامة: قطن | المقاس: كبير', 'مواصفات المنتج: الخامة: قطن • النقشة: سادة', 'الخامة: قطن، بوليستر',
+    'تفاصيل إضافية: حقيبة قماشية للاستعمال اليومي', 'متجر/المورد: متجر تجريبي', 'المخزون الظاهر: 17', 'الحد الأدنى للطلب: 2', 'SKU-1', 'الكمية: 2',
+    '10.00 CNY', 'إجمالي هذا المنتج: 20.00 CNY', 'السعر الظاهر من المصدر: 8 CNY', 'https://detail.1688.com/item/1.html',
+    'https://example.com/item.jpg', 'https://example.com/item-2.jpg', 'السعر النهائي للمنتجات (بدون الشحن)', '20.00 CNY', '14.00 LYD']) {
     assert.ok(message.includes(detail), `WhatsApp message should include ${detail}`);
   }
   assert.doesNotMatch(message, /(?:اللون|المقاس|المتجر|المدينة|العنوان):\s*[—-]/);
@@ -72,4 +77,11 @@ test('stored order items do not replace absent product selections or store with 
   assert.match(html, /skuId:i\.skuId\|\|''/);
   assert.match(html, /store: i\.store \|\| ''/);
   assert.doesNotMatch(html, /color: i\.color \|\| 'افتراضي'/);
+});
+
+test('saved order retains product description and source specification options for WhatsApp', () => {
+  assert.match(html, /skuVariant:i\.skuVariant\|\|null/);
+  assert.match(html, /specifications:i\.specifications\|\|''/);
+  assert.match(html, /description:i\.description\|\|i\.descriptionText\|\|''/);
+  assert.match(html, /productProperties:\(Array\.isArray\(i\.originalProduct\?\.properties\)\?i\.originalProduct\.properties:\[\]\)/);
 });
