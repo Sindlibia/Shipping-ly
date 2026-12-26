@@ -29,7 +29,17 @@ test('search validation caps pages and emits application-normalized records', ()
   assert.match(worker, /n > 100/);
   assert.match(worker, /keyword\.length < 2/);
   assert.match(worker, /priceCNY:r\.priceCNY,discountPriceCNY:r\.discountPriceCNY/);
+  assert.match(worker, /image:r\.image,images:r\.images/);
+  assert.match(worker, /priceMinCNY:r\.priceMinCNY,priceMaxCNY:r\.priceMaxCNY/);
   assert.match(worker, /current: Math\.max[\s\S]*?pages: Math\.max/);
+});
+
+test('search record normalization collects alternate image URLs and rejects zero as a sellable price', () => {
+  const normalizer = worker.slice(worker.indexOf('function normaliseSearchRecord'), worker.indexOf('function normalisePage'));
+  assert.match(normalizer, /record\.image, record\.mainImage, record\.imageUrl, record\.picUrl, record\.imgUrl/);
+  assert.match(normalizer, /Number\(value\) > 0 \? Number\(value\) : null/);
+  assert.match(normalizer, /priceMinCNY: positivePrice\(record\.priceMinCNY\)/);
+  assert.match(normalizer, /images,\s*url: sourceUrl/);
 });
 
 test('Tmall is details-only: item requests allow channel 2 while keyword/image search reject Tmall as a channel alias', () => {

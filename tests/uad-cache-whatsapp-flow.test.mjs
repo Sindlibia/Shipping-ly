@@ -18,7 +18,7 @@ test('UAD success cache is bounded, expires, and reports local-only cache hits',
   assert.match(html, /UAD_CACHE_MAX_ENTRY_CHARS=220000/);
   assert.match(html, /UAD_CACHE_MAX_TOTAL_CHARS=1200000/);
   assert.match(html, /sanad_uad_success_v1:/);
-  assert.match(html, /نتائج محفوظة من هذا الجهاز • لم يُرسل طلب جديد إلى UAD/);
+  assert.match(html, /نتائج محفوظة • لم يُرسل طلب جديد إلى UAD/);
   assert.match(html, /تحديث حي من UAD \(قد يستهلك وحدات\)/);
 });
 
@@ -54,7 +54,7 @@ test('opening a source tab does not trigger a paid search and remote results are
   const filter = section('window.filterStoreProducts = function()', 'window.filterStoreCategory =');
   const search = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
   assert.doesNotMatch(switchStore, /search1688Store\(/);
-  assert.match(search, /const keyword=\(\$\('store-search'\)\?\.value\|\|''\)\.trim\(\)/);
+  assert.match(search, /const request=\+\+storeSearchRequestSequence,keyword=String\(\$\('store-search'\)\?\.value\|\|''\)\.trim\(\)/);
   assert.match(search, /keyword\.length<2/);
   assert.match(filter, /remote1688Products\.filter\(p=>p\.store===currentStore/);
   assert.doesNotMatch(filter, /remote1688Products\.filter\(p=>p\.store===currentStore&&String\(p\.name/);
@@ -128,7 +128,29 @@ test('primary home search accepts keywords, product links, and images in one sea
   assert.match(homeSearch,/window\.searchStoreByImage\(\{target:\{files:\[file\]\}\},1,forceFresh\)/);
   assert.match(imageHandler,/void window\.searchHomeCatalog\(\)/);
   assert.doesNotMatch(html,/#screen-home \.search-container,#screen-home \.flash-sale/);
-  assert.doesNotMatch(html,/Visual Search API here/);
+  assert.doesNotMatch(html, /Visual Search API here/);
+});
+
+test('home UAD searches render in place, discard stale requests, and translate titles asynchronously', () => {
+  const keywordSearch = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
+  const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
+  assert.match(html, /id="home-search-results"/);
+  assert.match(html, /id="home-search-pagination"/);
+  assert.match(html, /renderProducts\(f,shouldRenderHomeSearchResults\(\)\?'home-search-results':'store-products'\)/);
+  assert.match(keywordSearch, /request!==storeSearchRequestSequence/);
+  assert.match(keywordSearch, /fetchUadSearchOnce\(cacheKey/);
+  assert.match(imageSearch, /const request=\+\+storeSearchRequestSequence/);
+  assert.doesNotMatch(section('window.searchHomeCatalog=async function(forceFresh=false)', 'window.openImageSearchPicker ='), /showScreen\(/);
+  assert.match(html, /bulkMapLimit\(pendingTitleTranslations,2/);
+  assert.match(html, /translateBulkChunk\(source\.slice\(0,500\)\)/);
+});
+
+test('UAD cards use alternate images and never render zero as a price', () => {
+  assert.match(html, /referrerpolicy="no-referrer"/);
+  assert.match(html, /image\.dataset\.fallbackCandidates=JSON\.stringify\(imageCandidates\)/);
+  assert.match(html, /function positiveProductPrice\(\.\.\.values\)/);
+  assert.match(html, /p\.priceMinCNY\),rangeMax=positiveProductPrice\(p\.priceMaxCNY\)/);
+  assert.match(html, /السعر غير متاح في نتيجة البحث/);
 });
 
 test('variable SKU ranges never inherit a guessed search price and require manager price selection before publishing', () => {

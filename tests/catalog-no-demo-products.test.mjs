@@ -46,7 +46,7 @@ test('UAD Worker verifies Firebase tokens and supports authenticated search and 
 test('opening a store does not trigger paid default searches for either source', () => {
   assert.doesNotMatch(html, /autoLoadedStoreChannels\.has\(s\)/);
   assert.doesNotMatch(html, /currentStore==='taobao'\?'女装':'wireless headphones'/);
-  assert.match(html, /const keyword=\(\$\('store-search'\)\?\.value\|\|''\)\.trim\(\)/);
+  assert.match(html, /const request=\+\+storeSearchRequestSequence,keyword=String\(\$\('store-search'\)\?\.value\|\|''\)\.trim\(\)/);
   assert.match(html, /p\.store===currentStore/);
 });
 

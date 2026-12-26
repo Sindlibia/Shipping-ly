@@ -147,8 +147,11 @@ function normaliseStock(value) {
 function normaliseSearchRecord(record, channel) {
   if (!record || !(record.goodsId || record.id)) return null;
   const goodsId = String(record.goodsId || record.id);
-  const price = Number(record.price);
-  const discountPrice = Number(record.discountPrice);
+  const positivePrice = value => value === null || value === undefined || value === '' ? null : (Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : null);
+  const price = positivePrice(record.price);
+  const discountPrice = positivePrice(record.discountPrice);
+  const rawImages = [record.image, record.mainImage, record.imageUrl, record.picUrl, record.imgUrl, ...(Array.isArray(record.images) ? record.images : [])];
+  const images = [...new Set(rawImages.map(value => typeof value === 'string' ? value : value?.url || value?.src || value?.image || '').map(value => cleanText(value, 2000)).filter(Boolean))].slice(0, 12);
   const candidateUrl = cleanText(record.url || record.detailUrl || record.detail_url || '', 2000);
   let sourceUrl = '';
   if (candidateUrl) {
@@ -164,12 +167,15 @@ function normaliseSearchRecord(record, channel) {
   return {
     goodsId,
     title: cleanText(record.title || record.titleEn || record.name || ''),
-    image: cleanText(record.image || record.mainImage || record.picUrl || '', 2000),
+    image: images[0] || '',
+    images,
     url: sourceUrl,
     sourceUrl,
-    priceCNY: Number.isFinite(price) && price >= 0 ? price : null,
+    priceCNY: price,
     priceCurrency: Number.isFinite(Number(record.priceCurrency)) ? Number(record.priceCurrency) : null,
-    discountPriceCNY: Number.isFinite(discountPrice) && discountPrice >= 0 ? discountPrice : null,
+    discountPriceCNY: discountPrice,
+    priceMinCNY: positivePrice(record.priceMinCNY),
+    priceMaxCNY: positivePrice(record.priceMaxCNY),
     stock: normaliseStock(record.inventory ?? record.stock),
     store: channel === 2 ? 'taobao' : '1688', channel,
     monthSold: Number(record.monthSold) || 0, goodsLabelType: record.goodsLabelType ?? null
@@ -468,7 +474,7 @@ export default {
         const key = `uad:search:${await hashKey(JSON.stringify(['search', keyword, channel, page, pageSize]))}`;
         const cached = await cachedUad(env, key, CACHE_SEARCH_TTL, 3, String(claims.sub), () => callUad('/search', { keyword, channel, page, pageSize }, env));
         if (cached.payload.__error) throw Object.assign(new Error(cached.payload.__error.message), cached.payload.__error, { cached: cached.cached, dailyUsed: cached.dailyUsed });
-        const result = cached.payload; const records = normaliseRecords(result, channel).map(r => ({ goodsId:r.goodsId,title:r.title,image:r.image,priceCNY:r.priceCNY,discountPriceCNY:r.discountPriceCNY,monthSold:r.monthSold,stock:r.stock,channel:r.channel,url:r.url }));
+        const result = cached.payload; const records = normaliseRecords(result, channel).map(r => ({ goodsId:r.goodsId,title:r.title,image:r.image,images:r.images,priceCNY:r.priceCNY,discountPriceCNY:r.discountPriceCNY,priceMinCNY:r.priceMinCNY,priceMaxCNY:r.priceMaxCNY,monthSold:r.monthSold,stock:r.stock,channel:r.channel,url:r.url }));
         await logRequest(env, action, cached.cached, cached.cached ? 0 : 3, cached.dailyUsed, { traceId, providerRequestId: result.requestId, responseMs: Date.now() - requestStartedAt, status: 200, marketplace: channel === 2 ? 'taobao' : '1688' });
         return responseJson({ requestId: result.requestId || null, traceId, responseMs: Date.now() - requestStartedAt, cached: cached.cached, usage: { ...(result.usage || {}), units: cached.cached ? 0 : 3, dailyUsed: cached.dailyUsed }, page: normalisePage(result, page, pageSize), records });
       }
