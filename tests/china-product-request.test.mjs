@@ -168,6 +168,11 @@ test('interface adds the service inside existing calculators, without a main nav
   const modal=html.slice(html.indexOf('id="china-order-modal"'),html.indexOf('id="china-order-modal"')+2200);
   assert.match(modal,/id="china-product-entries"/);
   assert.match(html,/فتح المنتج في/);
+  const customerFlow=html.slice(html.indexOf('function newChinaProductDraft'),html.indexOf('function prefillChinaCheckoutFields'));
+  assert.match(html,/setTimeout\(\(\)=>void loadChinaProductDetails\(i\),650\)/);
+  assert.match(customerFlow,/return window\.fetchChinaProductFromUad\(index,force\)/);
+  assert.match(html,/جلب تلقائي عبر UAD API v2/);
+  assert.doesNotMatch(customerFlow,/استخراج مباشر عبر UAD API|إعادة قراءة الصفحة/);
   assert.match(html,/saveChinaProductRequest/);
   assert.doesNotMatch(html,/<button[^>]*class="nav-item[^>]*اطلب منتجك من الصين/);
 });
