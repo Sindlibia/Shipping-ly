@@ -71,6 +71,37 @@ async function isAdmin(request, claims) {
     return (await response.json()) === true;
   } catch (_) { return null; }
 }
+async function resolve1688QrUrl(value) {
+  let shortUrl;
+  try { shortUrl = new URL(value); } catch (_) { throw Object.assign(new Error('رابط QR غير صالح.'), { status: 400, code: 'invalid_qr_url' }); }
+  if (shortUrl.protocol !== 'https:' || shortUrl.hostname.toLowerCase() !== 'qr.1688.com' || !/^\/s\/[A-Za-z0-9_-]{3,80}\/?$/.test(shortUrl.pathname)) throw Object.assign(new Error('رابط QR غير مسموح.'), { status: 400, code: 'invalid_qr_url' });
+  let response;
+  try { response = await fetch(`https://qr.1688.com${shortUrl.pathname}`, { method: 'GET', redirect: 'manual', headers: { accept: 'text/plain,text/html,*/*' }, signal: AbortSignal.timeout(8000) }); }
+  catch (_) { throw Object.assign(new Error('تعذر فتح رابط QR من 1688.'), { status: 502, code: 'qr_resolution_failed' }); }
+  if (response.status >= 300 && response.status < 400) {
+    const location = response.headers.get('location') || '';
+    let target; try { target = new URL(location, 'https://qr.1688.com'); } catch (_) {}
+    if (target && target.protocol === 'https:' && (target.hostname === 'qr.1688.com' || target.hostname === 'm.1688.com' || target.hostname.endsWith('.1688.com')) && /\/offer\//i.test(target.pathname)) return target.href;
+    throw Object.assign(new Error('رابط QR لم يُرجع صفحة منتج 1688 صالحة.'), { status: 400, code: 'qr_product_not_found' });
+  }
+  if (!response.ok) throw Object.assign(new Error('تعذر قراءة رابط QR من 1688.'), { status: 502, code: 'qr_resolution_failed' });
+  const body = await response.text();
+  const appLink = body.match(/wireless1688:\/\/[^\s\"'<>]+/i)?.[0];
+  if (appLink) {
+    try {
+      const appUrl = new URL(appLink);
+      const embedded = appUrl.searchParams.get('url');
+      if (embedded) {
+        const target = new URL(embedded);
+        const host = target.hostname.toLowerCase();
+        if (target.protocol === 'https:' && (host === '1688.com' || host.endsWith('.1688.com')) && /\/offer\/\d+/i.test(target.pathname)) return target.href;
+      }
+    } catch (_) {}
+  }
+  const direct = body.match(/https?:\/\/(?:m\.)?1688\.com\/offer\/\d+[^\s\"'<>]*/i)?.[0];
+  if (direct) { const target = new URL(direct); if (target.protocol === 'https:' && /\/offer\/\d+/i.test(target.pathname)) return target.href; }
+  throw Object.assign(new Error('رابط QR لا يحتوي على منتج 1688 قابل للاستخراج.'), { status: 404, code: 'qr_product_not_found' });
+}
 function goodsIdFromItemUrl(value) {
   try {
     const parsed = new URL(value);
@@ -531,12 +562,13 @@ export default {
       }
       if (action === 'item') {
         if (!input.url && !input.goodsId) return responseJson({ error: 'invalid_item', message: 'رابط المنتج أو goodsId مطلوب.' }, 400);
-        const url = input.url ? cleanText(input.url, 2000) : '';
+        let url = input.url ? cleanText(input.url, 2000) : '';
         if (url) {
           let parsed;
           try { parsed = new URL(url); } catch (_) { return responseJson({ error: 'invalid_item_url', message: 'رابط المنتج غير صالح.' }, 400); }
           const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-          if (parsed.protocol !== 'https:' || !['1688.com', 'taobao.com', 'tmall.com', 'weidian.com'].some(domain => host === domain || host.endsWith(`.${domain}`))) return responseJson({ error: 'unsupported_item_url', message: 'الرابط لازم يكون من 1688 أو تاوباو أو Tmall أو Weidian.' }, 400);
+          if (host === 'qr.1688.com') url = await resolve1688QrUrl(url);
+          else if (parsed.protocol !== 'https:' || !['1688.com', 'taobao.com', 'tmall.com', 'weidian.com'].some(domain => host === domain || host.endsWith(`.${domain}`))) return responseJson({ error: 'unsupported_item_url', message: 'الرابط لازم يكون من 1688 أو تاوباو أو Tmall أو Weidian.' }, 400);
         }
         const goodsId = cleanText(input.goodsId, 300) || goodsIdFromItemUrl(url);
         if (!url && !/^[A-Za-z0-9_-]{1,100}$/.test(goodsId)) return responseJson({ error: 'invalid_item', message: 'رابط المنتج أو goodsId مطلوب.' }, 400);

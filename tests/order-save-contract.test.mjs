@@ -72,16 +72,16 @@ test('WhatsApp message omits unavailable product options rather than showing pla
 test('stored order items do not replace absent product selections or store with defaults', () => {
   assert.match(html, /goodsId:i\.goodsId\|\|i\.originalProduct\?\.goodsId\|\|''/);
   assert.match(html, /sourceUrl:i\.sourceUrl\|\|i\.url\|\|''/);
-  assert.match(html, /color: i\.color \|\| ''/);
-  assert.match(html, /size: i\.size \|\| ''/);
+  assert.match(html, /color:i\.color\|\|''/);
+  assert.match(html, /size:i\.size\|\|''/);
   assert.match(html, /skuId:i\.skuId\|\|''/);
-  assert.match(html, /store: i\.store \|\| ''/);
+  assert.match(html, /store:i\.store\|\|''/);
   assert.doesNotMatch(html, /color: i\.color \|\| 'افتراضي'/);
 });
 
 test('saved order retains product description and source specification options for WhatsApp', () => {
-  assert.match(html, /skuVariant:i\.skuVariant\|\|null/);
+  assert.match(html, /skuVariant:i\.skuVariant\|\|i\.selectedVariant\|\|null/);
   assert.match(html, /specifications:i\.specifications\|\|''/);
-  assert.match(html, /description:i\.description\|\|i\.descriptionText\|\|''/);
-  assert.match(html, /productProperties:\(Array\.isArray\(i\.originalProduct\?\.properties\)\?i\.originalProduct\.properties:\[\]\)/);
+  assert.match(html, /description:i\.description\|\|i\.descriptionText\|\|i\.originalProduct\?\.description\|\|''/);
+  assert.match(html, /productProperties:\(Array\.isArray\(i\.originalProduct\?\.properties\)\?i\.originalProduct\.properties:Array\.isArray\(i\.productProperties\)\?i\.productProperties:\[\]\)/);
 });

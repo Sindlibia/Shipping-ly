@@ -57,8 +57,15 @@ test('Worker status checks KV without UAD and search/item/image results are shar
   let lastItemUrl = '';
   let lastItemChannel = null;
   let lastItemGoodsId = '';
+  let qrReads = 0;
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url === 'https://qr.1688.com/s/dOGXwqFp') {
+      qrReads++;
+      assert.equal(init.method, 'GET');
+      assert.equal(init.redirect, 'manual', 'QR resolution must not follow untrusted redirects');
+      return new Response('wireless1688://ma.m.1688.com/plugin?url=https%3A%2F%2Fm.1688.com%2Foffer%2F1102001089888.html%3Fshare_token%3Dtest', { status: 200, headers: { 'content-type': 'text/plain;charset=GBK' } });
+    }
     if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') {
       return new Response(JSON.stringify({ keys: [signer.jwk] }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
@@ -196,6 +203,14 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(directItem.status, 200);
     assert.equal(lastItemUrl, 'https://detail.1688.com/offer/item-2.html', 'the source URL must be POSTed directly to /item');
     assert.equal(directItem.body.product.id, 'item-2');
+    const qrItem = await call('item', 'qr-item-user', { url: 'https://qr.1688.com/s/dOGXwqFp', channel: 1 });
+    assert.equal(qrItem.status, 200, JSON.stringify(qrItem.body));
+    assert.equal(qrReads, 1, 'the official 1688 short-link host should be resolved exactly once');
+    assert.equal(lastItemUrl, 'https://m.1688.com/offer/1102001089888.html?share_token=test', 'only the verified 1688 product URL should reach UAD');
+    assert.equal(qrItem.body.product.id, '1102001089888');
+    const unsafeQr = await call('item', 'unsafe-qr-user', { url: 'https://qr.1688.com/s/../../evil' });
+    assert.equal(unsafeQr.status, 400, 'QR path traversal must be rejected');
+    assert.equal(qrReads, 1, 'invalid QR paths must not be fetched');
     assert.equal(directItem.body.requestId, 'item-2');
     const rangedItem = await call('item', 'item-range-user', { url: 'https://detail.1688.com/offer/item-range.html', channel: 1 });
     assert.equal(rangedItem.body.product.priceCNY, null, 'a lowest SKU must not be guessed as the product price');
@@ -256,7 +271,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '37');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '38');
   } finally {
     globalThis.fetch = originalFetch;
   }

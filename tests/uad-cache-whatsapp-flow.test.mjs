@@ -166,3 +166,19 @@ test('variable SKU ranges never inherit a guessed search price and require manag
   assert.match(publish, /product\.sourcePriceCNY===null\|\|product\.sourcePriceCNY===undefined\)product\.sourcePriceCNY=price/);
   assert.match(publish, /product\.priceReviewedByAdmin=true/);
 });
+
+test('1688 QR short links and copied share suffixes are accepted as product URLs', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /qr\\\.1688\\\.com/);
+  assert.match(html, /raw\.replace\(\/\\s\+\[A-Z0-9\]\{4,12\}\$\/i,'\'\)/);
+  assert.match(html, /action:'item',url,channel/);
+});
+
+test('UAD detail labels, SKU choices, description and specifications receive best-effort Arabic translation', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /function translateUadDetailNode/);
+  assert.match(html, /translateUadDetailNode\(description,p\.description/);
+  assert.match(html, /translateUadDetailNode\(specifications,p\.specifications/);
+  assert.match(html, /arabicUadAttribute/);
+  assert.match(html, /arabicUadOption/);
+});
