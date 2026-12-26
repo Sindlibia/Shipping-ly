@@ -74,11 +74,14 @@ test('settings are normalized to safe limits and exclude unsupported marketplace
   assert.deepEqual(settings.enabledMarketplaces.sort(), ['1688', 'taobao', 'tmall']);
 });
 
-test('non-retryable authorization, balance, not-found and daily-cap errors stay non-retryable', () => {
+test('paid upstream errors are not retried; only proven pre-UAD Worker failures are retryable', () => {
   assert.equal(core.isRetryableStatus(401), false);
   assert.equal(core.isRetryableStatus(402), false);
   assert.equal(core.isRetryableStatus(404), false);
   assert.equal(core.isRetryableStatus(429, 'daily_limit'), false);
-  assert.equal(core.isRetryableStatus(502), true);
-  assert.equal(core.isRetryableStatus(503), true);
+  assert.equal(core.isRetryableStatus(502), false, '502 may have been charged by UAD');
+  assert.equal(core.isRetryableStatus(504), false, 'timeout may happen after UAD received the paid request');
+  assert.equal(core.isRetryableStatus(503), false, 'generic 503 has no proof that UAD was not called');
+  assert.equal(core.isRetryableStatus(503, 'kv_unavailable'), true);
+  assert.equal(core.isRetryableStatus(503, 'admin_check_unavailable'), true);
 });

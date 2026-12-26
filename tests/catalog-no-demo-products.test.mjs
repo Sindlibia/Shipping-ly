@@ -57,12 +57,12 @@ test('Weidian can be saved and loaded for details-only synchronization, not sear
   assert.match(worker, /function itemChannelNumber\(value\)/);
   assert.match(worker, /if \(channel === 'weidian' \|\| channel === '3'\) return 3/);
   assert.doesNotMatch(worker.slice(worker.indexOf('function channelNumber'), worker.indexOf('function itemChannelNumber')), /weidian|channel === '3'/);
-  assert.match(worker, /let channel = \['syncItem', 'item'\]\.includes\(action\) \? itemChannelNumber\(input\.channel\) : channelNumber\(input\.channel\)/);
+  assert.match(worker, /let channel = action === 'imageSearch' \? 2 : \['syncItem', 'item'\]\.includes\(action\) \? itemChannelNumber\(input\.channel\) : channelNumber\(input\.channel\)/);
   assert.match(worker, /action === 'syncItem'[\s\S]*?\['1688\.com', 'taobao\.com', 'tmall\.com', 'weidian\.com'\]/);
 });
 
 test('UAD sync remains admin-only and sync records/settings are client-write protected', () => {
-  assert.match(worker, /\['status', 'test', 'prefill', 'syncItem'\]\.includes\(action\)/);
+  assert.match(worker, /\['status', 'test', 'monitor', 'prefill', 'syncItem'\]\.includes\(action\)/);
   assert.match(worker, /const admin = await isAdmin\(request, claims\)/);
   assert.match(worker, /if \(!admin\) return responseJson\(\{ error: 'admin_required'/);
   for (const path of ['product_sync', 'product_sync_lock', 'sync_logs', 'product_price_history', 'sync_settings', 'marketplace_settings']) {

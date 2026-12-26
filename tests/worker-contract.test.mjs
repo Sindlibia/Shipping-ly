@@ -5,11 +5,12 @@ import { readFile } from 'node:fs/promises';
 const worker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 const workerRuntime = (await import(`data:text/javascript;base64,${Buffer.from(worker).toString('base64')}`)).default;
 
-test('admin test/status actions only inspect configured secret and never call UAD', () => {
-  const actions = worker.slice(worker.indexOf("if (action === 'status' || action === 'test')"), worker.indexOf("if (action === 'prefill')"));
+test('admin test/status/monitor actions inspect Worker and KV without calling UAD', () => {
+  const actions = worker.slice(worker.indexOf("if (action === 'status' || action === 'test' || action === 'monitor')"), worker.indexOf("if (action === 'prefill')"));
   assert.match(actions, /Boolean\(env\.UAD_API_KEY\)/);
   assert.doesNotMatch(actions, /callUad\(/);
-  assert.match(actions, /logRequest\(action, true, 0/);
+  assert.match(actions, /logRequest\(env, action, true, 0/);
+  assert.match(actions, /readMonitorData\(kv\)/);
 });
 
 test('CORS accepts SANAD custom domains and the legacy Pages origin while rejecting other origins', async () => {
@@ -95,8 +96,8 @@ test('cache hits and single-flight joins return before per-user rate limiting', 
   assert.ok(cached.indexOf('if (inFlight.has(key))') < cached.indexOf('enforceUserRateLimit(uid, units)'));
 });
 
-test('admin status/test probe KV without calling UAD and return zero usage', () => {
-  const actions = worker.slice(worker.indexOf("if (action === 'status' || action === 'test')"), worker.indexOf("if (action === 'prefill')"));
+test('admin status/test/monitor probe KV without calling UAD and return zero usage', () => {
+  const actions = worker.slice(worker.indexOf("if (action === 'status' || action === 'test' || action === 'monitor')"), worker.indexOf("if (action === 'prefill')"));
   assert.match(actions, /cacheConfigured: Boolean\(kv\)/);
   assert.match(actions, /cacheHealthy/);
   assert.doesNotMatch(actions, /callUad\(/);
@@ -104,7 +105,7 @@ test('admin status/test probe KV without calling UAD and return zero usage', () 
 });
 
 test('admin prefill estimates cost without UAD and requires confirmation against the latest cache state', () => {
-  assert.match(worker, /\['status', 'test', 'prefill', 'syncItem'\]\.includes\(action\)/);
+  assert.match(worker, /\['status', 'test', 'monitor', 'prefill', 'syncItem'\]\.includes\(action\)/);
   const prefill = worker.slice(worker.indexOf("if (action === 'prefill')"), worker.indexOf("const channel = \['syncItem', 'item'\]\.includes(action)"));
   assert.match(prefill, /estimateUnits = uncachedPages \* 3/);
   assert.match(prefill, /if \(input\.confirm !== true\)/);
@@ -114,6 +115,11 @@ test('admin prefill estimates cost without UAD and requires confirmation against
 });
 
 test('logs include action, cache state, units, and daily usage', () => {
-  assert.match(worker, /JSON\.stringify\(\{ action, cached: Boolean\(cached\), units, dailyUsed \}\)/);
-  assert.match(worker, /logRequest\(action, cached\.cached/);
+  assert.match(worker, /JSON\.stringify\(event\)/);
+  assert.match(worker, /action,[\s\S]*?status: Number\(details\.status\)/);
+  assert.match(worker, /cached: Boolean\(cached\)/);
+  assert.match(worker, /units: Math\.max\(0, Number\(units\) \|\| 0\)/);
+  assert.match(worker, /dailyUsed: dailyUsed \?\? null/);
+  assert.match(worker, /logRequest\(env, action, cached\.cached/);
+  assert.doesNotMatch(worker, /uad:monitor:last-(?:success|error)/);
 });

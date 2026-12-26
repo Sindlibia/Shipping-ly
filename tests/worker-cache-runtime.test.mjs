@@ -43,6 +43,7 @@ class MemoryKV {
   }
   async put(key, value) { this.values.set(key, String(value)); }
   async delete(key) { this.values.delete(key); }
+  async list({ prefix = '', limit = 1000 } = {}) { return { keys: [...this.values.keys()].filter(key => key.startsWith(prefix)).slice(0, limit).map(name => ({ name })) }; }
 }
 
 test('Worker status checks KV without UAD and search/item/image results are shared-cache hits', async () => {
@@ -81,6 +82,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       }
       if (path === 'image') {
         calls.image++;
+        assert.equal(params.get('channel'), '2', 'UAD image search must always use the Taobao channel');
         return new Response(JSON.stringify({ ok: true, requestId: `image-${calls.image}`, imageId: params.get('imageId'), usage: { units: 5 }, page: { current: 1, pages: 1, total: 1 }, data: { records: [{ goodsId: 'photo-1', title: 'Photo match', image: 'https://img.example/photo.jpg', price: '8', discountPrice: '7', inventory: 2 }] } }), { status: 200 });
       }
       if (path === 'item') {
@@ -158,6 +160,14 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(imageRepeat.body.usage.units, 0);
     assert.equal(calls.image, 1);
 
+    const monitor = await call('monitor', 'admin-status');
+    assert.equal(monitor.status, 200);
+    assert.equal(monitor.body.backend.status, 'ok');
+    assert.equal(monitor.body.worker.status, 'ok');
+    assert.ok(Array.isArray(monitor.body.monitor.events));
+    assert.ok(monitor.body.monitor.lastSuccess, 'monitor should report a successful mocked UAD request');
+    assert.ok([...kv.values.keys()].some(key => key.startsWith('uad:monitor:event:')));
+
     const item = await call('item', 'item-user', { url: 'https://detail.1688.com/offer/item-1.html', channel: 1 });
     const itemRepeat = await call('item', 'item-user', { url: 'https://detail.1688.com/offer/item-1.html', channel: 1 });
     assert.equal(item.status, 200);
@@ -198,7 +208,8 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     const weidianSearch = await call('search', 'search-user', { keyword: 'some product', channel: 3, page: 1, pageSize: 20 });
     const weidianImageSearch = await call('imageSearch', 'image-user', { imageId: 'some-image', channel: 3, page: 1, pageSize: 20 });
     assert.equal(weidianSearch.status, 400, 'channel 3 must not be accepted by keyword search');
-    assert.equal(weidianImageSearch.status, 400, 'channel 3 must not be accepted by image search');
+    assert.equal(weidianImageSearch.status, 200, 'image search is always routed through documented Taobao channel 2');
+    assert.equal(weidianImageSearch.body.records[0].channel, 2);
 
     const keys = [...kv.values.keys()];
     assert.ok(keys.some(key => key.startsWith('uad:search:')));
@@ -217,10 +228,28 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '31');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '36');
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('malformed JSON is classified as client error and is not reported as UAD failure', async () => {
+  const signer = await sharedSigner();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') return new Response(JSON.stringify({ keys: [signer.jwk] }), { status: 200 });
+    throw new Error(`Unexpected fetch: ${url}`);
+  };
+  try {
+    const token = await signer.token('bad-json-user');
+    const response = await worker.fetch(new Request('https://sanad-uad-proxy.test/', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: '{not-json' }), { UAD_API_KEY: 'runtime-test-secret' });
+    const body = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(body.error, 'invalid_json');
+    assert.equal(body.message, 'صيغة JSON للطلب غير صالحة.');
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test('a transient UAD 502 is not persisted in KV and returns the provider requestId', async () => {

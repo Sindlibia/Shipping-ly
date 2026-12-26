@@ -610,7 +610,7 @@ async function callSyncWorker(idToken, descriptor) {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` },
     body: JSON.stringify({ action: 'syncItem', url: descriptor.url, channel: descriptor.channel }),
-    signal: AbortSignal.timeout(20000)
+    signal: AbortSignal.timeout(30000)
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.error) {

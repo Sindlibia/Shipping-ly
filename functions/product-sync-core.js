@@ -114,8 +114,9 @@ function normalizeSettings(input, current = {}) {
 }
 
 function isRetryableStatus(status, code = '') {
-  if (code === 'daily_limit' || status === 401 || status === 402 || status === 400 || status === 404 || status === 413) return false;
-  return [408, 429, 500, 502, 503, 504].includes(Number(status)) || status === 0;
+  // Retrying a 5xx after /item may call a paid endpoint twice. Retry only
+  // errors whose Worker contract proves the request stopped before UAD.
+  return Number(status) === 503 && ['kv_unavailable', 'admin_check_unavailable'].includes(String(code));
 }
 
 module.exports = {
