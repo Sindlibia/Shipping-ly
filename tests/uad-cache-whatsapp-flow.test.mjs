@@ -180,14 +180,43 @@ test('variable SKU ranges never inherit a guessed search price and require manag
 test('1688 QR short links and copied share suffixes are accepted as product URLs', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /qr\\\.1688\\\.com/);
-  assert.match(html, /raw\.replace\(\/\\s\+\[A-Z0-9\]\{4,12\}\$\/i,'\'\)/);
+  assert.ok(html.includes('raw=extractUadProductUrl(value)'));
   assert.match(html, /action:'item',url,channel/);
+});
+
+test('pasting a full Chinese 1688 share payload extracts its QR URL and starts one home search', () => {
+  const payload = '【极速退款、七天无理由退货...\n我在阿里巴巴发现了一个不错的商品，赶快来看看吧～】复制￥zNpK0s7800Aan￥，打开【手机阿里】或【支付宝-点首页进行搜索】查看：https://qr.1688.com/s/dOGXwqFp CZ6569';
+  const start = html.indexOf('function extractUadProductUrl(value)');
+  const end = html.indexOf('window.searchHomeCatalog=', start);
+  const helpers = new Function(`${html.slice(start, end)}; return { extractUadProductUrl, normalizeUadProductUrl }`)();
+  assert.equal(helpers.extractUadProductUrl(payload), 'https://qr.1688.com/s/dOGXwqFp');
+  assert.equal(helpers.normalizeUadProductUrl(payload).url, 'https://qr.1688.com/s/dOGXwqFp');
+  assert.match(payload, /zNpK0s7800Aan/);
+  assert.match(payload, /CZ6569/);
+  assert.ok(html.includes('function extractUadProductUrl(value)'));
+  assert.ok(html.includes('onpaste="handleHomeSearchPaste(event)"'));
+  assert.ok(html.includes("setTimeout(()=>{const input=$('home-search')"));
+  assert.ok(html.includes("window.searchProductByUrl(forceFresh,parsed.url,'home')"));
+  assert.ok(html.includes('raw=extractUadProductUrl(value)'));
+});
+
+test('product cards provide a separate safe source link and image results scroll into view', () => {
+  const cards = section('function renderProducts(list, cid)', 'window.retryProductLoad=');
+  const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
+  assert.match(cards, /className='btn-outline product-source-link'/);
+  assert.ok(cards.includes('sourceLink.onclick=event=>event.stopPropagation()'));
+  assert.ok(cards.includes('normalizeUadProductUrl(p.sourceUrl||p.url||'));
+  assert.ok(imageSearch.includes("visibleResults?.scrollIntoView({behavior:'smooth',block:'start'})"));
 });
 
 test('UAD detail labels, SKU choices, description and specifications receive best-effort Arabic translation', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /function translateUadDetailNode/);
   assert.match(html, /translateUadDetailNode\(description,p\.description/);
+  assert.match(html, /translateUadDetailNode\(detailTitle,detailTitle\.textContent,1200\)/);
+  assert.match(html, /translateUadDetailNode\(val,text,1000\)/);
+  assert.match(html, /const batch=uadTranslationQueue\.splice\(0,30\)/);
+  assert.match(html, /16500-elapsed/);
   assert.match(html, /translateUadDetailNode\(specifications,p\.specifications/);
   assert.match(html, /arabicUadAttribute/);
   assert.match(html, /arabicUadOption/);
