@@ -770,7 +770,7 @@ body.image-picker-open{overflow:hidden}
 .admin-category-tab:focus-visible,.admin-tab:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 @media(max-width:380px){.admin-navigation-hint{font-size:.68rem;margin-bottom:6px}}
 </style>
-<link rel="stylesheet" href="./assets/sanad-design-system.css">
+<link rel="stylesheet" href="./assets/sanad-design-system.css?v=2">
 <style>
 .china-service-card{cursor:pointer;background:linear-gradient(140deg,#fff,#fff7f7);border:1px solid rgba(200,16,46,.2)}.china-service-card .calc-service-icon{background:#c8102e;color:#fff}.china-service-card p{line-height:1.65}
 #china-order-modal{align-items:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}
@@ -3513,6 +3513,13 @@ knownIds=new Set(visibleRecords.map(([id])=>id));initial=false;
 let bannerAutoplayTimer=null;
 function orderedBanners(){return Object.values(state.banners||{}).filter(b=>b&&typeof b==='object').sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0))}
 function bannerDurationSeconds(banner){const value=Number(banner?.durationSeconds);return Math.max(20,Math.min(86400,Number.isFinite(value)&&value>0?value:20))}
+function applyBannerVideoAspect(video,slide){
+const width=Number(video?.videoWidth),height=Number(video?.videoHeight);
+if(!(width>0&&height>0))return false;
+slide.style.aspectRatio=`${width} / ${height}`;
+slide.style.height='auto';
+return true;
+}
 function carouselStep(carousel){const slide=carousel?.children?.[0];if(!slide)return 0;const styles=getComputedStyle(carousel);return slide.offsetWidth+(parseFloat(styles.columnGap||styles.gap)||0)}
 function scheduleBannerAutoplay(){
 if(bannerAutoplayTimer){clearTimeout(bannerAutoplayTimer);bannerAutoplayTimer=null}
@@ -3571,7 +3578,9 @@ if(isStoredVideo || isHttpVideo){
 const video = document.createElement('video');
 video.className = 'featured-slide-video';
 video.autoplay = true;video.muted = true;video.defaultMuted = true;video.loop = true;video.playsInline = true;video.preload = 'metadata';
-video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.src = source;
+video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
+video.addEventListener('loadedmetadata',()=>applyBannerVideoAspect(video,slide),{once:true});
+video.src = source;
 const overlay = mediaOnly ? null : document.createElement('div');
 if(overlay) overlay.className = 'featured-slide-overlay';
 video.addEventListener('error', () => {console.warn('[SANAD] banner video failed to load for all clients; verify the media URL/format and database read rules', b.id);video.remove();overlay?.remove()}, {once:true});

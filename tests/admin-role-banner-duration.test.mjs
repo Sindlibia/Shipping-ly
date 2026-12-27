@@ -85,6 +85,20 @@ test('homepage banners bleed to the app edges on mobile and desktop, with full-w
   assert.match(html, /const step=carouselStep\(c\)/);
 });
 
+test('uploaded banner video is never cropped and its slide adopts the exact intrinsic video aspect ratio', () => {
+  const aspectSource = html.match(/^function applyBannerVideoAspect\(video,slide\)\{[\s\S]*?^\}/m)?.[0];
+  assert.ok(aspectSource, 'video aspect-ratio helper must exist');
+  const applyBannerVideoAspect = new Function(`${aspectSource}; return applyBannerVideoAspect;`)();
+  const slide = { style: {} };
+  assert.equal(applyBannerVideoAspect({ videoWidth: 1920, videoHeight: 1080 }, slide), true);
+  assert.equal(slide.style.aspectRatio, '1920 / 1080');
+  assert.equal(slide.style.height, 'auto');
+  assert.equal(applyBannerVideoAspect({ videoWidth: 0, videoHeight: 1080 }, { style: {} }), false);
+  assert.match(styles, /#screen-home \.featured-slide-video\s*\{[^}]*object-fit:\s*contain/);
+  assert.match(html, /href="\.\/assets\/sanad-design-system\.css\?v=2"/);
+  assert.match(html, /video\.addEventListener\('loadedmetadata',\(\)=>applyBannerVideoAspect\(video,slide\),\{once:true\}\)/);
+});
+
 test('cached or fallback banners render before Firebase returns, and matching banner updates do not blank or restart them', () => {
   assert.match(html, /const BANNER_CACHE_KEY = 'sanad_public_banners_v1'/);
   assert.match(html, /function readCachedBanners\(\)/);

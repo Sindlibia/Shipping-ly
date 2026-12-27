@@ -793,6 +793,11 @@ body.dark-mode #admin-screen .admin-item { background: var(--card-bg); }
   min-width: 100%;
   border-radius: 0;
 }
+#screen-home .featured-slide-video {
+  object-fit: contain;
+  object-position: center;
+  background: #000;
+}
 @media (max-width: 759px) {
   #screen-home { --home-banner-gutter: 14px; }
 }
