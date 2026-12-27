@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { assertAdminRule } from './admin-rule-assertions.mjs';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const worker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
@@ -70,7 +71,7 @@ test('UAD sync remains admin-only and sync records/settings are client-write pro
     assert.equal(rules.rules[path]?.['.write'], false, `${path} must not be client-writable`);
   }
   assert.equal(rules.rules.settings.productSyncVisibility['.write'], false);
-  assert.equal(rules.rules.uad_saved_products['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
-  assert.equal(rules.rules.uad_saved_products['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assertAdminRule(rules.rules.uad_saved_products['.read']);
+  assertAdminRule(rules.rules.uad_saved_products['.write']);
   assert.doesNotMatch(functions, /settings\/uadStarsApiKey|saveKey/);
 });

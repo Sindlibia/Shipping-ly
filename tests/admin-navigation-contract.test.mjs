@@ -23,7 +23,7 @@ test('admin permission check starts before slow profile work and a pending acces
   assert.ok(permissionStart>=0&&profileRead>permissionStart,'the Firebase admin check must begin before user profile reads and ID assignment');
   assert.match(authFlow,/await state\.adminPermissionPromise/);
   assert.match(html,/function runAdminPermissionCheck\(uid,attempts=3\)/);
-  assert.match(html,/adminSnap\.exists\(\)&&adminSnap\.val\(\)===true/);
+  assert.match(html,/adminSnap\.exists\(\)&&isAdminRecord\(adminSnap\.val\(\)\)/);
   assert.match(html,/for\(let attempt=1;attempt<=attempts;attempt\+\+\)/);
   assert.doesNotMatch(authFlow,/state\.isAdmin\s*=\s*localStorage/,'cached admin hints must never grant access');
   const accessStart=html.indexOf('window.requestAdminAccess = function(){');

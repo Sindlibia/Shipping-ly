@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { assertAdminRule } from './admin-rule-assertions.mjs';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const rules = JSON.parse(await readFile(new URL('../database.rules.json', import.meta.url), 'utf8')).rules;
@@ -49,8 +50,8 @@ test('calculator pricing remains administrator-write-only without a parent read 
   assert.equal(rules.calculators['.write'], undefined, 'avoid widening writes at the parent node');
   for (const path of ['shipping', 'transfer', 'remittance']) {
     assert.equal(rules.calculators[path]['.read'], 'auth != null');
-    assert.equal(rules.calculators[path]['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+    assertAdminRule(rules.calculators[path]['.write']);
   }
-  assert.equal(rules.settings.store1688['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assertAdminRule(rules.settings.store1688['.write']);
   assert.match(rules.settings.store1688['.validate'], /commissionPercent/);
 });

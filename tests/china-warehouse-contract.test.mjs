@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { assertAdminRule } from './admin-rule-assertions.mjs';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const rules = JSON.parse(await readFile(new URL('../database.rules.json', import.meta.url), 'utf8'));
@@ -52,7 +53,7 @@ test('admin section supports authorized edit, preview, save, and dynamic loading
 
 test('database rules allow authenticated reads and administrator-only writes with bounded fields', () => {
   assert.equal(warehouseRules['.read'], 'auth != null');
-  assert.equal(warehouseRules['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assertAdminRule(warehouseRules['.write']);
   assert.match(warehouseRules['.validate'], /address/);
   assert.match(warehouseRules['.validate'], /phone1/);
   assert.match(warehouseRules['.validate'], /phone2/);

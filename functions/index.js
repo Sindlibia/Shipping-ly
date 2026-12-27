@@ -4,6 +4,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getDatabase } = require('firebase-admin/database');
 const { getAuth } = require('firebase-admin/auth');
 const { createHash } = require('node:crypto');
+const { isAdminRecord } = require('./admin-permissions');
 const {
   validateCustomerProfile,
   getHighestExistingCodeNumber,
@@ -121,7 +122,7 @@ function requireAdmin(request) {
     throw new HttpsError('unauthenticated', 'يجب تسجيل الدخول بحساب إداري.');
   }
   return db.ref(`admins/${request.auth.uid}`).once('value').then((snapshot) => {
-    if (snapshot.val() !== true) throw new HttpsError('permission-denied', 'هذه العملية للمشرفين فقط.');
+    if (!isAdminRecord(snapshot.val())) throw new HttpsError('permission-denied', 'هذه العملية للمشرفين فقط.');
     return request.auth.uid;
   });
 }
@@ -344,7 +345,7 @@ exports.adminDeleteCustomerWithoutCode = onCall({ region: 'europe-west1' }, asyn
     db.ref(`users/${uid}`).once('value'),
     db.ref('shippingCodes').orderByChild('uid').equalTo(uid).once('value')
   ]);
-  if (adminSnapshot.val() === true) throw new HttpsError('permission-denied', 'حساب المدير محمي ولا يمكن حذفه من هذه القائمة.');
+  if (isAdminRecord(adminSnapshot.val())) throw new HttpsError('permission-denied', 'حساب المدير محمي ولا يمكن حذفه من هذه القائمة.');
   if (!userSnapshot.exists()) throw new HttpsError('not-found', 'ملف العميل غير موجود أو حُذف مسبقاً.');
   const user = userSnapshot.val() || {};
   if (String(user.email || '').trim().toLowerCase() === PROTECTED_ADMIN_EMAIL) {
@@ -593,7 +594,7 @@ async function getVerifiedAdminWorkerToken() {
   const user = await getAuth().getUserByEmail(PROTECTED_ADMIN_EMAIL);
   if (!user.emailVerified) throw new Error('sync_admin_email_not_verified');
   const adminFlag = await db.ref(`admins/${user.uid}`).once('value');
-  if (adminFlag.val() !== true) throw new Error('sync_admin_not_authorized');
+  if (!isAdminRecord(adminFlag.val())) throw new Error('sync_admin_not_authorized');
   const customToken = await getAuth().createCustomToken(user.uid);
   const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${FIREBASE_WEB_API_KEY}`, {
     method: 'POST', headers: { 'content-type': 'application/json' },

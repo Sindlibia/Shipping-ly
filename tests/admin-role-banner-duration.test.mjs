@@ -1,0 +1,62 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { isAdminRecord } = require('../functions/admin-permissions.js');
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const worker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
+const rules = JSON.parse(await readFile(new URL('../database.rules.json', import.meta.url), 'utf8'));
+
+const durationSource = html.match(/function bannerDurationSeconds\(banner\)\{[^}]*\}/)?.[0];
+assert.ok(durationSource, 'banner duration normalizer must exist in the app');
+const bannerDurationSeconds = new Function(`${durationSource}; return bannerDurationSeconds;`)();
+
+function collectRuleStrings(value, result = []) {
+  if (typeof value === 'string') result.push(value);
+  else if (value && typeof value === 'object') Object.values(value).forEach(child => collectRuleStrings(child, result));
+  return result;
+}
+
+test('only explicit admin registry values grant admin access; unknown roles remain denied', () => {
+  for (const record of [true, 'admin', 'administrator', 'manager', 'superadmin', 'مدير', 'مدير النظام', { role: 'manager' }, { isAdmin: true }, { admin: true }, { permissions: { admin: true } }]) {
+    assert.equal(isAdminRecord(record), true, `expected explicit record to grant admin: ${JSON.stringify(record)}`);
+  }
+  for (const record of [false, null, undefined, 'true', 'customer', { role: 'customer' }, { role: 'employee' }, { permissions: { editProducts: true } }, ['admin']]) {
+    assert.equal(isAdminRecord(record), false, `expected non-admin record to be denied: ${JSON.stringify(record)}`);
+  }
+});
+
+test('client, Functions, Worker, and Realtime Database rules use explicit compatible admin formats', async () => {
+  const functions = await readFile(new URL('../functions/index.js', import.meta.url), 'utf8');
+  const accounting = await readFile(new URL('../functions/accounting-functions.js', import.meta.url), 'utf8');
+  assert.match(html, /state\.isAdmin=adminSnap\.exists\(\)&&isAdminRecord\(adminSnap\.val\(\)\)/);
+  assert.match(functions, /isAdminRecord\(snapshot\.val\(\)\)/);
+  assert.match(functions, /isAdminRecord\(adminFlag\.val\(\)\)/);
+  assert.match(accounting, /isAdminRecord\(admin\.val\(\)\)/);
+  assert.match(worker, /return isAdminRecord\(await response\.json\(\)\)/);
+  const ruleStrings = collectRuleStrings(rules.rules);
+  const adminGates = ruleStrings.filter(value => value.includes("root.child('admins').child(auth.uid)"));
+  assert.ok(adminGates.length >= 90, 'expected protected admin checks to remain across the rules tree');
+  assert.ok(adminGates.every(value => value.includes("child('role').val() === 'admin'") && value.includes("child('permissions').child('admin').val() === true")));
+  assert.ok(!adminGates.some(value => value.trim() === "root.child('admins').child(auth.uid).val() === true"));
+});
+
+test('banner dwell times have a 20-second floor, a safe legacy default, and retain longer configured times', () => {
+  assert.equal(bannerDurationSeconds({}), 20);
+  assert.equal(bannerDurationSeconds({ durationSeconds: 5 }), 20);
+  assert.equal(bannerDurationSeconds({ durationSeconds: 20 }), 20);
+  assert.equal(bannerDurationSeconds({ durationSeconds: 45 }), 45);
+  assert.equal(bannerDurationSeconds({ durationSeconds: 90000 }), 86400);
+  assert.match(html, /id="banner-form-duration"[^>]*min="20"/);
+  assert.match(html, /durationSeconds:bannerDurationSeconds\(\{durationSeconds:durationInput\}\)/);
+  assert.match(html, /bannerDurationSeconds\(banners\[index\]\)\*1000/);
+  assert.doesNotMatch(html, /setInterval\(\(\)\s*=>\s*\{const c = \$\('featured-carousel'\).*?5000\)/s);
+});
+
+test('homepage carousel is visible while flash-sale remains intentionally hidden', () => {
+  const latestStyleLine = html.split('\n').find(line => line.includes('#screen-home .flash-sale')) || '';
+  assert.match(latestStyleLine, /#screen-home \.flash-sale\{display:none!important\}/);
+  assert.doesNotMatch(latestStyleLine, /#screen-home \.featured-carousel|#screen-home \.carousel-dots/);
+});

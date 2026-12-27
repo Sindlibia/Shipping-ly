@@ -748,3 +748,32 @@ body.dark-mode #shipping-modal #receipt-form-group { background: var(--bg-alt); 
   #shipping-modal .payment-account-row > span { flex-basis: 100%; }
   #shipping-modal .copy-account-btn { align-self: flex-start; }
 }
+
+
+/* Admin workspace refinement: clearer controls, denser records, and resilient mobile editing. */
+#admin-screen .admin-category-tab:hover, #admin-screen .admin-tab:hover { border-color: color-mix(in srgb, var(--accent) 42%, var(--border)); color: var(--accent); }
+#admin-screen .admin-panel { scroll-margin-top: 96px; }
+#admin-screen .admin-item, #admin-screen .admin-list-item, #admin-screen .admin-order-card { min-width: 0; }
+#admin-screen .admin-item { align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--border); border-radius: 15px; background: var(--card-bg); transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition); }
+#admin-screen .admin-item:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); box-shadow: var(--shadow); }
+#admin-screen .admin-item-info { min-width: 0; }
+#admin-screen .admin-item-info h4, #admin-screen .admin-item-info p { overflow-wrap: anywhere; }
+#admin-screen .admin-item-info h4 { margin-bottom: 4px; font-weight: 850; }
+#admin-screen .admin-item-info p { color: var(--text-muted); line-height: 1.6; }
+#admin-screen .admin-item-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; }
+#admin-screen .admin-icon-btn { border: 1px solid var(--border); background: var(--bg); color: var(--text-main); transition: color var(--transition), background var(--transition), border-color var(--transition); }
+#admin-screen .admin-icon-btn:hover { border-color: color-mix(in srgb, var(--accent) 38%, var(--border)); background: var(--accent-light); color: var(--accent); }
+#admin-screen .form-control, #admin-screen input:not([type="checkbox"]):not([type="radio"]), #admin-screen textarea, #admin-screen select { min-height: 44px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); color: var(--text-main); }
+#admin-screen textarea { min-height: 100px; line-height: 1.7; }
+#admin-screen .modal-overlay.admin-modal-overlay { z-index: 4200; align-items: flex-start; overflow-y: auto; padding: calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); }
+#admin-screen .admin-modal-overlay .modal-content { width: min(100%, 680px); max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; padding: clamp(16px, 3vw, 24px); }
+#admin-screen #banner-form-duration { direction: ltr; text-align: left; font-variant-numeric: tabular-nums; }
+#admin-screen .admin-overview .stat-card { transition: transform var(--transition), box-shadow var(--transition); }
+#admin-screen .admin-overview .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+body.dark-mode #admin-screen .admin-item { background: var(--card-bg); }
+@media (max-width: 600px) {
+  #admin-screen .admin-item { align-items: flex-start; padding: 11px; }
+  #admin-screen .admin-item-actions { flex-direction: column; }
+  #admin-screen .admin-modal-overlay .modal-content { width: 100%; max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: 18px; }
+  #admin-screen #banner-form-duration { font-size: 16px; }
+}

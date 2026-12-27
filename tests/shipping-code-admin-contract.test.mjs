@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { assertAdminRule } from './admin-rule-assertions.mjs';
 import { buildAdminCustomerLookup, buildAdminShippingCodeRows } from '../shipping-code-admin-core.mjs';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -56,11 +57,11 @@ test('admin can unlink a customer code without deleting the account or related r
 });
 
 test('admin rules protect the code index and tracking packages', () => {
-  assert.equal(rules.rules.shippingCodes['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
-  assert.equal(rules.rules.shippingCodes['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assertAdminRule(rules.rules.shippingCodes['.read']);
+  assertAdminRule(rules.rules.shippingCodes['.write']);
   assert.match(rules.rules.trackingPackages['.read'], /query\.orderByChild === 'uid'/);
   assert.match(rules.rules.trackingPackages['.read'], /query\.equalTo === auth\.uid/);
-  assert.equal(rules.rules.trackingPackages['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assertAdminRule(rules.rules.trackingPackages['.write']);
   assert.match(rules.rules.users['$uid']['.write'], /shippingCode/);
 });
 
@@ -160,7 +161,7 @@ test('online user presence is self-writable and administrator-readable only', ()
   assert.match(html, /onDisconnect\(sessionRef\)\.remove\(\)/);
   assert.match(html, /startAdminPresenceCount/);
   assert.match(html, /المستخدمون المتصلون الآن/);
-  assert.equal(rules.rules.presence['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assertAdminRule(rules.rules.presence['.read']);
   assert.equal(rules.rules.presence['$uid']['.write'], "auth != null && auth.uid === $uid");
   assert.match(rules.rules.presence['$uid']['.read'], /auth.uid === \$uid/);
 });
@@ -177,7 +178,7 @@ test('admin can delete only a selected no-code customer account and retains hist
   assert.match(html, /سيُحذف تسجيل الدخول وملف العميل/);
   assert.match(html, /تُحفظ الطلبات وسجلات التتبع والشحن كما هي/);
   assert.match(backend, /exports\.adminDeleteCustomerWithoutCode = onCall[\s\S]*const adminUid = await requireAdmin\(request\)/);
-  assert.match(backend, /adminSnapshot\.val\(\) === true/);
+  assert.match(backend, /isAdminRecord\(adminSnapshot\.val\(\)\)/);
   assert.match(backend, /user\.shippingCode \|\| user\.personalShippingCode \|\| activeLinkedCode/);
   assert.match(backend, /getAuth\(\)\.deleteUser\(uid\)/);
   assert.match(backend, /\[`users\/\$\{uid\}`\]: null/);

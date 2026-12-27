@@ -69,8 +69,16 @@ async function isAdmin(request, claims) {
     const response = await fetch(endpoint.toString(), { signal: AbortSignal.timeout(5000) });
     if (response.status === 401 || response.status === 403) return false;
     if (!response.ok) return null;
-    return (await response.json()) === true;
+    return isAdminRecord(await response.json());
   } catch (_) { return null; }
+}
+function isAdminRecord(value) {
+  const roles = ['admin', 'administrator', 'manager', 'superadmin', 'مدير', 'مدير النظام'];
+  if (value === true) return true;
+  if (typeof value === 'string') return roles.includes(value.trim().toLowerCase());
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const role = typeof value.role === 'string' ? value.role.trim().toLowerCase() : '';
+  return roles.includes(role) || value.isAdmin === true || value.admin === true || value.permissions?.admin === true;
 }
 const MAX_1688_QR_BODY_BYTES = 512 * 1024;
 function itemLinkError(code, message, status = 400, uadNotCalled = true) {

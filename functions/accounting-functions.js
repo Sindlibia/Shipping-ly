@@ -3,13 +3,14 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const crypto = require('node:crypto');
 const accounting = require('./accounting-core');
 const chinaShoppingPricing = require('./china-shopping-pricing-core');
+const { isAdminRecord } = require('./admin-permissions');
 
 module.exports = (db) => {
   async function actorFor(request) {
     if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') throw new HttpsError('unauthenticated', 'سجّل الدخول لمتابعة العملية المالية.');
     const uid = request.auth.uid;
     const [admin, role] = await Promise.all([db.ref(`admins/${uid}`).once('value'), db.ref(`accountingRoles/${uid}`).once('value')]);
-    const roleValue = role.val(); const isAdmin = admin.val() === true;
+    const roleValue = role.val(); const isAdmin = isAdminRecord(admin.val());
     if (!isAdmin && !['employee', 'accountant'].includes(roleValue?.role || roleValue)) throw new HttpsError('permission-denied', 'لا توجد صلاحية محاسبية لهذا الحساب.');
     return { uid, isAdmin, role: isAdmin ? 'admin' : (roleValue?.role || roleValue) };
   }

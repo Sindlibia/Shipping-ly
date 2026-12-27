@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { assertAdminRule } from './admin-rule-assertions.mjs';
 import { calculateShippingProfit, calculateShippingBreakdown } from '../shipping-profit-core.mjs';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -79,8 +80,8 @@ test('exposes a private admin shipping-profit settings and calculator panel', ()
     'calculators/shippingProfit',
     'لا يشمل قيمة المشتريات'
   ]) assert.ok(html.includes(marker), `missing shipping-profit feature: ${marker}`);
-  assert.equal(rules.rules.calculators.shippingProfit['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
-  assert.equal(rules.rules.calculators.shippingProfit['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assertAdminRule(rules.rules.calculators.shippingProfit['.read']);
+  assertAdminRule(rules.rules.calculators.shippingProfit['.write']);
 });
 
 test('loads and saves shipping-profit rates independently when the admin tab is opened', () => {
@@ -101,14 +102,14 @@ test('stores independent USD unit rates by shipping method and category for admi
     'configVersion:Number(unitConfig.version||0)'
   ]) assert.ok(html.includes(marker), `missing independent shipping rate behavior: ${marker}`);
   const pricing = rules.rules.shippingUnitPricing;
-  assert.equal(pricing['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
-  assert.equal(pricing['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assertAdminRule(pricing['.read']);
+  assertAdminRule(pricing['.write']);
   assert.ok(pricing['$method'] && pricing['$method']['$category']);
 });
 
 test('keeps invoice internal price details in admin-only storage and renders the split in admin invoices', () => {
-  assert.equal(rules.rules.shippingInvoiceDetails['.read'], "auth != null && root.child('admins').child(auth.uid).val() === true");
-  assert.equal(rules.rules.shippingInvoiceDetails['.write'], "auth != null && root.child('admins').child(auth.uid).val() === true");
+  assertAdminRule(rules.rules.shippingInvoiceDetails['.read']);
+  assertAdminRule(rules.rules.shippingInvoiceDetails['.write']);
   assert.match(html, /get\(ref\(db,'shippingInvoiceDetails'\)\)/);
   assert.match(html, /حصة مختار/);
   assert.match(html, /ربحي الشخصي/);

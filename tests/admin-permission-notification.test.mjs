@@ -8,7 +8,7 @@ test('admin actions have a defined fail-closed guard tied to resolved Firebase p
   assert.match(html, /function requireAdmin\(\)\{[\s\S]*state\.adminPermissionResolved && state\.isAdmin === true[\s\S]*\}/);
   assert.match(html, /window\.requireAdmin=requireAdmin/);
   assert.match(html, /window\.openAdmin = function\(\)\{\s*if\(!requireAdmin\(\)\) return;/);
-  assert.ok(html.includes("admins/'+state.user.uid+' قيمته Boolean true."));
+  assert.ok(html.includes("يلزم سجل صريح في admins/'+state.user.uid+' بدور مدير أو علامة صلاحية مدير."));
 });
 
 test('admin can send either a broadcast notice or an explicitly targeted notice', () => {
