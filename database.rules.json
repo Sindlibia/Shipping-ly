@@ -292,6 +292,24 @@
         ".validate": "newData.hasChildren(['customerUid','shippingCode','method','totalUSD','exchangeRate','totalLYD','status','paymentStatus','createdAt']) && newData.child('customerUid').isString() && newData.child('shippingCode').isString() && (newData.child('method').val() === 'air' || newData.child('method').val() === 'sea') && newData.child('totalUSD').isNumber() && newData.child('totalUSD').val() >= 0 && newData.child('exchangeRate').isNumber() && newData.child('exchangeRate').val() > 0 && newData.child('totalLYD').isNumber() && newData.child('totalLYD').val() >= 0 && (newData.child('status').val() === 'estimated' || newData.child('status').val() === 'approved') && (newData.child('paymentStatus').val() === 'unpaid' || newData.child('paymentStatus').val() === 'paid') && newData.child('createdAt').isNumber()"
       }
     },
+    "shippingInvoiceDetails": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".indexOn": ["createdAt"],
+      "$invoiceId": {
+        ".validate": "newData.hasChildren(['invoiceId','method','unit','quantity','mukhtarRatePerUnit','personalProfitRatePerUnit','customerRatePerUnit','mukhtarAmountUSD','personalProfitUSD','customerAmountUSD','createdAt','createdBy']) && newData.child('invoiceId').val() === $invoiceId && (newData.child('method').val() === 'air' || newData.child('method').val() === 'sea') && newData.child('unit').isString() && newData.child('quantity').isNumber() && newData.child('quantity').val() > 0 && newData.child('mukhtarRatePerUnit').isNumber() && newData.child('mukhtarRatePerUnit').val() > 0 && newData.child('personalProfitRatePerUnit').isNumber() && newData.child('personalProfitRatePerUnit').val() >= 0 && newData.child('customerRatePerUnit').isNumber() && newData.child('customerRatePerUnit').val() > 0 && newData.child('mukhtarAmountUSD').isNumber() && newData.child('personalProfitUSD').isNumber() && newData.child('customerAmountUSD').isNumber() && newData.child('createdAt').isNumber() && newData.child('createdBy').val() === auth.uid"
+      }
+    },
+    "shippingUnitPricing": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$method": {
+        ".validate": "$method === 'air' || $method === 'sea'",
+        "$category": {
+          ".validate": "newData.hasChildren(['mukhtarRatePerUnit','personalProfitPerUnit','unit','updatedAt','updatedBy']) && newData.child('mukhtarRatePerUnit').isNumber() && newData.child('mukhtarRatePerUnit').val() > 0 && newData.child('personalProfitPerUnit').isNumber() && newData.child('personalProfitPerUnit').val() >= 0 && newData.child('unit').val() === ($method === 'air' ? 'KG' : 'CBM') && newData.child('updatedAt').isNumber() && newData.child('updatedBy').val() === auth.uid && (!newData.child('transportationCostPerUnit').exists() || (newData.child('transportationCostPerUnit').isNumber() && newData.child('transportationCostPerUnit').val() >= 0))"
+        }
+      }
+    },
     "financialTransactions": {
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",

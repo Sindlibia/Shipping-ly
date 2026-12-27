@@ -153,10 +153,12 @@ firebase deploy --only functions:completeCustomerProfile,functions:adminManageTr
 ```bash
 cd functions && npm ci
 cd ..
-firebase deploy --only functions:accountingGetData,functions:accountingSaveConfig,functions:accountingCreateInvoice,functions:accountingRecordPayment,functions:accountingRecordExpense,functions:accountingCloseDay,functions:accountingCalculateShipping,functions:accountingCalculatePurchasing,functions:accountingSetRole,database
+firebase deploy --only functions:accountingGetData,functions:accountingSaveConfig,functions:accountingCreateInvoice,functions:accountingRecordPayment,functions:accountingRecordExpense,functions:accountingRecordPurchase,functions:accountingRecordPurchasePayment,functions:accountingCloseDay,functions:accountingCalculateShipping,functions:accountingCalculatePurchasing,functions:accountingSetRole,database
 ```
 
 GitHub Pages لا ينشر قواعد Firebase أو Cloud Functions. لا تضع أسعار الصرف الحقيقية في مستودع عام؛ أدخلها بعد نشر الوظائف من لوحة الإدارة.
+
+سجل الشراء الجديد يحفظ تكلفة البضاعة والتوصيل والتكاليف الإضافية وسعر العميل وحصة مختار والربح الشخصي والتحصيل والرصيد، مع لقطة صرف منفصلة. قبل تسجيل عملية شراء أدخل `PURCHASE_CNY_USD` و`PURCHASE_CNY_LYD` في إعدادات `financialAccounting/config.exchangeRates`؛ لا توجد قيم افتراضية لهما. تسجيل المشتريات والدفعات اللاحقة متاح للمدير فقط عبر Cloud Functions.
 
 ### ما لم يكتمل بعد
 

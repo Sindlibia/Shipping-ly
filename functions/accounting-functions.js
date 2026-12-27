@@ -1,5 +1,6 @@
 'use strict';
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const crypto = require('node:crypto');
 const accounting = require('./accounting-core');
 const chinaShoppingPricing = require('./china-shopping-pricing-core');
 
@@ -28,20 +29,23 @@ module.exports = (db) => {
 
   api.accountingGetData = wrap(async (request) => {
     const actor = await actorFor(request);
-    const [cfg, isnap, esnap, csnap] = await Promise.all([
+    const [cfg, isnap, esnap, csnap, psnap] = await Promise.all([
       db.ref('financialAccounting/config').once('value'), db.ref('financialAccounting/invoices').once('value'),
       actor.isAdmin ? db.ref('financialAccounting/expenses').once('value') : Promise.resolve(null),
-      actor.isAdmin ? db.ref('financialAccounting/closings').once('value') : Promise.resolve(null)
+      actor.isAdmin ? db.ref('financialAccounting/closings').once('value') : Promise.resolve(null),
+      actor.isAdmin ? db.ref('financialAccounting/purchases').once('value') : Promise.resolve(null)
     ]);
     const invoices = Object.entries(isnap.val() || {}).filter(([, x]) => actor.isAdmin || x.createdBy === actor.uid).map(([id, x]) => {
       const item = { id, ...x }; if (!actor.isAdmin) delete item.internal; return item;
     }).sort((a, b) => b.createdAt - a.createdAt);
     const payments = invoices.flatMap((i) => Object.values(i.payments || {}).map((p) => ({ ...p, invoiceId: i.id, invoiceNo: i.invoiceNo, customerUid: i.customerUid })));
     const expenses = actor.isAdmin ? Object.entries(esnap?.val() || {}).map(([id, x]) => ({ id, ...x })) : [];
+    const purchases = actor.isAdmin ? Object.entries(psnap?.val() || {}).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.createdAt - a.createdAt) : [];
     const reportDate = dateKey(request.data?.date || Date.now());
     const summary = accounting.summarizeDay({ invoices, payments, expenses }, reportDate);
-    return { config: actor.isAdmin ? cfg.val() || {} : {}, invoices, payments, expenses,
-      closings: actor.isAdmin ? csnap?.val() || {} : {}, role: actor.role, summary };
+    const purchaseSummary = actor.isAdmin ? accounting.summarizePurchases(purchases, reportDate) : null;
+    return { config: actor.isAdmin ? cfg.val() || {} : {}, invoices, payments, expenses, purchases,
+      closings: actor.isAdmin ? csnap?.val() || {} : {}, role: actor.role, summary, purchaseSummary };
   });
 
   api.accountingSaveConfig = wrap(async (request) => {
@@ -120,21 +124,89 @@ module.exports = (db) => {
     const log = db.ref('financialAccounting/audit').push(); await db.ref().update({ [`financialAccounting/expenses/${ref.key}`]: item, [`financialAccounting/audit/${log.key}`]: { action: 'expense-recorded', expenseId: ref.key, actorUid: actor.uid, at: createdAt } }); return item;
   });
 
+  api.accountingRecordPurchase = wrap(async (request) => {
+    const actor = await actorFor(request);
+    if (!actor.isAdmin) throw new HttpsError('permission-denied', 'تسجيل تفاصيل تكلفة الشراء وحصة مختار للمدير فقط.');
+    const d = request.data || {}; const idem = String(d.idempotencyKey || '').trim();
+    if (!/^[A-Za-z0-9_-]{8,120}$/.test(idem)) throw new HttpsError('invalid-argument', 'معرّف العملية غير صالح.');
+    const uid = String(d.customerUid || '').trim();
+    if (!uid || uid.length > 128) throw new HttpsError('invalid-argument', 'معرّف العميل مطلوب.');
+    if (!(await db.ref(`users/${uid}`).once('value')).exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
+    const now = Date.now(); const key = dateKey(now); await dayOpen(key);
+    const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {};
+    const id = `purchase-${Buffer.from(idem).toString('base64url')}`;
+    const record = accounting.buildPurchaseAccountingRecord({ ...d, customerUid: uid }, { rates: cfg.exchangeRates || {}, configVersion: cfg.version || 0, actorUid: actor.uid, id, createdAt: now, dateKey: key });
+    record.customerName = String(d.customerName || '').trim().slice(0, 120);
+    record.payloadDigest = crypto.createHash('sha256').update(JSON.stringify({ customerUid: uid, productName: record.productName, productUrl: record.productUrl,
+      orderId: record.orderId, quantity: record.quantity, unitPriceCNY: record.unitPriceCNY, domesticDeliveryCNY: record.domesticDeliveryCNY,
+      otherCostCNY: record.otherCostCNY, customerPriceCNY: record.customerPriceCNY, mukhtarShareCNY: record.mukhtarShareCNY,
+      collectedCNY: record.collectedCNY, notes: record.notes })).digest('hex');
+    const tx = await db.ref(`financialAccounting/purchases/${id}`).transaction((current) => current || record);
+    const saved = tx.snapshot.val();
+    if (saved?.payloadDigest !== record.payloadDigest) throw new HttpsError('already-exists', 'استُخدم معرّف العملية لبيانات شراء مختلفة.');
+    if (!tx.committed) return saved;
+    const log = db.ref('financialAccounting/audit').push();
+    await log.set({ action: 'purchase-recorded', purchaseId: id, purchaseNo: record.purchaseNo, actorUid: actor.uid, at: now });
+    return saved;
+  });
+
+  api.accountingRecordPurchasePayment = wrap(async (request) => {
+    const actor = await actorFor(request);
+    if (!actor.isAdmin) throw new HttpsError('permission-denied', 'تسجيل دفعات الشراء للمدير فقط.');
+    const d = request.data || {}; const purchaseId = String(d.purchaseId || '').trim(); const idem = String(d.idempotencyKey || '').trim();
+    if (!/^purchase-[A-Za-z0-9_-]{8,180}$/.test(purchaseId) || !/^[A-Za-z0-9_-]{8,120}$/.test(idem)) throw new HttpsError('invalid-argument', 'معرّف الشراء أو الدفعة غير صالح.');
+    const amount = accounting.positive(d.amount, 'مبلغ الدفعة'); const now = Date.now(); const key = dateKey(now); await dayOpen(key);
+    const paymentId = `payment-${Buffer.from(idem).toString('base64url')}`;
+    const method = String(d.method || 'unspecified').trim().slice(0, 50); const reference = String(d.reference || '').trim().slice(0, 120);
+    const digest = crypto.createHash('sha256').update(JSON.stringify({ amount, method, reference })).digest('hex');
+    let reason = ''; let duplicate = false;
+    const ref = db.ref(`financialAccounting/purchases/${purchaseId}`);
+    const tx = await ref.transaction((purchase) => {
+      reason = ''; duplicate = false;
+      if (!purchase) { reason = 'عملية الشراء غير موجودة.'; return; }
+      const payments = purchase.payments || {}; const prior = payments[paymentId];
+      if (prior) { if (prior.payloadDigest === digest) duplicate = true; else reason = 'استُخدم معرّف الدفعة لبيانات مختلفة.'; return; }
+      const balance = accounting.units(purchase.balanceCNY || '0');
+      if (accounting.units(amount) > balance) { reason = 'الدفعة تتجاوز رصيد عملية الشراء.'; return; }
+      const collected = accounting.decimal(accounting.units(purchase.collectedCNY || '0') + accounting.units(amount));
+      const remaining = accounting.decimal(balance - accounting.units(amount));
+      const payment = { id: paymentId, amount, currency: 'CNY', method, reference, paidAt: now, dateKey: key, recordedBy: actor.uid, idempotencyKey: idem, payloadDigest: digest };
+      return { ...purchase, collectedCNY: collected, balanceCNY: remaining, paymentStatus: accounting.units(remaining) === 0n ? 'paid' : 'partial', payments: { ...payments, [paymentId]: payment } };
+    });
+    if (reason) throw new HttpsError('failed-precondition', reason);
+    const purchase = tx.snapshot.val();
+    if (!purchase) throw new HttpsError('not-found', 'عملية الشراء غير موجودة.');
+    if (!tx.committed && !duplicate) throw new HttpsError('aborted', 'تعذر حفظ دفعة الشراء.');
+    const payment = purchase.payments?.[paymentId];
+    if (!payment || payment.payloadDigest !== digest) throw new HttpsError('already-exists', 'استُخدم معرّف الدفعة لبيانات مختلفة.');
+    if (!duplicate) { const log = db.ref('financialAccounting/audit').push(); await log.set({ action: 'purchase-payment-recorded', purchaseId, paymentId, actorUid: actor.uid, at: now }); }
+    return { purchase, payment };
+  });
+
   api.accountingCloseDay = wrap(async (request) => {
     const actor = await actorFor(request); if (!actor.isAdmin) throw new HttpsError('permission-denied', 'الإقفال اليومي للمدير فقط.'); const key = dateKey(request.data?.date);
     const closeRef = db.ref(`financialAccounting/closings/${key}`); if ((await closeRef.once('value')).exists()) throw new HttpsError('already-exists', 'اليوم مقفل سابقاً؛ لا يُستبدل الإقفال.');
-    const [isnap, esnap] = await Promise.all([db.ref('financialAccounting/invoices').once('value'), db.ref('financialAccounting/expenses').once('value')]);
-    const invoices = Object.entries(isnap.val() || {}).map(([id, x]) => ({ id, ...x })); const records = { invoices, payments: invoices.flatMap((i) => Object.values(i.payments || {}).map((p) => ({ ...p, invoiceId: i.id }))), expenses: Object.entries(esnap.val() || {}).map(([id, x]) => ({ id, ...x })) };
-    const summary = accounting.summarizeDay(records, key); const snapshot = { ...summary, closedAt: Date.now(), closedBy: actor.uid, notes: String(request.data?.notes || '').slice(0, 1000), includedInvoices: invoices.filter((x) => x.dateKey === key), includedPayments: records.payments.filter((x) => x.dateKey === key), includedExpenses: records.expenses.filter((x) => x.dateKey === key) };
+    const [isnap, esnap, psnap] = await Promise.all([db.ref('financialAccounting/invoices').once('value'), db.ref('financialAccounting/expenses').once('value'), db.ref('financialAccounting/purchases').once('value')]);
+    const invoices = Object.entries(isnap.val() || {}).map(([id, x]) => ({ id, ...x })); const purchases = Object.entries(psnap.val() || {}).map(([id, x]) => ({ id, ...x })); const records = { invoices, payments: invoices.flatMap((i) => Object.values(i.payments || {}).map((p) => ({ ...p, invoiceId: i.id }))), expenses: Object.entries(esnap.val() || {}).map(([id, x]) => ({ id, ...x })) };
+    const summary = accounting.summarizeDay(records, key); const purchasePayments = purchases.flatMap((purchase) => Object.values(purchase.payments || {}).filter((payment) => payment.dateKey === key).map((payment) => ({ ...payment, purchaseId: purchase.id }))); const snapshot = { ...summary, purchaseSummary: accounting.summarizePurchases(purchases, key), includedPurchases: purchases.filter((x) => x.dateKey === key), includedPurchasePayments: purchasePayments, closedAt: Date.now(), closedBy: actor.uid, notes: String(request.data?.notes || '').slice(0, 1000), includedInvoices: invoices.filter((x) => x.dateKey === key), includedPayments: records.payments.filter((x) => x.dateKey === key), includedExpenses: records.expenses.filter((x) => x.dateKey === key) };
     let existed = false; const tx = await closeRef.transaction((current) => { if (current) { existed = true; return; } return snapshot; }); if (!tx.committed) throw new HttpsError(existed ? 'already-exists' : 'aborted', existed ? 'اليوم مقفل مسبقاً.' : 'تعذر حفظ الإقفال.');
     const log = db.ref('financialAccounting/audit').push(); await log.set({ action: 'daily-close-created', dateKey: key, actorUid: actor.uid, at: snapshot.closedAt }); return tx.snapshot.val();
   });
 
   api.accountingCalculateShipping = wrap(async (request) => {
     const actor = await actorFor(request); if (!actor.isAdmin) throw new HttpsError('permission-denied', 'تكلفة المورد والربح للمدير فقط.'); const { method, category, quantity } = request.data || {};
-    if (!['air', 'sea'].includes(method) || !category) throw new HttpsError('invalid-argument', 'حدد الطريقة والفئة.'); const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {}; const entry = cfg.categories?.[method]?.[category];
+    if (!['air', 'sea'].includes(method) || typeof category !== 'string' || !/^[a-z0-9_-]{1,60}$/.test(category)) throw new HttpsError('invalid-argument', 'حدد طريقة وفئة شحن صحيحتين.');
+    const unitEntry = (await db.ref(`shippingUnitPricing/${method}/${category}`).once('value')).val();
+    if (unitEntry && unitEntry.mukhtarRatePerUnit !== undefined && unitEntry.personalProfitPerUnit !== undefined) {
+      const breakdown = accounting.calculateShippingBreakdown({ method, quantity, mukhtarRate: unitEntry.mukhtarRatePerUnit, personalProfitRate: unitEntry.personalProfitPerUnit, transportationCostRate: unitEntry.transportationCostPerUnit ?? null });
+      return { ...breakdown, category, currency: 'USD', configVersion: Number(unitEntry.version || 0), supplierCost: breakdown.transportationCost, profit: breakdown.personalProfit, priceSnapshot: { mukhtarSharePerUnit: breakdown.mukhtarRatePerUnit, personalProfitPerUnit: breakdown.personalProfitRatePerUnit, customerPricePerUnit: breakdown.customerRatePerUnit, transportationCostPerUnit: breakdown.transportationCostRatePerUnit, version: Number(unitEntry.version || 0) } };
+    }
+    const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {}; const entry = cfg.categories?.[method]?.[category];
     if (!entry || entry.active === false) return { complete: false, missing: ['فئة الشحن أو أسعارها غير مهيأة'] };
-    return { ...accounting.calculateShipping({ method, quantity, supplierRate: entry.supplierCostPerUnit, sellingRate: entry.sellingPricePerUnit }), category, unit: entry.unit || (method === 'air' ? 'KG' : 'CBM'), currency: entry.currency || 'USD', configVersion: Number(cfg.version || 0), priceSnapshot: { supplierCostPerUnit: entry.supplierCostPerUnit || null, sellingPricePerUnit: entry.sellingPricePerUnit || null } };
+    const splitRatesConfigured = entry.mukhtarSharePerUnit !== undefined && entry.mukhtarSharePerUnit !== null && entry.personalProfitPerUnit !== undefined && entry.personalProfitPerUnit !== null;
+    if (!splitRatesConfigured) return { ...accounting.calculateShipping({ method, quantity, supplierRate: entry.supplierCostPerUnit, sellingRate: entry.sellingPricePerUnit }), category, unit: entry.unit || (method === 'air' ? 'KG' : 'CBM'), currency: entry.currency || 'USD', configVersion: Number(cfg.version || 0), priceSnapshot: { supplierCostPerUnit: entry.supplierCostPerUnit || null, sellingPricePerUnit: entry.sellingPricePerUnit || null } };
+    const breakdown = accounting.calculateShippingBreakdown({ method, quantity, mukhtarRate: entry.mukhtarSharePerUnit, personalProfitRate: entry.personalProfitPerUnit, transportationCostRate: entry.transportationCostPerUnit ?? entry.supplierCostPerUnit ?? null });
+    return { ...breakdown, category, currency: entry.currency || 'USD', configVersion: Number(cfg.version || 0), supplierCost: breakdown.transportationCost, profit: breakdown.personalProfit, priceSnapshot: { mukhtarSharePerUnit: breakdown.mukhtarRatePerUnit, personalProfitPerUnit: breakdown.personalProfitRatePerUnit, customerPricePerUnit: breakdown.customerRatePerUnit, transportationCostPerUnit: breakdown.transportationCostRatePerUnit } };
   });
   api.accountingCalculatePurchasing = wrap(async (request) => {
     const actor = await actorFor(request); if (!actor.isAdmin) throw new HttpsError('permission-denied', 'تفاصيل التكلفة والعمولة للمدير فقط.'); const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {};
