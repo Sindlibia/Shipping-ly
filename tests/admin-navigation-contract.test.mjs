@@ -29,3 +29,19 @@ test('admin permission check starts before slow profile work and a pending acces
   assert.match(access,/state\.adminOpenPending=true/,'one click should be retained while verification is in flight');
   assert.match(authFlow,/if\(state\.adminOpenPending\)\{state\.adminOpenPending=false;if\(state\.isAdmin\)window\.openAdmin\?\.\(\)/,'the panel auto-opens as soon as Firebase confirms admin access');
 });
+
+test('header admin shortcut calls the guarded access request and is revealed only for Firebase-confirmed admins', () => {
+  assert.match(html, /class="header-icon hidden"[^>]*id="admin-header-entry"/);
+  assert.match(html, /id="admin-header-entry"[^>]*onclick="requestAdminAccess\(\)"/);
+  const update = html.match(/function updateAdminUI\(\)\{([^\n]+)\}/)?.[1] || '';
+  assert.match(update, /if\(state\.isAdmin\).*?headerEntry\?\.classList\.remove\('hidden'\)/);
+  assert.match(update, /else if\(state\.adminPermissionResolved\).*?headerEntry\?\.classList\.add\('hidden'\)/);
+});
+
+test('cart and admin order cards try available product and SKU images before the local fallback', () => {
+  assert.match(html, /function productImageCandidates\(product\)/);
+  assert.match(html, /product\?\.skuVariant\?\.imgUrl/);
+  assert.match(html, /product\?\.originalProduct\?\.images/);
+  assert.match(html, /attachProductImageFallback\(el\.querySelector\('\.cart-item-img'\),item\)/);
+  assert.match(html, /productImageCandidates\(firstItem\)\[0\]/);
+});
