@@ -23,3 +23,30 @@ test('WhatsApp message includes saved shipping, commission, payment and order me
   assert.match(messageBuilder, /order\.paymentReceiptName/);
   assert.match(messageBuilder, /order\.createdAt/);
 });
+
+test('WhatsApp product details include only the selected color and requested quantity, not every available color', () => {
+  const formatCurrency = (value) => ({ cny: `${value} CNY`, usd: '', lyd: '' });
+  const buildMessage = new Function('formatCurrency', `${messageBuilder}; return buildWhatsAppMessage;`)(formatCurrency);
+  const message = buildMessage({
+    items: [{
+      name: 'قميص',
+      color: 'أحمر',
+      size: 'XL',
+      qty: 3,
+      priceCNY: 12,
+      productProperties: [
+        { name: 'اللون', values: ['أحمر', 'أزرق', 'أسود'] },
+        { name: 'الخامة', values: ['قطن', 'بوليستر'] }
+      ],
+      specifications: 'الخامة: قطن'
+    }]
+  });
+
+  assert.match(message, /اللون المحدد: أحمر/);
+  assert.match(message, /المقاس المحدد: XL/);
+  assert.match(message, /الكمية: 3/);
+  assert.match(message, /مواصفات المنتج: الخامة: قطن/);
+  assert.match(message, /الخامة: قطن، بوليستر/);
+  assert.doesNotMatch(message, /اللون: أحمر، أزرق، أسود/);
+  assert.doesNotMatch(message, /أزرق|أسود/);
+});
