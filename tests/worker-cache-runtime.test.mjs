@@ -212,6 +212,9 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       const permitted = await call('translate', 'translation-limit-user', { texts: Array.from({ length: 30 }, (_, index) => `phrase ${batch}-${index}`) });
       assert.equal(permitted.status, 200);
     }
+    const cachedAfterLimit = await call('translate', 'translation-limit-user', { text: 'black' });
+    assert.equal(cachedAfterLimit.status, 200, 'a shared cached translation must not be blocked by the fresh-translation quota');
+    assert.equal(cachedAfterLimit.body.translations[0].cached, true);
     const limitedTranslation = await call('translate', 'translation-limit-user', { text: 'one extra phrase' });
     assert.equal(limitedTranslation.status, 429, 'translation requests have an independent per-user limit');
     assert.equal(limitedTranslation.body.error, 'translation_rate_limit');

@@ -215,13 +215,14 @@ function channelNumber(value) {
   if (channel === 'taobao' || channel === '2') return 2;
   throw Object.assign(new Error('المنصة غير مدعومة. اختر 1688 أو تاوباو.'), { status: 400 });
 }
+async function translationCacheKey(source) { return `uad:translation:${await hashKey(JSON.stringify(['ar', source]))}`; }
 async function translateTextToArabic(text, env) {
   const source = cleanText(text, 800);
   const containsArabic = /[\u0600-\u06FF]/.test(source);
   const containsUntranslatedScript = /[A-Za-z\u3400-\u4DBF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(source);
   if (!source || (containsArabic && !containsUntranslatedScript)) return { text: source, cached: true };
   const kv = cacheBinding(env);
-  const key = `uad:translation:${await hashKey(JSON.stringify(['ar', source]))}`;
+  const key = await translationCacheKey(source);
   if (kv) {
     try { const cached = await kv.get(key); if (cached) return { text: cached, cached: true }; } catch (_) {}
   }
@@ -272,12 +273,24 @@ async function translateTextToArabic(text, env) {
     return { text: source, cached: false, failed: true, failureCode };
   }
 }
-async function translateTextsToArabic(texts, env) {
-  const results = new Array(texts.length); let cursor = 0;
-  await Promise.all(Array.from({ length: Math.min(4, texts.length) }, async () => {
-    while (cursor < texts.length) { const index = cursor++; results[index] = await translateTextToArabic(texts[index], env); }
+async function translateTextsToArabic(texts, env, uid) {
+  const unique = [...new Set(texts.map(value => cleanText(value, 800)))];
+  const kv = cacheBinding(env);
+  const cacheStates = await Promise.all(unique.map(async source => {
+    const containsArabic = /[\u0600-\u06FF]/.test(source);
+    const containsUntranslatedScript = /[A-Za-z\u3400-\u4DBF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(source);
+    if (!source || (containsArabic && !containsUntranslatedScript)) return { miss: false };
+    let cached = false;
+    if (kv) { try { cached = Boolean(await kv.get(await translationCacheKey(source))); } catch (_) {} }
+    return { miss: !cached, source };
   }));
-  return results;
+  const misses = cacheStates.filter(state => state.miss).map(state => state.source);
+  if (misses.length) enforceTranslationRateLimit(uid, misses.length);
+  const resultsBySource = new Map(); let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(4, unique.length) }, async () => {
+    while (cursor < unique.length) { const index = cursor++, source = unique[index]; resultsBySource.set(source, await translateTextToArabic(source, env)); }
+  }));
+  return texts.map(value => resultsBySource.get(cleanText(value, 800)) || { text: cleanText(value, 800), cached: true });
 }
 function itemChannelNumber(value) {
   const channel = String(value ?? '').trim().toLowerCase();
@@ -672,8 +685,7 @@ export default {
       if (action === 'translate') {
         const texts = Array.isArray(input.texts) ? input.texts.slice(0, 30).map(value => cleanText(value, 800)) : [cleanText(input.text, 800)];
         if (texts.some(value => !value) || texts.reduce((sum, value) => sum + value.length, 0) > 12000) return responseJson({ error: 'invalid_translation', message: 'نص الترجمة غير صالح أو أطول من الحد المسموح.' }, 400);
-        enforceTranslationRateLimit(String(claims.sub), texts.length);
-        const translations = await translateTextsToArabic(texts, env);
+        const translations = await translateTextsToArabic(texts, env, String(claims.sub));
         return responseJson({ translations, usage: { units: 0 }, message: 'ترجمة مستقلة؛ لم يتم إرسال أي طلب إلى UAD.' });
       }
       let channel = action === 'imageSearch' ? 2 : ['syncItem', 'item'].includes(action) ? itemChannelNumber(input.channel) : channelNumber(input.channel);

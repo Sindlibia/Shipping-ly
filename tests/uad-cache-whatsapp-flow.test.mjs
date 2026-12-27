@@ -322,6 +322,13 @@ test('HTML product descriptions bypass plain-text translation and preserve sanit
   assert.match(html, /createTreeWalker\(container,NodeFilter\.SHOW_TEXT\)/);
 });
 
+test('search-result product details open immediately while full UAD details load in the background', () => {
+  const open = section('window.openProduct = function(p){', 'window.openOriginalUrl = function()');
+  assert.ok(open.indexOf("showScreen('screen-product-details')") < open.indexOf('loadUadSearchResultDetails(p)'));
+  assert.match(open, /Object\.assign\(p,full\)/);
+  assert.match(open, /p\.uadDetailsLoading=false/);
+});
+
 test('customer search statuses hide image-provider limits and usage counts', () => {
   const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
   assert.match(imageSearch, /const request=\+\+storeSearchRequestSequence,store='taobao',channel=2/);
@@ -347,12 +354,13 @@ test('customer search statuses hide image-provider limits and usage counts', () 
 test('common color and size variants translate locally while numeric dimensions and XL stay unchanged', () => {
   const start=html.indexOf('const UAD_ARABIC_LABELS=');
   const end=html.indexOf('function renderUadSourceDetails(product)',start);
-  const labels=new Function(`${html.slice(start,end)};return {arabicUadAttribute,arabicUadOption}`)();
+  const labels=new Function(`${html.slice(start,end)};return {arabicUadAttribute,arabicUadOption,translateKnownUadTerms}`)();
   assert.equal(labels.arabicUadAttribute('Color'),'اللون');
   assert.equal(labels.arabicUadOption('Black'),'أسود');
   assert.equal(labels.arabicUadOption('红色'),'أحمر');
   assert.equal(labels.arabicUadOption('XL'),'XL');
   assert.equal(labels.arabicUadOption('大码'),'مقاس كبير');
+  assert.equal(labels.translateKnownUadTerms('Color: Red / Black XL'),'اللون: أحمر / أسود XL');
   const helperStart=html.indexOf('function hasArabicTitle(text)');
   const helperEnd=html.indexOf('function uadTranslationStorageKey(source)',helperStart);
   const helpers=new Function(`${html.slice(helperStart,helperEnd)};return {needsUadArabicTranslation,protectUadImmutableValues,restoreUadImmutableValues}`)();
