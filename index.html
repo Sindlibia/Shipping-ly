@@ -847,7 +847,7 @@ body.image-picker-open{overflow:hidden}
 
 <main>
 <section id="screen-home" class="screen active">
-<section class="home-main-search" aria-labelledby="home-main-search-title"><h2 id="home-main-search-title">ابحث عن منتجك</h2><p>اكتب الاسم أو الصق رابط 1688 أو Taobao واضغط «بحث» من لوحة المفاتيح، أو اختَر صورة من زر الكاميرا.</p>
+<section class="home-main-search" aria-labelledby="home-main-search-title"><div class="home-search-kicker"><i class="fas fa-sparkles" aria-hidden="true"></i><span>تسوّق من الصين مع سند</span></div><h2 id="home-main-search-title">شن تبي تطلب اليوم؟</h2><p>ابحث باسم المنتج أو الصق رابطه من 1688 أو Taobao، وتقدر كذلك تختار صورة.</p>
 <div class="search-container">
 <button type="button" class="image-search-btn" aria-label="البحث بالصورة" title="البحث بالصورة" onclick="openImageSearchPicker()"><i class="fas fa-camera"></i></button>
 <input type="file" id="image-search-input" class="image-search-input" accept="image/jpeg,image/png,image/webp" onchange="handleImageSearchChange(event)">
@@ -855,7 +855,7 @@ body.image-picker-open{overflow:hidden}
 
 <div class="image-search-preview" id="image-search-preview"><img id="image-search-preview-image" alt="الصورة المختارة للبحث"><span id="image-search-file-name"></span><button type="button" aria-label="إزالة الصورة" title="إزالة الصورة" onclick="clearImageSearch()"><i class="fas fa-times"></i></button></div>
 </div>
-<div class="home-search-markets" role="group" aria-label="اختيار المتجر للبحث"><span>ابحث في:</span><button type="button" id="home-search-market-1688" class="home-search-market active" aria-pressed="true" onclick="setHomeSearchStore('1688')">1688</button><button type="button" id="home-search-market-taobao" class="home-search-market" aria-pressed="false" onclick="setHomeSearchStore('taobao')">Taobao</button></div><div id="home-search-status" class="home-search-status" role="status" aria-live="polite"></div><div id="home-search-pagination" style="display:none;justify-content:center;align-items:center;gap:12px;margin:10px 0 14px"><button type="button" class="btn-outline" onclick="changeStoreSearchPage(-1)">السابق</button><span id="home-search-page-label"></span><button type="button" class="btn-outline" onclick="changeStoreSearchPage(1)">التالي</button></div><div class="product-grid" id="home-search-results" aria-live="polite" hidden></div>
+<button type="button" class="home-search-submit" onclick="searchHomeCatalog()"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><span>ابحث عن المنتج</span><i class="fas fa-arrow-left" aria-hidden="true"></i></button><div class="home-search-hints" aria-label="طرق البحث"><span><i class="fas fa-font" aria-hidden="true"></i> بالاسم</span><span><i class="fas fa-link" aria-hidden="true"></i> بالرابط</span><span><i class="fas fa-camera" aria-hidden="true"></i> بالصورة</span></div><div class="home-search-markets" role="group" aria-label="اختيار المتجر للبحث"><span>ابحث في:</span><button type="button" id="home-search-market-1688" class="home-search-market active" aria-pressed="true" onclick="setHomeSearchStore('1688')">1688</button><button type="button" id="home-search-market-taobao" class="home-search-market" aria-pressed="false" onclick="setHomeSearchStore('taobao')">Taobao</button></div><div id="home-search-status" class="home-search-status" role="status" aria-live="polite"></div><div id="home-search-pagination" style="display:none;justify-content:center;align-items:center;gap:12px;margin:10px 0 14px"><button type="button" class="btn-outline" onclick="changeStoreSearchPage(-1)">السابق</button><span id="home-search-page-label"></span><button type="button" class="btn-outline" onclick="changeStoreSearchPage(1)">التالي</button></div><div class="product-grid" id="home-search-results" aria-live="polite" hidden></div>
 </section>
 
 <div class="modal-overlay image-search-source-modal" id="image-search-source-modal" role="dialog" aria-modal="true" aria-labelledby="image-search-source-title" onclick="if(event.target===this)closeImageSearchSource()">
@@ -1432,14 +1432,14 @@ body.image-picker-open{overflow:hidden}
 </div>
 </div>
 
-<div class="modal-overlay" id="shipping-modal">
+<div class="modal-overlay" id="shipping-modal" role="dialog" aria-modal="true" aria-labelledby="shipping-modal-title">
 <div class="modal-content">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h3 style="font-weight:800"><i class="fas fa-truck" style="color:var(--accent)"></i> بيانات الطلب</h3><i class="fas fa-times" style="cursor:pointer;font-size:1.2rem;color:var(--text-muted)" onclick="closeShippingForm()"></i></div>
-<div class="form-group"><label>الاسم الكامل *</label><input type="text" id="ship-name" class="form-control"></div>
-<div class="form-group"><label>رقم الهاتف *</label><input type="tel" id="ship-phone" class="form-control"></div>
-<div class="form-group"><label>المدينة *</label><input type="text" id="ship-city" class="form-control"></div>
-<div class="form-group"><label>العنوان *</label><input type="text" id="ship-address" class="form-control"></div>
-<div class="form-group"><label>ملاحظات</label><input type="text" id="ship-notes" class="form-control"></div>
+<div class="checkout-modal-header"><h3 id="shipping-modal-title"><i class="fas fa-truck" aria-hidden="true"></i> بيانات الطلب</h3><button type="button" class="checkout-modal-close" aria-label="إغلاق نافذة الطلب" onclick="closeShippingForm()"><i class="fas fa-times" aria-hidden="true"></i></button></div>
+<div class="form-group"><label for="ship-name">الاسم الكامل *</label><input type="text" id="ship-name" class="form-control" autocomplete="name"></div>
+<div class="form-group"><label for="ship-phone">رقم الهاتف *</label><input type="tel" id="ship-phone" class="form-control" autocomplete="tel" inputmode="tel"></div>
+<div class="form-group"><label for="ship-city">المدينة *</label><input type="text" id="ship-city" class="form-control" autocomplete="address-level2"></div>
+<div class="form-group"><label for="ship-address">العنوان *</label><input type="text" id="ship-address" class="form-control" autocomplete="street-address"></div>
+<div class="form-group"><label for="ship-notes">ملاحظات</label><input type="text" id="ship-notes" class="form-control"></div>
 <div id="checkout-shipping-warning" class="shipping-condition" style="display:none"></div>
 <div class="checkout-total-highlight"><span><i class="fas fa-wallet"></i> إجمالي الدفع الآن</span><strong id="checkout-total-value">0.00 د.ل</strong><small>لا يشمل تكلفة الشحن التي تعتمدها الإدارة بعد القياس.</small></div>
 <div class="payment-details" id="modal-bank-payment-details" data-bank-payment="true"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div></div>
@@ -2991,7 +2991,7 @@ cart.forEach(item => {
 const price = formatCurrency(item.priceCNY * item.qty);
 const el = document.createElement('div');
 el.className = 'cart-item';
-el.innerHTML = `<img src="${productImageCandidates(item)[0]||'./assets/sanad-brand.webp'}" class="cart-item-img" alt=""><div class="cart-item-details"><div class="cart-item-title"></div><div class="cart-item-variant"></div><div class="cart-item-bottom"><div class="cart-item-price">${price.lyd}<small>${'السعر المعروض'} • يوان: ${price.cny} • دولار: ${price.usd}</small></div><div class="quantity-selector" style="padding:2px"><button onclick="updateQty(${item.cartId},-1)">-</button><span style="min-width:20px;font-size:.85rem">${item.qty}</span><button onclick="updateQty(${item.cartId},1)">+</button></div></div></div><i class="fas fa-trash remove-item" onclick="removeItem(${item.cartId})"></i>`;
+el.innerHTML = `<img src="${productImageCandidates(item)[0]||'./assets/sanad-brand.webp'}" class="cart-item-img" alt=""><div class="cart-item-details"><div class="cart-item-title"></div><div class="cart-item-variant"></div><div class="cart-item-bottom"><div class="cart-item-price">${price.lyd}<small>${'السعر المعروض'} • يوان: ${price.cny} • دولار: ${price.usd}</small></div><div class="quantity-selector" style="padding:2px"><button onclick="updateQty(${item.cartId},-1)">-</button><span style="min-width:20px;font-size:.85rem">${item.qty}</span><button onclick="updateQty(${item.cartId},1)">+</button></div></div></div><button type="button" class="remove-item" aria-label="حذف المنتج من السلة" title="حذف المنتج" onclick="removeItem(${item.cartId})"><i class="fas fa-trash" aria-hidden="true"></i></button>`;
 setArabicDisplayText(el.querySelector('.cart-item-title'),item.originalProduct?.title||item.name||item.title||'منتج',12000);setArabicDisplayText(el.querySelector('.cart-item-variant'),`${item.color?`اللون: ${item.color}`:'—'} | ${item.size?`المقاس: ${item.size}`:'—'}${item.skuId?` | SKU ${item.skuId}`:''}`,12000);
 attachProductImageFallback(el.querySelector('.cart-item-img'),item);
 c.appendChild(el);
