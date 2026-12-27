@@ -366,7 +366,30 @@ test('common color and size variants translate locally while numeric dimensions 
   const helpers=new Function(`${html.slice(helperStart,helperEnd)};return {needsUadArabicTranslation,protectUadImmutableValues,restoreUadImmutableValues}`)();
   assert.equal(helpers.needsUadArabicTranslation('XL 12 x 20 cm'),false);
   assert.equal(helpers.needsUadArabicTranslation('Black XL 12 x 20 cm'),true);
+  const validationStart=html.indexOf('function stripUadImmutableValues(text)');
+  const validationEnd=html.indexOf('function uadTranslationStorageKey(source)',validationStart);
+  const validation=new Function(`${html.slice(html.indexOf('const UAD_TRANSLATION_CODE_OR_VALUE='),validationEnd)};return {hasUntranslatedProductText}`)();
+  assert.equal(validation.hasUntranslatedProductText('أحمر Adidas Superstar XL'),false,'Arabic output may preserve a brand/model');
+  assert.equal(validation.hasUntranslatedProductText('أحمر 红色'),true,'Chinese left in output must still be rejected');
+  assert.equal(validation.hasUntranslatedProductText('This product is made from premium materials'),true,'a wholly English result must still be rejected');
   const protectedValue=helpers.protectUadImmutableValues('Black XL 12 x 20 cm SKU1234');
   assert.ok(!protectedValue.masked.includes('12 x 20 cm'));
   assert.equal(helpers.restoreUadImmutableValues(protectedValue.masked,protectedValue.tokens),'Black XL 12 x 20 cm SKU1234');
+});
+
+test('product detail price uses available source prices and displays variable SKU ranges', () => {
+  const start=html.indexOf('function get1688BasePrice('),end=html.indexOf('function get1688FinalPrice(',start);
+  const priceCode=html.slice(start,end);
+  const numberOrNull=value=>value==null||value===''?null:Number.isFinite(Number(value))?Number(value):null;
+  const positiveProductPrice=(...values)=>values.map(numberOrNull).find(value=>value!==null&&value>0)??null;
+  const prices=new Function('numberOrNull','positiveProductPrice',`${priceCode};return {resolveUadDetailPrice}`)(numberOrNull,positiveProductPrice);
+  assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,sourcePriceCNY:12}),{kind:'single',minCNY:12,maxCNY:12},'use a valid source price when priceCNY is null');
+  assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,priceMinCNY:12,priceMaxCNY:28}),{kind:'range',minCNY:12,maxCNY:28},'show the source SKU range rather than claiming the price needs confirmation');
+  assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,priceMinCNY:18,priceMaxCNY:18}),{kind:'single',minCNY:18,maxCNY:18},'collapse an identical min/max to a single available price');
+  assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,sourceListedPriceCNY:9}),{kind:'listed',minCNY:9,maxCNY:9},'retain the search-result price without treating it as a SKU-confirmed cart price');
+  assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,priceMinCNY:12,priceMaxCNY:28},1,{price:22}),{kind:'single',minCNY:22,maxCNY:22},'a selected priced variant wins over the product range');
+  const updater=html.match(/function updateDetailPrice\(\)\{[^\n]+/);
+  assert.ok(updater&&updater[0].includes('resolveUadDetailPrice'),'the detail view must use the shared price resolver');
+  assert.doesNotMatch(updater[0],/السعر يحتاج تأكيد الإدارة/,'do not replace an available source price with the admin-confirmation message');
+  assert.match(html,/sourceListedPriceCNY:priceCNY/,'the search card price must survive the full-details merge as a separate source-listed value');
 });

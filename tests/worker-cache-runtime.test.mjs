@@ -61,6 +61,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
   let mismatchNextItem = false, missingIdentityNextItem = false;
   let failPrimaryTranslation = false;
   let failAllTranslation = false;
+  let failGoogleTranslation = false;
   const translationCalls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
@@ -103,9 +104,14 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     if (url.startsWith('https://translate.googleapis.com/translate_a/single') || url.startsWith('https://translate.google.com/translate_a/single')) {
       const parsed = new URL(url), source = parsed.searchParams.get('q') || '';
       translationCalls.push({ host: parsed.hostname, sl: parsed.searchParams.get('sl'), source });
-      if (failAllTranslation) return new Response('', { status: 429 });
+      if (failAllTranslation || failGoogleTranslation) return new Response('', { status: 429 });
       if (parsed.hostname === 'translate.googleapis.com' && failPrimaryTranslation) return new Response('', { status: 503 });
-      return new Response(JSON.stringify([[ [`مترجم ${source}`, source, null, null] ]]), { status: 200, headers: { 'content-type': 'application/json' } });
+      return new Response(JSON.stringify([[ [`مترجم ${source.replaceAll('红色','أحمر')}`, source, null, null] ]]), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (url.startsWith('https://api.mymemory.translated.net/get')) {
+      const parsed = new URL(url), source = parsed.searchParams.get('q') || '';
+      if (failAllTranslation) return new Response('', { status: 429 });
+      return new Response(JSON.stringify({ responseStatus: 200, responseData: { translatedText: `مترجم ${source.replaceAll('红色','أحمر')}` } }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     if (url.startsWith('https://services.uadstars.com/api/v2/')) {
       assert.ok(!url.includes('/api/v2//'), `malformed UAD endpoint: ${url}`);
@@ -192,7 +198,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.deepEqual(calls, { search: 0, image: 0, item: 0 });
     const translation = await call('translate', 'ordinary-customer', { texts: ['black', 'wall mounted cable organizer', 'اللون: red / 红色'] });
     assert.equal(translation.status, 200);
-    assert.deepEqual(translation.body.translations.map(item => item.text), ['مترجم black', 'مترجم wall mounted cable organizer', 'مترجم اللون: red / 红色']);
+    assert.deepEqual(translation.body.translations.map(item => item.text), ['مترجم black', 'مترجم wall mounted cable organizer', 'مترجم اللون: red / أحمر']);
     assert.ok(translationCalls.some(call => call.sl === 'zh-CN' && call.source.includes('ZXQARABIC000ZXQ')), 'Chinese-English mixed source must be translated once with Arabic masked');
     assert.ok(translation.body.translations[2].text.includes('اللون:'), 'the original Arabic label must be restored exactly');
     failPrimaryTranslation = true;
@@ -200,6 +206,11 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(fallbackTranslation.status, 200);
     assert.ok(translationCalls.some(call => call.host === 'translate.google.com'), 'the secondary Google domain must be attempted after the primary fails');
     failPrimaryTranslation = false;
+    failGoogleTranslation = true;
+    const backupTranslation = await call('translate', 'translation-backup-user', { text: 'Backup provider title' });
+    assert.equal(backupTranslation.status, 200);
+    assert.equal(backupTranslation.body.translations[0].failed, undefined, 'MyMemory must rescue an outage of both Google domains');
+    failGoogleTranslation = false;
     failAllTranslation = true;
     const failedTranslation = await call('translate', 'translation-failure-code-user', { text: 'Provider failure test' });
     assert.equal(failedTranslation.status, 200);

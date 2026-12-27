@@ -216,6 +216,7 @@ function channelNumber(value) {
   throw Object.assign(new Error('المنصة غير مدعومة. اختر 1688 أو تاوباو.'), { status: 400 });
 }
 async function translationCacheKey(source) { return `uad:translation:${await hashKey(JSON.stringify(['ar', source]))}`; }
+function isUsableArabicTranslation(value) { const text = String(value || ''); return /[\u0600-\u06FF]/.test(text) && !/[\u3400-\u4DBF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(text); }
 async function translateTextToArabic(text, env) {
   const source = cleanText(text, 800);
   const containsArabic = /[\u0600-\u06FF]/.test(source);
@@ -224,7 +225,7 @@ async function translateTextToArabic(text, env) {
   const kv = cacheBinding(env);
   const key = await translationCacheKey(source);
   if (kv) {
-    try { const cached = await kv.get(key); if (cached) return { text: cached, cached: true }; } catch (_) {}
+    try { const cached = await kv.get(key); if (cached && isUsableArabicTranslation(cached)) return { text: cached, cached: true }; if (cached) await kv.delete(key); } catch (_) {}
   }
   const arabicTokens = [];
   const masked = source.replace(/[\u0600-\u06FF][\u0600-\u06FF\u064B-\u065F\u0670\u06D6-\u06ED\s،؛:,.!?()\[\]{}-]*/g, value => {
@@ -249,9 +250,23 @@ async function translateTextToArabic(text, env) {
         const payload = await response.json();
         const translated = Array.isArray(payload?.[0]) ? payload[0].map(part => part?.[0] || '').join('').trim() : '';
         if (!translated) throw new Error('translation_empty');
+        if (!isUsableArabicTranslation(translated)) throw new Error('translation_incomplete');
         return translated;
       } catch (error) { lastError = error; }
     }
+    try {
+      const endpoint = new URL('https://api.mymemory.translated.net/get');
+      endpoint.searchParams.set('q', input);
+      endpoint.searchParams.set('langpair', `${language === 'zh-CN' ? 'zh-CN' : 'en'}|ar`);
+      const response = await fetch(endpoint, { signal: AbortSignal.timeout(10000), headers: { accept: 'application/json' } });
+      if (!response.ok) throw new Error(`translation_http_${response.status}`);
+      const payload = await response.json();
+      if (Number(payload?.responseStatus) !== 200) throw new Error(`translation_http_${Number(payload?.responseStatus) || 502}`);
+      const translated = String(payload?.responseData?.translatedText || '').trim();
+      if (!translated) throw new Error('translation_empty');
+      if (!isUsableArabicTranslation(translated)) throw new Error('translation_incomplete');
+      return translated;
+    } catch (error) { lastError = error; }
     throw lastError || new Error('translation_unavailable');
   };
   try {
@@ -263,7 +278,7 @@ async function translateTextToArabic(text, env) {
       if (!translated.includes(token)) return { text: source, cached: false, failed: true, failureCode: 'placeholder_missing' };
       translated = translated.split(token).join(value);
     }
-    if (!translated || !/[\u0600-\u06FF]/.test(translated)) return { text: source, cached: false, failed: true, failureCode: 'arabic_missing' };
+    if (!isUsableArabicTranslation(translated)) return { text: source, cached: false, failed: true, failureCode: 'arabic_missing' };
     if (kv) { try { await kv.put(key, translated, { expirationTtl: 30 * 24 * 60 * 60 }); } catch (_) {} }
     return { text: translated, cached: false };
   } catch (error) {
@@ -281,7 +296,7 @@ async function translateTextsToArabic(texts, env, uid) {
     const containsUntranslatedScript = /[A-Za-z\u3400-\u4DBF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(source);
     if (!source || (containsArabic && !containsUntranslatedScript)) return { miss: false };
     let cached = false;
-    if (kv) { try { cached = Boolean(await kv.get(await translationCacheKey(source))); } catch (_) {} }
+    if (kv) { try { const key=await translationCacheKey(source),value=await kv.get(key);cached=Boolean(value&&isUsableArabicTranslation(value));if(value&&!cached)await kv.delete(key); } catch (_) {} }
     return { miss: !cached, source };
   }));
   const misses = cacheStates.filter(state => state.miss).map(state => state.source);
