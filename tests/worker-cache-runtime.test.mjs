@@ -58,6 +58,8 @@ test('Worker status checks KV without UAD and search/item/image results are shar
   let lastItemChannel = null;
   let lastItemGoodsId = '';
   let qrReads = 0;
+  let failPrimaryTranslation = false;
+  const translationCalls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     if (url === 'https://qr.1688.com/s/dOGXwqFp') {
@@ -66,6 +68,9 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       assert.equal(init.redirect, 'manual', 'QR resolution must not follow untrusted redirects');
       return new Response('wireless1688://ma.m.1688.com/plugin?url=https%3A%2F%2Fm.1688.com%2Foffer%2F1102001089888.html%3Fshare_token%3Dtest', { status: 200, headers: { 'content-type': 'text/plain;charset=GBK' } });
     }
+    if (url === 'https://qr.1688.com/s/multi') return new Response(null, { status: 302, headers: { location: '/s/multi-next' } });
+    if (url === 'https://qr.1688.com/s/multi-next') return new Response(null, { status: 302, headers: { location: 'https://detail.1688.com/offer/998877665544.html' } });
+    if (url === 'https://qr.1688.com/s/unsafe-hop') return new Response(null, { status: 302, headers: { location: 'https://evil.example/offer/998877665544.html' } });
     if (url === 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com') {
       return new Response(JSON.stringify({ keys: [signer.jwk] }), { status: 200, headers: { 'content-type': 'application/json' } });
     }
@@ -77,8 +82,10 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       const uid = decodeURIComponent(endpoint.pathname.split('/').at(-1).replace(/\.json$/, ''));
       return new Response(JSON.stringify(adminUids.has(uid)), { status: 200, headers: { 'content-type': 'application/json' } });
     }
-    if (url.startsWith('https://translate.googleapis.com/translate_a/single')) {
-      const source = new URL(url).searchParams.get('q') || '';
+    if (url.startsWith('https://translate.googleapis.com/translate_a/single') || url.startsWith('https://translate.google.com/translate_a/single')) {
+      const parsed = new URL(url), source = parsed.searchParams.get('q') || '';
+      translationCalls.push({ host: parsed.hostname, sl: parsed.searchParams.get('sl'), source });
+      if (parsed.hostname === 'translate.googleapis.com' && failPrimaryTranslation) return new Response('', { status: 503 });
       return new Response(JSON.stringify([[ [`مترجم ${source}`, source, null, null] ]]), { status: 200, headers: { 'content-type': 'application/json' } });
     }
     if (url.startsWith('https://services.uadstars.com/api/v2/')) {
@@ -159,6 +166,13 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     const translation = await call('translate', 'ordinary-customer', { texts: ['black', 'wall mounted cable organizer', 'اللون: red / 红色'] });
     assert.equal(translation.status, 200);
     assert.deepEqual(translation.body.translations.map(item => item.text), ['مترجم black', 'مترجم wall mounted cable organizer', 'مترجم اللون: red / 红色']);
+    assert.ok(translationCalls.some(call => call.sl === 'zh-CN' && call.source.includes('ZXQARABIC000ZXQ')), 'Chinese-English mixed source must be translated once with Arabic masked');
+    assert.ok(translation.body.translations[2].text.includes('اللون:'), 'the original Arabic label must be restored exactly');
+    failPrimaryTranslation = true;
+    const fallbackTranslation = await call('translate', 'translation-fallback-user', { text: 'Fallback English product title' });
+    assert.equal(fallbackTranslation.status, 200);
+    assert.ok(translationCalls.some(call => call.host === 'translate.google.com'), 'the secondary Google domain must be attempted after the primary fails');
+    failPrimaryTranslation = false;
     assert.equal(translation.body.usage.units, 0, 'translation must never consume UAD units');
     assert.deepEqual(calls, { search: 0, image: 0, item: 0 }, 'translation must not call UAD');
     for (let batch = 0; batch < 4; batch++) {
@@ -231,6 +245,12 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     const unsafeQr = await call('item', 'unsafe-qr-user', { url: 'https://qr.1688.com/s/../../evil' });
     assert.equal(unsafeQr.status, 400, 'QR path traversal must be rejected');
     assert.equal(qrReads, 1, 'invalid QR paths must not be fetched');
+    const multiHopQr = await call('item', 'multi-hop-qr-user', { url: 'https://qr.1688.com/s/multi' });
+    assert.equal(multiHopQr.status, 200, 'trusted QR redirects may follow several hops');
+    assert.equal(lastItemUrl, 'https://detail.1688.com/offer/998877665544.html');
+    const unsafeHopQr = await call('item', 'unsafe-hop-qr-user', { url: 'https://qr.1688.com/s/unsafe-hop' });
+    assert.equal(unsafeHopQr.status, 404, 'redirects to untrusted hosts must not be followed');
+    assert.equal(lastItemUrl, 'https://detail.1688.com/offer/998877665544.html', 'the unsafe target must never be sent to UAD');
     assert.equal(directItem.body.requestId, 'item-2');
     const rangedItem = await call('item', 'item-range-user', { url: 'https://detail.1688.com/offer/item-range.html', channel: 1 });
     assert.equal(rangedItem.body.product.priceCNY, null, 'a lowest SKU must not be guessed as the product price');
@@ -296,7 +316,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '39');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '40');
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -76,31 +76,48 @@ async function resolve1688QrUrl(value) {
   let shortUrl;
   try { shortUrl = new URL(value); } catch (_) { throw Object.assign(new Error('رابط QR غير صالح.'), { status: 400, code: 'invalid_qr_url' }); }
   if (shortUrl.protocol !== 'https:' || shortUrl.hostname.toLowerCase() !== 'qr.1688.com' || !/^\/s\/[A-Za-z0-9_-]{3,80}\/?$/.test(shortUrl.pathname)) throw Object.assign(new Error('رابط QR غير مسموح.'), { status: 400, code: 'invalid_qr_url' });
-  let response;
-  try { response = await fetch(`https://qr.1688.com${shortUrl.pathname}`, { method: 'GET', redirect: 'manual', headers: { accept: 'text/plain,text/html,*/*' }, signal: AbortSignal.timeout(8000) }); }
-  catch (_) { throw Object.assign(new Error('تعذر فتح رابط QR من 1688.'), { status: 502, code: 'qr_resolution_failed' }); }
-  if (response.status >= 300 && response.status < 400) {
-    const location = response.headers.get('location') || '';
-    let target; try { target = new URL(location, 'https://qr.1688.com'); } catch (_) {}
-    if (target && target.protocol === 'https:' && (target.hostname === 'qr.1688.com' || target.hostname === 'm.1688.com' || target.hostname.endsWith('.1688.com')) && /\/offer\//i.test(target.pathname)) return target.href;
-    throw Object.assign(new Error('رابط QR لم يُرجع صفحة منتج 1688 صالحة.'), { status: 400, code: 'qr_product_not_found' });
-  }
-  if (!response.ok) throw Object.assign(new Error('تعذر قراءة رابط QR من 1688.'), { status: 502, code: 'qr_resolution_failed' });
-  const body = await response.text();
-  const appLink = body.match(/wireless1688:\/\/[^\s\"'<>]+/i)?.[0];
-  if (appLink) {
-    try {
-      const appUrl = new URL(appLink);
-      const embedded = appUrl.searchParams.get('url');
-      if (embedded) {
-        const target = new URL(embedded);
+  let current = new URL(`https://qr.1688.com${shortUrl.pathname}`);
+  for (let hop = 0; hop < 5; hop++) {
+    let response;
+    try { response = await fetch(current.href, { method: 'GET', redirect: 'manual', headers: { accept: 'text/plain,text/html,application/xhtml+xml,*/*' }, signal: AbortSignal.timeout(10000) }); }
+    catch (_) { throw Object.assign(new Error('تعذر فتح رابط QR من 1688.'), { status: 502, code: 'qr_resolution_failed' }); }
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location') || '';
+      let target; try { target = new URL(location, current); } catch (_) {}
+      const host = target?.hostname.toLowerCase();
+      if (!target || target.protocol !== 'https:' || !(host === 'qr.1688.com' || host === '1688.com' || host.endsWith('.1688.com'))) break;
+      if (/\/offer\/\d+/i.test(target.pathname)) return target.href;
+      if (host !== 'qr.1688.com' || !/^\/s\/[A-Za-z0-9_-]{3,80}\/?$/.test(target.pathname)) break;
+      current = target;
+      continue;
+    }
+    if (!response.ok) throw Object.assign(new Error('تعذر قراءة رابط QR من 1688.'), { status: 502, code: 'qr_resolution_failed' });
+    let body = await response.text();
+    body = body.replace(/\\\//g, '/').replace(/&amp;/gi, '&').replace(/\\u0026/gi, '&');
+    const appLinks = [...body.matchAll(/wireless1688:\/\/[^\s\"'<>]+/gi)].map(match => match[0]);
+    for (const appLink of appLinks) {
+      try {
+        const appUrl = new URL(appLink);
+        const embedded = appUrl.searchParams.get('url') || appUrl.searchParams.get('target');
+        if (embedded) {
+          const target = new URL(embedded);
+          const host = target.hostname.toLowerCase();
+          if (target.protocol === 'https:' && (host === '1688.com' || host.endsWith('.1688.com')) && /\/offer\/\d+/i.test(target.pathname)) return target.href;
+        }
+      } catch (_) {}
+    }
+    const candidates = body.match(/https?:\/\/(?:[a-z0-9-]+\.)*1688\.com\/[^\s\"'<>\\]+/gi) || [];
+    for (const candidate of candidates) {
+      try {
+        const target = new URL(candidate.replace(/[),;]+$/, ''));
         const host = target.hostname.toLowerCase();
         if (target.protocol === 'https:' && (host === '1688.com' || host.endsWith('.1688.com')) && /\/offer\/\d+/i.test(target.pathname)) return target.href;
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
+    const offerId = body.match(/\/offer\/(\d+)(?:\.html)?/i)?.[1];
+    if (offerId) return `https://detail.1688.com/offer/${offerId}.html`;
+    break;
   }
-  const direct = body.match(/https?:\/\/(?:m\.)?1688\.com\/offer\/\d+[^\s\"'<>]*/i)?.[0];
-  if (direct) { const target = new URL(direct); if (target.protocol === 'https:' && /\/offer\/\d+/i.test(target.pathname)) return target.href; }
   throw Object.assign(new Error('رابط QR لا يحتوي على منتج 1688 قابل للاستخراج.'), { status: 404, code: 'qr_product_not_found' });
 }
 function goodsIdFromItemUrl(value) {
@@ -139,14 +156,43 @@ async function translateTextToArabic(text, env) {
   if (kv) {
     try { const cached = await kv.get(key); if (cached) return { text: cached, cached: true }; } catch (_) {}
   }
+  const arabicTokens = [];
+  const masked = source.replace(/[\u0600-\u06FF][\u0600-\u06FF\u064B-\u065F\u0670\u06D6-\u06ED\s،؛:,.!?()\[\]{}-]*/g, value => {
+    const token = `ZXQARABIC${String(arabicTokens.length).padStart(3, '0')}ZXQ`;
+    arabicTokens.push({ token, value });
+    return token;
+  });
+  const hasHan = /[\u3400-\u4DBF\u4E00-\u9FFF]/.test(masked);
+  const hasLatin = /[A-Za-z]{2,}/.test(masked.replace(/ZXQARABIC\d+ZXQ/g, ''));
+  // Arabic is masked above, so language detection is no longer biased by Arabic labels.
+  // Prefer Chinese when Han text exists; do not translate the whole result twice.
+  const languages = [hasHan ? 'zh-CN' : hasLatin ? 'en' : 'auto'];
+  const translateOnce = async (input, language) => {
+    let lastError;
+    for (const host of ['translate.googleapis.com', 'translate.google.com']) {
+      try {
+        const endpoint = new URL(`https://${host}/translate_a/single`);
+        endpoint.searchParams.set('client', 'gtx'); endpoint.searchParams.set('sl', language);
+        endpoint.searchParams.set('tl', 'ar'); endpoint.searchParams.set('dt', 't'); endpoint.searchParams.set('q', input);
+        const response = await fetch(endpoint, { signal: AbortSignal.timeout(10000), headers: { accept: 'application/json' } });
+        if (!response.ok) throw new Error(`translation_http_${response.status}`);
+        const payload = await response.json();
+        const translated = Array.isArray(payload?.[0]) ? payload[0].map(part => part?.[0] || '').join('').trim() : '';
+        if (!translated) throw new Error('translation_empty');
+        return translated;
+      } catch (error) { lastError = error; }
+    }
+    throw lastError || new Error('translation_unavailable');
+  };
   try {
-    const endpoint = new URL('https://translate.googleapis.com/translate_a/single');
-    endpoint.searchParams.set('client', 'gtx'); endpoint.searchParams.set('sl', 'auto');
-    endpoint.searchParams.set('tl', 'ar'); endpoint.searchParams.set('dt', 't'); endpoint.searchParams.set('q', source);
-    const response = await fetch(endpoint, { signal: AbortSignal.timeout(8000), headers: { accept: 'application/json' } });
-    if (!response.ok) throw new Error(`translation_http_${response.status}`);
-    const payload = await response.json();
-    const translated = Array.isArray(payload?.[0]) ? payload[0].map(part => part?.[0] || '').join('').trim() : '';
+    let translated = masked;
+    for (const language of languages) {
+      translated = await translateOnce(translated, language);
+    }
+    for (const { token, value } of arabicTokens) {
+      if (!translated.includes(token)) return { text: source, cached: false, failed: true };
+      translated = translated.split(token).join(value);
+    }
     if (!translated || !/[\u0600-\u06FF]/.test(translated)) return { text: source, cached: false, failed: true };
     if (kv) { try { await kv.put(key, translated, { expirationTtl: 30 * 24 * 60 * 60 }); } catch (_) {} }
     return { text: translated, cached: false };

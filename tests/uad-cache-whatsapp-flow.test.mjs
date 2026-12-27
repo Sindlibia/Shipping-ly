@@ -47,6 +47,10 @@ test('same UAD 502 query is held for five minutes and manual retry warns about u
   assert.match(keywordSearch, /if\(isUad502\(error\)\)/);
   assert.match(imageSearch, /uadFailureCooldownUntil\(cacheKey\)/);
   assert.match(imageSearch, /if\(isUad502\(error\)&&failureCacheKey\)/);
+  const productLookup = section('window.searchProductByUrl=async function(forceFresh=false,overrideUrl=', 'const uadItemDetailsInFlight=new Map();');
+  assert.match(productLookup, /uadFailureCooldownUntil\(cacheKey\)/);
+  assert.match(productLookup, /if\(isUad502\(error\)\)/);
+  assert.match(productLookup, /window\.searchProductByUrl\(true,url,source\)/);
 });
 
 test('opening a source tab does not trigger a paid search and remote results are not locally filtered', () => {
@@ -245,11 +249,27 @@ test('Arabic display translation covers stored products, selectable values, cart
   assert.match(html, /setArabicDisplayText\(el\.querySelector\(\'.cart-item-variant\'\)/);
   assert.match(html, /button\.dataset\.sourceValue=value/);
   assert.match(html, /dataset\.sourceValue\|\|document\.querySelector/);
-  assert.match(html, /تعذرت الترجمة العربية حالياً/);
+  assert.match(html, /تعذرت الترجمة العربية بعد محاولتين؛ أعد فتح الصفحة للمحاولة مجدداً/);
   assert.match(html, /sanad_ar_translation_v1/);
   assert.doesNotMatch(section('function renderProducts(list, cid)', 'window.retryProductLoad='), /entry\.product\.name=/);
   assert.match(section('function renderUadSourceDetails(product)', 'function renderProductVariantOptions(product)'), /\['اسم المنتج',product\.name/);
   assert.doesNotMatch(section('function renderUadSourceDetails(product)', 'function renderProductVariantOptions(product)'), /\['الاسم الأصلي بالمصدر'/);
+});
+
+test('customer search statuses hide image-provider limits and usage counts', () => {
+  const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
+  assert.match(imageSearch, /const request=\+\+storeSearchRequestSequence,store='taobao',channel=2/);
+  assert.match(imageSearch, /جاري البحث بالصورة…/);
+  assert.match(imageSearch, /عُثر على \$\{data\.records\.length\} نتيجة بالصورة/);
+  assert.doesNotMatch(imageSearch, /بحث الصور في UAD يعمل على Taobao|نتائج البحث بالصورة في Taobao/);
+  assert.doesNotMatch(imageSearch, /data\.usage\?\.units/);
+  assert.doesNotMatch(imageSearch, /imageSearch[^\n]{0,300}1688/);
+  const keywordSearch = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
+  assert.doesNotMatch(keywordSearch, /data\.usage\?\.units/);
+  const productLookup = section('window.searchProductByUrl=async function(forceFresh=false,overrideUrl=', 'const uadItemDetailsInFlight=new Map();');
+  assert.doesNotMatch(productLookup, /data\.usage\?\.units/);
+  const itemDetails = section('async function loadUadSearchResultDetails(searchRow,forceFresh=false)', 'async function prepareUadImage(file)');
+  assert.doesNotMatch(itemDetails, /data\.usage\?\.units/);
 });
 
 test('common color and size variants translate locally while numeric dimensions and XL stay unchanged', () => {
