@@ -303,7 +303,7 @@ test('Arabic display translation covers stored products, selectable values, cart
   assert.match(html, /setArabicDisplayText\(el\.querySelector\(\'.cart-item-title\'\),item\.originalProduct\?\.title/);
   assert.match(html, /setArabicDisplayText\(el\.querySelector\(\'.cart-item-variant\'\)/);
   assert.match(html, /button\.dataset\.sourceValue=value/);
-  assert.match(html, /dataset\.sourceValue\|\|document\.querySelector/);
+  assert.match(html, /button\?\.dataset\.sourceValue\|\|button\?\.textContent/);
   assert.match(html, /تعذر عرض الترجمة حالياً/);
   assert.match(html, /sanad_ar_translation_v1/);
   assert.doesNotMatch(section('function renderProducts(list, cid)', 'window.retryProductLoad='), /entry\.product\.name=/);
@@ -388,8 +388,28 @@ test('product detail price uses available source prices and displays variable SK
   assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,priceMinCNY:18,priceMaxCNY:18}),{kind:'single',minCNY:18,maxCNY:18},'collapse an identical min/max to a single available price');
   assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,sourceListedPriceCNY:9}),{kind:'listed',minCNY:9,maxCNY:9},'retain the search-result price without treating it as a SKU-confirmed cart price');
   assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,priceMinCNY:12,priceMaxCNY:28},1,{price:22}),{kind:'single',minCNY:22,maxCNY:22},'a selected priced variant wins over the product range');
+  assert.equal(prices.resolveUadDetailPrice({priceCNY:19,priceMinCNY:12,priceMaxCNY:28},1,{skuId:'no-sku-price'}).kind,'range','a matched SKU without its own price must not inherit the product-level price');
   const updater=html.match(/function updateDetailPrice\(\)\{[^\n]+/);
   assert.ok(updater&&updater[0].includes('resolveUadDetailPrice'),'the detail view must use the shared price resolver');
   assert.doesNotMatch(updater[0],/السعر يحتاج تأكيد الإدارة/,'do not replace an available source price with the admin-confirmation message');
   assert.match(html,/sourceListedPriceCNY:priceCNY/,'the search card price must survive the full-details merge as a separate source-listed value');
+});
+
+test('selected color and size resolve only to one explicit priced SKU and never guess on ambiguous or missing matches', () => {
+  const start=html.indexOf('function get1688VariantAxes('),end=html.indexOf('function get1688BasePrice(',start);
+  const matcher=new Function(`${html.slice(start,end)};return {get1688VariantForSelection,get1688SkuVariants}`)();
+  const red39={skuId:'red-39',price:31,variantSpecs:{Color:'Red',Size:'39'}},red40={skuId:'red-40',price:33,variantSpecs:{Color:'Red',Size:'40'}},blue39={skuId:'blue-39',price:29,variantSpecs:{Color:'Blue',Size:'39'}};
+  const product={skuDetails:{variants:[red39,red40,blue39]}};
+  assert.equal(matcher.get1688VariantForSelection(product,' Red ','39'),red39,'normalized exact color and size select the source SKU');
+  assert.equal(matcher.get1688VariantForSelection(product,'Red','41'),null,'a size not present in the SKU table is not guessed');
+  assert.equal(matcher.get1688VariantForSelection(product,'','39'),null,'multiple SKUs sharing a size are ambiguous');
+  assert.equal(matcher.get1688VariantForSelection({skuDetails:{variants:[red39,red39]}},'Red','39'),null,'duplicate matching records are not treated as a unique SKU');
+  assert.equal(matcher.get1688VariantForSelection({originalProduct:{skuList:[red39]}},'Red','39'),red39,'raw original SKU records remain a valid fallback when explicit');
+  const updater=html.match(/function updateDetailPrice\(\)\{[^\n]+/)[0];
+  const cart=html.slice(html.indexOf('window.addToCartFromDetail = function(){'),html.indexOf('// ============ WISHLIST',html.indexOf('window.addToCartFromDetail = function(){')));
+  assert.match(updater,/get1688VariantForSelection/);
+  assert.match(updater,/skuSelectionUnmatched/);
+  assert.match(cart,/needsSkuMatch\?null:get1688BasePrice/,'a missing explicit SKU match cannot fall back to a product-level price');
+  assert.match(cart,/skuVariant:selectedVariant\|\|null/,'the matched SKU is retained in the cart');
+  assert.match(html,/updateDetailPrice\(\)\}\}\);/,'changing either selectable option refreshes the displayed price');
 });
