@@ -221,3 +221,15 @@ test('UAD detail labels, SKU choices, description and specifications receive bes
   assert.match(html, /arabicUadAttribute/);
   assert.match(html, /arabicUadOption/);
 });
+
+
+test('home image picker floats above the app and mixed Arabic-Chinese details remain translatable', () => {
+  assert.match(html, /class="modal-overlay image-search-source-modal" id="image-search-source-modal"/);
+  assert.match(html, /\.image-search-source-modal\{z-index:11000/);
+  assert.match(html, /modal\.querySelector\('button'\)\?\.focus\(\)/);
+  assert.match(html, /enterkeyhint="search"/);
+  assert.match(html, /function needsUadArabicTranslation\(text\)/);
+  assert.doesNotMatch(section('function translateUadDetailNode', 'const UAD_ARABIC_LABELS='), /\[\\u0600-\\u06FF\]\.test\(text\)/);
+  assert.match(html, /item\.resolve\(value&&value!==item\.source\?value:item\.source\)/);
+  assert.match(html, /translateUadHtmlDetails\(container\)/);
+});
