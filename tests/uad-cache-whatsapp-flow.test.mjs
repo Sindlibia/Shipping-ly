@@ -153,7 +153,8 @@ test('home UAD searches render in place, discard stale requests, and translate t
   assert.match(keywordSearch, /fetchUadSearchOnce\(cacheKey/);
   assert.match(imageSearch, /const request=\+\+storeSearchRequestSequence/);
   assert.doesNotMatch(section('window.searchHomeCatalog=async function(forceFresh=false)', 'window.openImageSearchPicker ='), /showScreen\(/);
-  assert.match(html, /bulkMapLimit\(pendingTitleTranslations,2/);
+  assert.match(html, /setArabicDisplayText\(titleElement/);
+  assert.doesNotMatch(section('function renderProducts(list, cid)', 'window.retryProductLoad='), /entry\.product\.name=/);
   assert.match(html, /adminManageUadStarsCallable\(\{action:'translate',texts:/);
   assert.match(html, /translateUadHtmlDetails\(htmlBox\)/);
 });
@@ -212,12 +213,13 @@ test('product cards provide a separate safe source link and image results scroll
 test('UAD detail labels, SKU choices, description and specifications receive best-effort Arabic translation', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /function translateUadDetailNode/);
-  assert.match(html, /translateUadDetailNode\(description,p\.description/);
-  assert.match(html, /translateUadDetailNode\(detailTitle,detailTitle\.textContent,1200\)/);
-  assert.match(html, /translateUadDetailNode\(val,text,1000\)/);
-  assert.match(html, /const batch=uadTranslationQueue\.splice\(0,30\)/);
+  assert.match(html, /setArabicDisplayText\(description,p\.description/);
+  assert.match(html, /setArabicDisplayText\(detailTitle,p\.originalProduct\?\.title/);
+  assert.match(html, /setArabicDisplayText\(val,text,1000\)/);
+  assert.match(html, /batch\.length<30/);
   assert.match(html, /16500-elapsed/);
-  assert.match(html, /translateUadDetailNode\(specifications,p\.specifications/);
+  assert.match(html, /chars\+next\.source\.length>11000/);
+  assert.match(html, /setArabicDisplayText\(specifications,p\.specifications/);
   assert.match(html, /arabicUadAttribute/);
   assert.match(html, /arabicUadOption/);
 });
@@ -230,6 +232,41 @@ test('home image picker floats above the app and mixed Arabic-Chinese details re
   assert.match(html, /enterkeyhint="search"/);
   assert.match(html, /function needsUadArabicTranslation\(text\)/);
   assert.doesNotMatch(section('function translateUadDetailNode', 'const UAD_ARABIC_LABELS='), /\[\\u0600-\\u06FF\]\.test\(text\)/);
-  assert.match(html, /item\.resolve\(value&&value!==item\.source\?value:item\.source\)/);
+  assert.match(html, /item\.resolve\(ok\?value:null\)/);
   assert.match(html, /translateUadHtmlDetails\(container\)/);
+});
+
+
+test('Arabic display translation covers stored products, selectable values, cart labels and preserves source objects', () => {
+  assert.match(html, /setArabicDisplayText\(titleElement/);
+  assert.match(html, /setArabicDisplayText\(label,label\.textContent,250\)/);
+  assert.match(html, /setArabicDisplayText\(button,value,300\)/);
+  assert.match(html, /setArabicDisplayText\(el\.querySelector\(\'.cart-item-title\'\),item\.originalProduct\?\.title/);
+  assert.match(html, /setArabicDisplayText\(el\.querySelector\(\'.cart-item-variant\'\)/);
+  assert.match(html, /button\.dataset\.sourceValue=value/);
+  assert.match(html, /dataset\.sourceValue\|\|document\.querySelector/);
+  assert.match(html, /تعذرت الترجمة العربية حالياً/);
+  assert.match(html, /sanad_ar_translation_v1/);
+  assert.doesNotMatch(section('function renderProducts(list, cid)', 'window.retryProductLoad='), /entry\.product\.name=/);
+  assert.match(section('function renderUadSourceDetails(product)', 'function renderProductVariantOptions(product)'), /\['اسم المنتج',product\.name/);
+  assert.doesNotMatch(section('function renderUadSourceDetails(product)', 'function renderProductVariantOptions(product)'), /\['الاسم الأصلي بالمصدر'/);
+});
+
+test('common color and size variants translate locally while numeric dimensions and XL stay unchanged', () => {
+  const start=html.indexOf('const UAD_ARABIC_LABELS=');
+  const end=html.indexOf('function renderUadSourceDetails(product)',start);
+  const labels=new Function(`${html.slice(start,end)};return {arabicUadAttribute,arabicUadOption}`)();
+  assert.equal(labels.arabicUadAttribute('Color'),'اللون');
+  assert.equal(labels.arabicUadOption('Black'),'أسود');
+  assert.equal(labels.arabicUadOption('红色'),'أحمر');
+  assert.equal(labels.arabicUadOption('XL'),'XL');
+  assert.equal(labels.arabicUadOption('大码'),'مقاس كبير');
+  const helperStart=html.indexOf('function hasArabicTitle(text)');
+  const helperEnd=html.indexOf('function uadTranslationStorageKey(source)',helperStart);
+  const helpers=new Function(`${html.slice(helperStart,helperEnd)};return {needsUadArabicTranslation,protectUadImmutableValues,restoreUadImmutableValues}`)();
+  assert.equal(helpers.needsUadArabicTranslation('XL 12 x 20 cm'),false);
+  assert.equal(helpers.needsUadArabicTranslation('Black XL 12 x 20 cm'),true);
+  const protectedValue=helpers.protectUadImmutableValues('Black XL 12 x 20 cm SKU1234');
+  assert.ok(!protectedValue.masked.includes('12 x 20 cm'));
+  assert.equal(helpers.restoreUadImmutableValues(protectedValue.masked,protectedValue.tokens),'Black XL 12 x 20 cm SKU1234');
 });

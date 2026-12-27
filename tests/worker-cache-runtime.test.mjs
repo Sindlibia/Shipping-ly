@@ -156,9 +156,9 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(status.body.cacheHealthy, true);
     assert.equal(status.body.usage.units, 0);
     assert.deepEqual(calls, { search: 0, image: 0, item: 0 });
-    const translation = await call('translate', 'ordinary-customer', { texts: ['black', 'wall mounted cable organizer'] });
+    const translation = await call('translate', 'ordinary-customer', { texts: ['black', 'wall mounted cable organizer', 'اللون: red / 红色'] });
     assert.equal(translation.status, 200);
-    assert.deepEqual(translation.body.translations.map(item => item.text), ['مترجم black', 'مترجم wall mounted cable organizer']);
+    assert.deepEqual(translation.body.translations.map(item => item.text), ['مترجم black', 'مترجم wall mounted cable organizer', 'مترجم اللون: red / 红色']);
     assert.equal(translation.body.usage.units, 0, 'translation must never consume UAD units');
     assert.deepEqual(calls, { search: 0, image: 0, item: 0 }, 'translation must not call UAD');
     for (let batch = 0; batch < 4; batch++) {

@@ -131,7 +131,9 @@ function channelNumber(value) {
 }
 async function translateTextToArabic(text, env) {
   const source = cleanText(text, 800);
-  if (!source || /[\u0600-\u06FF]/.test(source)) return { text: source, cached: true };
+  const containsArabic = /[\u0600-\u06FF]/.test(source);
+  const containsUntranslatedScript = /[A-Za-z\u3400-\u4DBF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(source);
+  if (!source || (containsArabic && !containsUntranslatedScript)) return { text: source, cached: true };
   const kv = cacheBinding(env);
   const key = `uad:translation:${await hashKey(JSON.stringify(['ar', source]))}`;
   if (kv) {
