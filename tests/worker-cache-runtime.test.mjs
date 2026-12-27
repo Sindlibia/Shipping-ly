@@ -57,7 +57,8 @@ test('Worker status checks KV without UAD and search/item/image results are shar
   let lastItemUrl = '';
   let lastItemChannel = null;
   let lastItemGoodsId = '';
-  let qrReads = 0;
+  let qrReads = 0, shareQrReads = 0, mobileFallbackDesktop = 0, mobileFallbackMobile = 0;
+  let mismatchNextItem = false, missingIdentityNextItem = false;
   let failPrimaryTranslation = false;
   let failAllTranslation = false;
   const translationCalls = [];
@@ -69,6 +70,22 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       assert.equal(init.redirect, 'manual', 'QR resolution must not follow untrusted redirects');
       return new Response('wireless1688://ma.m.1688.com/plugin?url=https%3A%2F%2Fm.1688.com%2Foffer%2F1102001089888.html%3Fshare_token%3Dtest', { status: 200, headers: { 'content-type': 'text/plain;charset=GBK' } });
     }
+    if (url === 'https://qr.1688.com/s/ia7DjytP') {
+      shareQrReads++;
+      return new Response(null, { status: 302, headers: { location: 'https://m.1688.com/offer/1109075459003.html?share_token=mobile' } });
+    }
+    if (url === 'https://qr.1688.com/s/mobile-only') {
+      const userAgent = new Headers(init.headers).get('user-agent') || '';
+      if (/Android/.test(userAgent)) {
+        mobileFallbackMobile++;
+        return new Response('wireless1688://ma.m.1688.com/plugin?url=https%3A%2F%2Fm.1688.com%2Foffer%2F1109075459005.html', { status: 200 });
+      }
+      mobileFallbackDesktop++;
+      return new Response('Forbidden', { status: 403 });
+    }
+    if (url === 'https://qr.1688.com/s/non-numeric') return new Response('https://detail.1688.com/offer/not-a-number.html', { status: 200 });
+    if (url === 'https://qr.1688.com/s/auth-required') return new Response('请先登录后查看商品', { status: 200 });
+    if (url === 'https://qr.1688.com/s/oversized') return new Response('x'.repeat(512 * 1024 + 1), { status: 200 });
     if (url === 'https://qr.1688.com/s/multi') return new Response(null, { status: 302, headers: { location: '/s/multi-next' } });
     if (url === 'https://qr.1688.com/s/multi-next') return new Response(null, { status: 302, headers: { location: 'https://detail.1688.com/offer/998877665544.html' } });
     if (url === 'https://qr.1688.com/s/unsafe-hop') return new Response(null, { status: 302, headers: { location: 'https://evil.example/offer/998877665544.html' } });
@@ -118,6 +135,14 @@ test('Worker status checks KV without UAD and search/item/image results are shar
           lastItemGoodsId = params.get('goodsId');
           lastItemChannel = Number(params.get('channel'));
         }
+        if (mismatchNextItem) {
+          mismatchNextItem = false;
+          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: '1109075459007', title: 'Mismatched item', images: ['https://img.example/detail.jpg'], price: 9, detailUrl: lastItemUrl, skuList: [] } }), { status: 200 });
+        }
+        if (missingIdentityNextItem) {
+          missingIdentityNextItem = false;
+          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { title: 'Unverified item', images: ['https://img.example/detail.jpg'], price: 9, detailUrl: '', skuList: [] } }), { status: 200 });
+        }
         if (!lastItemUrl && lastItemChannel === 2 && lastItemGoodsId === 'opaque-taobao-goods-77') {
           return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: {
             goodsId: lastItemGoodsId, title: '女士休闲鞋', titleEn: 'Women casual shoes', images: ['https://img.example/taobao-shoe.jpg'],
@@ -134,11 +159,11 @@ test('Worker status checks KV without UAD and search/item/image results are shar
         if (lastItemChannel === 3) {
           return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'weidian-1', title: 'Weidian partial detail', price: 11.5, detailUrl: 'https://weidian.com/item.html?itemID=weidian-1', inventory: null } }), { status: 200 });
         }
-        if (lastItemUrl.includes('item-range')) {
-          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'item-range', title: 'Variable SKU item', images: ['https://img.example/range.jpg'], price: 10, detailUrl: lastItemUrl, skuList: [{ price: 10 }, { price: 20 }] } }), { status: 200 });
+        if (lastItemUrl.includes('/offer/1900000000001.html')) {
+          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: '1900000000001', title: 'Variable SKU item', images: ['https://img.example/range.jpg'], price: 10, detailUrl: lastItemUrl, skuList: [{ price: 10 }, { price: 20 }] } }), { status: 200 });
         }
-        if (lastItemUrl.includes('item-zero-discount')) {
-          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: 'item-zero-discount', title: 'Valid SKU price', price: 0, detailUrl: lastItemUrl, skuList: [{ skuId: 'one', discountPrice: 0, price: 12 }] } }), { status: 200 });
+        if (lastItemUrl.includes('/offer/1900000000002.html')) {
+          return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: '1900000000002', title: 'Valid SKU price', price: 0, detailUrl: lastItemUrl, skuList: [{ skuId: 'one', discountPrice: 0, price: 12 }] } }), { status: 200 });
         }
         const itemId = lastItemUrl.match(/\/offer\/([^/.]+)/)?.[1] || new URL(lastItemUrl || 'https://x.invalid/').searchParams.get('id') || 'item-1';
         return new Response(JSON.stringify({ ok: true, requestId: `item-${calls.item}`, usage: { units: 1 }, data: { goodsId: itemId, title: 'Item detail', titleEn: 'Item detail', images: ['https://img.example/detail.jpg'], price: 9, detailUrl: lastItemUrl || `https://detail.1688.com/offer/${itemId}.html`, skuList: [] } }), { status: 200 });
@@ -232,45 +257,92 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.ok(monitor.body.monitor.lastSuccess, 'monitor should report a successful mocked UAD request');
     assert.ok([...kv.values.keys()].some(key => key.startsWith('uad:monitor:event:')));
 
-    const item = await call('item', 'item-user', { url: 'https://detail.1688.com/offer/item-1.html', channel: 1 });
-    const itemRepeat = await call('item', 'item-user', { url: 'https://detail.1688.com/offer/item-1.html', channel: 1 });
+    const item = await call('item', 'item-user', { url: 'https://detail.1688.com/offer/1109075459001.html', channel: 1 });
+    const itemRepeat = await call('item', 'item-user', { url: 'https://detail.1688.com/offer/1109075459001.html', channel: 1 });
     assert.equal(item.status, 200);
     assert.equal(item.body.cached, false);
     assert.equal(item.body.usage.units, 1);
-    assert.equal(item.body.product.sourceUrl, 'https://detail.1688.com/offer/item-1.html');
+    assert.equal(item.body.product.sourceUrl, 'https://detail.1688.com/offer/1109075459001.html');
     assert.equal(itemRepeat.body.cached, true);
     assert.equal(itemRepeat.body.usage.units, 0);
     assert.equal(calls.item, 1);
-    const directItem = await call('item', 'direct-item-user', { url: 'https://detail.1688.com/offer/item-2.html', channel: 1 });
+    const directItem = await call('item', 'direct-item-user', { url: 'https://detail.1688.com/offer/1109075459004.html', channel: 1 });
     assert.equal(directItem.status, 200);
-    assert.equal(lastItemUrl, 'https://detail.1688.com/offer/item-2.html', 'the source URL must be POSTed directly to /item');
-    assert.equal(directItem.body.product.id, 'item-2');
+    assert.equal(lastItemUrl, 'https://detail.1688.com/offer/1109075459004.html', 'the canonical source URL must be POSTed directly to /item');
+    assert.equal(directItem.body.product.id, '1109075459004');
     const qrItem = await call('item', 'qr-item-user', { url: 'https://qr.1688.com/s/dOGXwqFp', channel: 1 });
     assert.equal(qrItem.status, 200, JSON.stringify(qrItem.body));
     assert.equal(qrReads, 1, 'the official 1688 short-link host should be resolved exactly once');
-    assert.equal(lastItemUrl, 'https://m.1688.com/offer/1102001089888.html?share_token=test', 'only the verified 1688 product URL should reach UAD');
+    assert.equal(lastItemUrl, 'https://detail.1688.com/offer/1102001089888.html', 'verified short links must become canonical URLs before reaching UAD');
     assert.equal(qrItem.body.product.id, '1102001089888');
+    const fullShare = await call('item', 'full-share-user', { url: '【极速退款、七天无理由退货...】复制￥FYXKthZ00l9af￥，打开【手机阿里】查看：https://qr.1688.com/s/ia7DjytP CZ0817', channel: 1 });
+    assert.equal(fullShare.status, 200, JSON.stringify(fullShare.body));
+    assert.equal(shareQrReads, 1, 'a complete Chinese share payload should resolve its embedded QR URL');
+    assert.equal(lastItemUrl, 'https://detail.1688.com/offer/1109075459003.html');
+    assert.equal(fullShare.body.product.id, '1109075459003');
+    const mobileFallback = await call('item', 'mobile-fallback-user', { url: 'https://qr.1688.com/s/mobile-only', channel: 1 });
+    assert.equal(mobileFallback.status, 200, JSON.stringify(mobileFallback.body));
+    assert.equal(mobileFallbackDesktop, 1);
+    assert.equal(mobileFallbackMobile, 1, 'the alternate attempt must send mobile-compatible headers');
+    assert.equal(lastItemUrl, 'https://detail.1688.com/offer/1109075459005.html');
+    const beforeCodeOnly = calls.item;
+    const codeOnly = await call('item', 'copy-code-only-user', { url: '复制￥FYXKthZ00l9af￥', channel: 1 });
+    assert.equal(codeOnly.status, 400);
+    assert.equal(codeOnly.body.error, 'share_code_requires_app_verification');
+    assert.equal(codeOnly.body.usage.units, 0);
+    assert.equal(calls.item, beforeCodeOnly, 'copy codes must never be forwarded to UAD as IDs or URLs');
+    const malformedQr = await call('item', 'non-numeric-qr-user', { url: 'https://qr.1688.com/s/non-numeric', channel: 1 });
+    assert.equal(malformedQr.status, 404);
+    assert.equal(malformedQr.body.error, 'qr_product_not_found');
+    assert.equal(malformedQr.body.usage.units, 0);
+    const beforeOversized = calls.item;
+    const oversizedQr = await call('item', 'oversized-qr-user', { url: 'https://qr.1688.com/s/oversized', channel: 1 });
+    assert.equal(oversizedQr.status, 502);
+    assert.equal(oversizedQr.body.error, 'qr_response_too_large');
+    assert.equal(oversizedQr.body.usage.units, 0);
+    assert.equal(calls.item, beforeOversized, 'oversized redirect pages must be rejected before UAD');
+    const authQr = await call('item', 'auth-qr-user', { url: 'https://qr.1688.com/s/auth-required', channel: 1 });
+    assert.equal(authQr.status, 403);
+    assert.equal(authQr.body.error, 'product_requires_authentication');
+    assert.equal(authQr.body.usage.units, 0);
     const unsafeQr = await call('item', 'unsafe-qr-user', { url: 'https://qr.1688.com/s/../../evil' });
     assert.equal(unsafeQr.status, 400, 'QR path traversal must be rejected');
+    const malformedDirect = await call('item', 'malformed-direct-user', { url: 'https://detail.1688.com/offer/not-a-number.html', channel: 1 });
+    assert.equal(malformedDirect.status, 400);
+    assert.equal(malformedDirect.body.error, 'unsupported_share_format');
     assert.equal(qrReads, 1, 'invalid QR paths must not be fetched');
     const multiHopQr = await call('item', 'multi-hop-qr-user', { url: 'https://qr.1688.com/s/multi' });
     assert.equal(multiHopQr.status, 200, 'trusted QR redirects may follow several hops');
     assert.equal(lastItemUrl, 'https://detail.1688.com/offer/998877665544.html');
+    const beforeUnsafeRedirect = calls.item;
     const unsafeHopQr = await call('item', 'unsafe-hop-qr-user', { url: 'https://qr.1688.com/s/unsafe-hop' });
-    assert.equal(unsafeHopQr.status, 404, 'redirects to untrusted hosts must not be followed');
+    assert.equal(unsafeHopQr.status, 502, 'redirects to untrusted hosts must not be followed');
+    assert.equal(unsafeHopQr.body.error, 'qr_resolution_failed');
+    assert.equal(unsafeHopQr.body.usage.units, 0);
+    assert.equal(calls.item, beforeUnsafeRedirect, 'short-link resolution failures must never call UAD');
     assert.equal(lastItemUrl, 'https://detail.1688.com/offer/998877665544.html', 'the unsafe target must never be sent to UAD');
     assert.equal(directItem.body.requestId, 'item-2');
-    const rangedItem = await call('item', 'item-range-user', { url: 'https://detail.1688.com/offer/item-range.html', channel: 1 });
+    const rangedItem = await call('item', 'item-range-user', { url: 'https://detail.1688.com/offer/1900000000001.html', channel: 1 });
     assert.equal(rangedItem.body.product.priceCNY, null, 'a lowest SKU must not be guessed as the product price');
     assert.equal(rangedItem.body.product.priceMinCNY, 10);
     assert.equal(rangedItem.body.product.priceMaxCNY, 20);
     assert.equal(rangedItem.body.product.priceVariesBySku, true);
     assert.equal(rangedItem.body.product.sourcePriceCNY, null);
-    const zeroDiscountItem = await call('item', 'zero-discount-user', { url: 'https://detail.1688.com/offer/item-zero-discount.html', channel: 1 });
+    const zeroDiscountItem = await call('item', 'zero-discount-user', { url: 'https://detail.1688.com/offer/1900000000002.html', channel: 1 });
     assert.equal(zeroDiscountItem.status, 200);
     assert.equal(zeroDiscountItem.body.product.priceCNY, 12, 'use the positive SKU price when discountPrice is zero');
     assert.equal(zeroDiscountItem.body.product.priceMinCNY, 12);
     assert.equal(zeroDiscountItem.body.product.priceMaxCNY, 12);
+    mismatchNextItem = true;
+    const mismatchedItem = await call('item', 'mismatched-item-user', { url: 'https://detail.1688.com/offer/1109075459006.html', channel: 1 });
+    assert.equal(mismatchedItem.status, 409);
+    assert.equal(mismatchedItem.body.error, 'item_identity_mismatch');
+    assert.equal(mismatchedItem.body.usage.units, 1, 'a provider mismatch is rejected but accurately records the provider call');
+    missingIdentityNextItem = true;
+    const unverifiedItem = await call('item', 'unverified-item-user', { url: 'https://detail.1688.com/offer/1109075459008.html', channel: 1 });
+    assert.equal(unverifiedItem.status, 409);
+    assert.equal(unverifiedItem.body.error, 'item_identity_unverified');
+    assert.equal(unverifiedItem.body.usage.units, 1);
     const taobaoItem = await call('item', 'taobao-link-user', { url: 'https://item.taobao.com/item.htm?id=tao-1', channel: 1 });
     assert.equal(taobaoItem.status, 200);
     assert.equal(lastItemChannel, 2, 'the source hostname must select Taobao channel even when the client sent channel 1');
@@ -324,7 +396,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '40');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '44');
   } finally {
     globalThis.fetch = originalFetch;
   }

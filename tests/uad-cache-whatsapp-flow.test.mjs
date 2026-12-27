@@ -211,6 +211,40 @@ test('pasting a full Chinese 1688 share payload extracts its QR URL and starts o
   assert.ok(html.includes('raw=extractUadProductUrl(value)'));
 });
 
+test('1688 copy codes alone show app-verification guidance and never fall through to keyword search', async () => {
+  const start = html.indexOf('function extractUad1688ShareCode(value)');
+  const end = html.indexOf('window.openImageSearchPicker =', start);
+  const source = html.slice(start, end);
+  const status = { textContent: '' };
+  const env = new Function('query', 'status', `
+    const homeInput = { value: query };
+    const window = { imageSearchFile: null };
+    let keywordSearches = 0;
+    const $ = id => id === 'home-search' ? homeInput : id === 'home-search-status' ? status : null;
+    const showToast = message => message;
+    ${source}
+    window.search1688Store = () => { keywordSearches++; };
+    return { window, extractUad1688ShareCode, keywordSearches: () => keywordSearches };
+  `)('复制￥FYXKthZ00l9af￥', status);
+  assert.equal(env.extractUad1688ShareCode('复制￥FYXKthZ00l9af￥'), 'FYXKthZ00l9af');
+  assert.equal(await env.window.searchHomeCatalog(), status.textContent);
+  assert.match(status.textContent, /يحتاج التحقق داخل تطبيق 1688/);
+  assert.equal(env.keywordSearches(), 0);
+});
+
+test('full mobile-share text with emoji and brackets extracts only the verified QR link', () => {
+  const start = html.indexOf('function extractUad1688ShareCode(value)');
+  const end = html.indexOf('window.searchHomeCatalog=', start);
+  const helpers = new Function(`${html.slice(start, end)}; return { extractUad1688ShareCode, extractUadProductUrl, normalizeUadProductUrl }`)();
+  const payload = '【极速退款、七天无理由退货…】复制￥FYXKthZ00l9af￥，打开【手机阿里】查看：（📦 https://qr.1688.com/s/ia7DjytP）✨ CZ0817';
+  assert.equal(helpers.extractUad1688ShareCode(payload), 'FYXKthZ00l9af');
+  assert.equal(helpers.extractUadProductUrl(payload), 'https://qr.1688.com/s/ia7DjytP');
+  assert.deepEqual(helpers.normalizeUadProductUrl(payload), { valid: true, url: 'https://qr.1688.com/s/ia7DjytP', platform: '1688', channel: 1 });
+  assert.equal(helpers.extractUad1688ShareCode('￥99￥'), '', 'a plain price must not be mistaken for a share code');
+  assert.equal(helpers.extractUadProductUrl('https://detail.1688.com/offer/1109075459003.html📦'), 'https://detail.1688.com/offer/1109075459003.html');
+  assert.equal(helpers.normalizeUadProductUrl('￥FYXKthZ00l9af￥').valid, false, 'a copy code must never be converted into a URL');
+});
+
 test('product cards provide a separate safe source link and image results scroll into view', () => {
   const cards = section('function renderProducts(list, cid)', 'window.retryProductLoad=');
   const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
