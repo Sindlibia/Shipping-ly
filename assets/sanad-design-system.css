@@ -777,3 +777,22 @@ body.dark-mode #admin-screen .admin-item { background: var(--card-bg); }
   #admin-screen .admin-modal-overlay .modal-content { width: 100%; max-height: calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: 18px; }
   #admin-screen #banner-form-duration { font-size: 16px; }
 }
+
+
+/* Homepage banners break out of both main and screen gutters to reach the app edges. */
+#screen-home { --home-banner-gutter: calc(clamp(24px, 4vw, 64px) + clamp(10px, 1.8vw, 26px)); }
+#screen-home .featured-carousel {
+  width: calc(100% + var(--home-banner-gutter) + var(--home-banner-gutter));
+  max-width: none;
+  margin-inline: calc(0px - var(--home-banner-gutter));
+  gap: 0;
+  scroll-padding-inline: 0;
+}
+#screen-home .featured-slide {
+  flex: 0 0 100%;
+  min-width: 100%;
+  border-radius: 0;
+}
+@media (max-width: 759px) {
+  #screen-home { --home-banner-gutter: 14px; }
+}

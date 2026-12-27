@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { isAdminRecord } = require('../functions/admin-permissions.js');
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const styles = await readFile(new URL('../assets/sanad-design-system.css', import.meta.url), 'utf8');
 const worker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 const rules = JSON.parse(await readFile(new URL('../database.rules.json', import.meta.url), 'utf8'));
 
@@ -71,4 +72,30 @@ test('homepage carousel is visible while flash-sale remains intentionally hidden
   const latestStyleLine = html.split('\n').find(line => line.includes('#screen-home .flash-sale')) || '';
   assert.match(latestStyleLine, /#screen-home \.flash-sale\{display:none!important\}/);
   assert.doesNotMatch(latestStyleLine, /#screen-home \.featured-carousel|#screen-home \.carousel-dots/);
+});
+
+test('homepage banners bleed to the app edges on mobile and desktop, with full-width slides and correct carousel steps', () => {
+  assert.match(styles, /--home-banner-gutter: calc\(clamp\(24px, 4vw, 64px\) \+ clamp\(10px, 1\.8vw, 26px\)\)/);
+  assert.match(styles, /width: calc\(100% \+ var\(--home-banner-gutter\) \+ var\(--home-banner-gutter\)\)/);
+  assert.match(styles, /margin-inline: calc\(0px - var\(--home-banner-gutter\)\)/);
+  assert.match(styles, /#screen-home \{ --home-banner-gutter: 14px; \}/);
+  assert.match(styles, /flex: 0 0 100%;\s*min-width: 100%;\s*border-radius: 0;/);
+  assert.match(html, /function carouselStep\(carousel\)\{[^}]*getComputedStyle\(carousel\)[^}]*\}/);
+  assert.match(html, /const width=carouselStep\(carousel\)/);
+  assert.match(html, /const step=carouselStep\(c\)/);
+});
+
+test('cached or fallback banners render before Firebase returns, and matching banner updates do not blank or restart them', () => {
+  assert.match(html, /const BANNER_CACHE_KEY = 'sanad_public_banners_v1'/);
+  assert.match(html, /function readCachedBanners\(\)/);
+  assert.match(html, /function cacheBanners\(\)/);
+  assert.match(html, /const cachedBanners = readCachedBanners\(\)/);
+  assert.match(html, /products: cachedProducts, banners: cachedBanners \|\| \{\}/);
+  const renderAll = html.match(/function renderAll\(\)\{[\s\S]*?\n\}/)?.[0] || '';
+  assert.ok(renderAll, 'renderAll must exist for synchronous first paint');
+  assert.ok(renderAll.indexOf('state.banners=DEMO_BANNERS') < renderAll.indexOf('renderBanners()'), 'fallback banners must be present before the first banner render');
+  assert.match(html, /if\(bannerSnap\.exists\(\)\) state\.banners = bannerSnap\.val\(\); else state\.banners = DEMO_BANNERS;\s*cacheBanners\(\);/);
+  assert.match(html, /onValue\(ref\(db,'banners'\), snap => \{state\.banners=snap\.exists\(\)\?snap\.val\(\):DEMO_BANNERS;cacheBanners\(\);renderBanners\(\)\}\)/);
+  assert.match(html, /if\(carousel\.dataset\.bannerSignature===signature\)\{scheduleBannerAutoplay\(\);return\}/);
+  assert.match(html, /renderAll\(\);\s*console\.log\('\[SANAD\] Loaded/);
 });

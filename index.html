@@ -1590,7 +1590,7 @@ body.image-picker-open{overflow:hidden}
   refreshInstallStatus();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     // Worker updates take control without a forced page reload; this avoids replaying the startup splash.
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=30', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=31', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1987,19 +1987,23 @@ const LEGACY_DEMO_PRODUCT_SIGNATURES = new Map([
 function isLegacyDemoProduct(product){const key=String(product?.firebaseKey??product?.id??'');const signature=LEGACY_DEMO_PRODUCT_SIGNATURES.get(key);return Boolean(signature&&String(product?.name||'')===signature[0]&&String(product?.image||'')===signature[1])}
 const PRODUCT_CACHE_KEY = 'sanad_public_products_v1';
 const RATE_CACHE_KEY = 'sanad_public_rates_v1';
+const BANNER_CACHE_KEY = 'sanad_public_banners_v1';
 function readCachedProducts(){try{const saved=JSON.parse(localStorage.getItem(PRODUCT_CACHE_KEY)||'[]');return Array.isArray(saved)?saved.filter(p=>p&&p.id!==undefined&&typeof p.name==='string'&&Number.isFinite(Number(p.priceCNY))&&!isLegacyDemoProduct(p)):[]}catch(_){return []}}
 function cacheProducts(products){try{localStorage.setItem(PRODUCT_CACHE_KEY,JSON.stringify(products))}catch(err){console.warn('[SANAD] product cache:',err)}}
 function readCachedRates(){try{const saved=JSON.parse(localStorage.getItem(RATE_CACHE_KEY)||'{}');return{rateLYD:Number(saved.rateLYD)>0?Number(saved.rateLYD):12,rateCNY:Number(saved.rateCNY)>0?Number(saved.rateCNY):6}}catch(_){return{rateLYD:12,rateCNY:6}}}
 function cacheRates(){try{localStorage.setItem(RATE_CACHE_KEY,JSON.stringify({rateLYD:state.rateLYD,rateCNY:state.rateCNY}))}catch(err){console.warn('[SANAD] rate cache:',err)}}
+function readCachedBanners(){try{const saved=JSON.parse(localStorage.getItem(BANNER_CACHE_KEY)||'null');return saved&&typeof saved==='object'&&!Array.isArray(saved)&&Object.values(saved).some(b=>b&&typeof b==='object')?saved:null}catch(_){return null}}
+function cacheBanners(){try{localStorage.setItem(BANNER_CACHE_KEY,JSON.stringify(state.banners||{}))}catch(err){console.warn('[SANAD] banner cache:',err)}}
 const cachedProducts = readCachedProducts();
 const cachedRates = readCachedRates();
+const cachedBanners = readCachedBanners();
 let productLoadStatus = cachedProducts.length ? 'cached' : 'loading';
 const DEFAULT_CHINA_WAREHOUSE = Object.freeze({address:'佛山市南海区里水镇里和路得胜段99号 B1号仓库',phone1:'+8617620978040',phone2:'+8613268383710'});
 const state = {
 	user: null, userData: null, isAdmin: false, adminPermissionResolved: false, adminPermissionPromise: null, adminPermissionError: null, adminOpenPending: false,
 	rateLYD: cachedRates.rateLYD, rateCNY: cachedRates.rateCNY,
 	darkMode: localStorage.getItem('dark_mode') === 'true',
-	wishlist: [], products: cachedProducts, banners: {}, chinaWarehouse: {...DEFAULT_CHINA_WAREHOUSE},
+	wishlist: [], products: cachedProducts, banners: cachedBanners || {}, chinaWarehouse: {...DEFAULT_CHINA_WAREHOUSE},
 	orders: [], revenueResetAt: 0, sortBy: 'default',
 		listeners: [], reviewRating: 0, lastOrderStatuses: {}, calculators: null, customerShipmentRecords: [], shippingCodeHidden: false
 		};
@@ -2499,6 +2503,7 @@ if(rateSnap.exists()){const r = rateSnap.val();if(r.rateLYD) state.rateLYD = r.r
 cacheRates();
 updateExchangeRateDisplay();
 if(bannerSnap.exists()) state.banners = bannerSnap.val(); else state.banners = DEMO_BANNERS;
+cacheBanners();
 if(warehouseSnap?.exists()) state.chinaWarehouse = normalizeChinaWarehouse(warehouseSnap.val());
 state.shippingCodeHidden=shippingCodeVisibilitySnap?.exists()&&shippingCodeVisibilitySnap.val()?.hideFromCustomers===true;
 productSyncHideUnavailable=productSyncVisibilitySnap?.exists()&&productSyncVisibilitySnap.val()?.hideUnavailable===true;
@@ -2523,7 +2528,7 @@ state.listeners.push(onValue(ref(db,'products'), snap => {const entries=snap.exi
 	state.listeners.push(onValue(ref(db,'settings/shippingCodeVisibility'), snap => {state.shippingCodeHidden=snap.exists()&&snap.val()?.hideFromCustomers===true;applyShippingCodeVisibility();if($('admin-hide-shipping-code'))$('admin-hide-shipping-code').checked=state.shippingCodeHidden;if($('admin-shipping-code-visibility-status'))$('admin-shipping-code-visibility-status').textContent=state.shippingCodeHidden?'الحالة الحالية: الكود مخفي عن العملاء.':'الحالة الحالية: الكود ظاهر للعملاء.'},error=>console.warn('[SANAD] shipping code visibility listener:',error)));
 	state.listeners.push(onValue(ref(db,'settings/productSyncVisibility'), snap => {productSyncHideUnavailable=snap.exists()&&snap.val()?.hideUnavailable===true;filterStoreProducts();filterHomeProducts()},error=>console.warn('[SANAD] product sync visibility listener:',error)));
 	state.listeners.push(onValue(ref(db,'settings/chinaWarehouse'), snap => {if(snap.exists()){state.chinaWarehouse=normalizeChinaWarehouse(snap.val());renderChinaWarehouseCard()}}, error => console.warn('[SANAD] warehouse listener:',error)));
-	state.listeners.push(onValue(ref(db,'banners'), snap => {if(snap.exists()){state.banners = snap.val();renderBanners()}}));
+	state.listeners.push(onValue(ref(db,'banners'), snap => {state.banners=snap.exists()?snap.val():DEMO_BANNERS;cacheBanners();renderBanners()}));
 	const updateCalculatorSection=(section,snap)=>{state.calculators=state.calculators&&typeof state.calculators==='object'?state.calculators:{};state.calculators[section]=snap.exists()?snap.val():null;refreshCalculatorUI();if(section==='remittance')calculateRemittanceEstimate();if($('admin-screen')?.classList.contains('show'))loadCalculatorAdminForm()};
 	state.listeners.push(onValue(ref(db,'calculators/shipping'),snap=>updateCalculatorSection('shipping',snap),error=>console.warn('[SANAD] calculator shipping listener:',error)));
 	state.listeners.push(onValue(ref(db,'calculators/transfer'),snap=>updateCalculatorSection('transfer',snap),error=>console.warn('[SANAD] calculator transfer listener:',error)));
@@ -3507,22 +3512,23 @@ knownIds=new Set(visibleRecords.map(([id])=>id));initial=false;
 let bannerAutoplayTimer=null;
 function orderedBanners(){return Object.values(state.banners||{}).filter(b=>b&&typeof b==='object').sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0))}
 function bannerDurationSeconds(banner){const value=Number(banner?.durationSeconds);return Math.max(20,Math.min(86400,Number.isFinite(value)&&value>0?value:20))}
+function carouselStep(carousel){const slide=carousel?.children?.[0];if(!slide)return 0;const styles=getComputedStyle(carousel);return slide.offsetWidth+(parseFloat(styles.columnGap||styles.gap)||0)}
 function scheduleBannerAutoplay(){
 if(bannerAutoplayTimer){clearTimeout(bannerAutoplayTimer);bannerAutoplayTimer=null}
 const carousel=$('featured-carousel'),banners=orderedBanners();
 if(!carousel||carousel.offsetParent===null||document.hidden||carousel.children.length<2||!carousel.children[0])return;
-const width=carousel.children[0].offsetWidth+12;if(width<=12)return;
+const width=carouselStep(carousel);if(width<=0)return;
 const index=Math.max(0,Math.min(banners.length-1,Math.round(Math.abs(carousel.scrollLeft)/width)));
 bannerAutoplayTimer=setTimeout(()=>{
 bannerAutoplayTimer=null;
 if(!carousel.isConnected||carousel.offsetParent===null||document.hidden)return scheduleBannerAutoplay();
-const currentWidth=carousel.children[0]?.offsetWidth+12;if(!currentWidth||currentWidth<=12)return;
+const currentWidth=carouselStep(carousel);if(!currentWidth||currentWidth<=0)return;
 const currentIndex=Math.round(Math.abs(carousel.scrollLeft)/currentWidth);
 carousel.scrollTo({left:-((currentIndex+1)%banners.length)*currentWidth,behavior:'smooth'});
 bannerAutoplayTimer=setTimeout(()=>{bannerAutoplayTimer=null;scheduleBannerAutoplay()},500);
 },bannerDurationSeconds(banners[index])*1000);
 }
-window.updateCarouselDots = function(){const c = $('featured-carousel');if(!c || !c.children[0]) return;const i = Math.round(Math.abs(c.scrollLeft) / (c.children[0].offsetWidth + 12));document.querySelectorAll('.carousel-dot').forEach((d, j) => d.classList.toggle('active', j === i));scheduleBannerAutoplay()};
+window.updateCarouselDots = function(){const c = $('featured-carousel');if(!c || !c.children[0]) return;const step=carouselStep(c);if(step<=0)return;const i = Math.round(Math.abs(c.scrollLeft) / step);document.querySelectorAll('.carousel-dot').forEach((d, j) => d.classList.toggle('active', j === i));scheduleBannerAutoplay()};
 document.addEventListener('visibilitychange',scheduleBannerAutoplay);
 setInterval(()=>{if(!bannerAutoplayTimer)scheduleBannerAutoplay()},1500);
 
@@ -3531,6 +3537,9 @@ const carousel = $('featured-carousel');
 const dots = $('carousel-dots');
 if(!carousel || !dots) return;
 const banners = orderedBanners();
+const signature=JSON.stringify(banners);
+if(carousel.dataset.bannerSignature===signature){scheduleBannerAutoplay();return}
+carousel.dataset.bannerSignature=signature;
 carousel.replaceChildren();
 dots.replaceChildren();
 banners.forEach((b, i) => {
@@ -4621,6 +4630,7 @@ function renderAll(){
 renderProducts(state.products.slice(0, 4), 'home-products');
 filterStoreProducts();
 renderFlash();
+if(!Object.keys(state.banners||{}).length)state.banners=DEMO_BANNERS;
 renderBanners();
 
 calculateRemittanceEstimate();
