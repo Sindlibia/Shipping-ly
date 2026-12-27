@@ -44,7 +44,9 @@ test('the admin exposes separate shipping and remittance settings panels', () =>
   for (const id of ['admin-transfer-enabled', 'admin-remittance-usd-rate', 'admin-remittance-cash-rate', 'admin-remittance-bank-rate', 'admin-remittance-min', 'admin-remittance-max', 'admin-remittance-decimals', 'admin-remittance-show-usd', 'admin-remittance-show-cash', 'admin-remittance-show-bank', 'admin-remittance-active-summary']) {
     assert.match(html, new RegExp(`id="${id}"`), `${id} control exists`);
   }
-  assert.match(remittanceSave, /const cfg=\{enabled:remittanceEnabled,maintenance:current\.maintenance===true,settings:\{rates:/);
+  assert.match(remittanceSave, /priorRates=current\.settings\?\.rates\|\|\{\}/);
+  assert.match(remittanceSave, /settings:\{\.\.\.\(current\.settings\|\|\{\}\),enabledResults/);
+  assert.doesNotMatch(remittanceSave, /usdDeliveryPerCny:/);
   assert.match(html, /set\(ref\(db,'calculators\/remittance'\),cfg\)/);
   assert.match(html, /onValue\(ref\(db,'calculators\/remittance'/);
   assert.match(html, /remittance-calculator-core\.mjs/);

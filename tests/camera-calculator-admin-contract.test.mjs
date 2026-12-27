@@ -27,6 +27,23 @@ test('calculator reads shipping and legacy transfer while saving shipping and re
   assert.doesNotMatch(html, /onValue\(ref\(db,'calculators'\)/);
 });
 
+test('basket, shipping, and remittance FX save independently without replacing sibling configuration', () => {
+  assert.match(html, /await set\(ref\(db, 'settings\/rates'\), \{rateLYD: l, rateCNY: c\}\)/);
+  assert.match(html, /await update\(ref\(db,'calculators\/shipping\/settings'\),patch\)/);
+  assert.match(html, /await update\(ref\(db,'calculators\/remittance\/settings\/rates'\),patch\)/);
+  assert.match(html, /if\(!raw\)continue/);
+  assert.match(html, /id="admin-air-usd-lyd"/);
+  assert.match(html, /id="admin-sea-usd-lyd"/);
+  assert.match(html, /id="admin-remittance-usd-rate"/);
+  assert.match(html, /id="admin-remittance-cash-rate"/);
+  assert.match(html, /id="admin-remittance-bank-rate"/);
+  assert.match(html, /أسعار المنتجات والسلة فقط، ولا تغيّر سعر الشحن أو الحوالة/);
+  assert.doesNotMatch(html, /airUsdToLyd:n\('admin-air-usd-lyd'\)/);
+  assert.doesNotMatch(html, /seaUsdToLyd:n\('admin-sea-usd-lyd'\)/);
+  assert.doesNotMatch(html, /usdDeliveryPerCny:rateValue/);
+  assert.match(html, /settings:\{\.\.\.\(current\.settings\|\|\{\}\),enabledResults/);
+});
+
 test('calculator pricing remains administrator-write-only without a parent read grant', () => {
   assert.equal(rules.calculators['.read'], undefined, 'do not expose all calculator history through a parent read rule');
   assert.equal(rules.calculators['.write'], undefined, 'avoid widening writes at the parent node');
