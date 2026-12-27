@@ -94,7 +94,13 @@ test('cached or fallback banners render before Firebase returns, and matching ba
   const renderAll = html.match(/function renderAll\(\)\{[\s\S]*?\n\}/)?.[0] || '';
   assert.ok(renderAll, 'renderAll must exist for synchronous first paint');
   assert.ok(renderAll.indexOf('state.banners=DEMO_BANNERS') < renderAll.indexOf('renderBanners()'), 'fallback banners must be present before the first banner render');
-  assert.match(html, /if\(bannerSnap\.exists\(\)\) state\.banners = bannerSnap\.val\(\); else state\.banners = DEMO_BANNERS;\s*cacheBanners\(\);/);
+  const bannerLoader = html.match(/async function loadBannersFromFirebase\(\)\{[^\n]*\}/)?.[0] || '';
+  assert.match(bannerLoader, /get\(ref\(db,'banners'\)\)/);
+  assert.match(bannerLoader, /cacheBanners\(\);renderBanners\(\)/);
+  const firebaseLoader = html.match(/async function loadFromFirebase\(\)\{[\s\S]*?\n\}/)?.[0] || '';
+  assert.ok(firebaseLoader, 'bulk Firebase loader must exist');
+  assert.doesNotMatch(firebaseLoader, /ref\(db,'banners'\)/, 'banner retrieval must not wait for bulk product/settings reads');
+  assert.match(html, /hideSplash\(\);\s*loadBannersFromFirebase\(\);\s*const productLoadPromise=/);
   assert.match(html, /onValue\(ref\(db,'banners'\), snap => \{state\.banners=snap\.exists\(\)\?snap\.val\(\):DEMO_BANNERS;cacheBanners\(\);renderBanners\(\)\}\)/);
   assert.match(html, /if\(carousel\.dataset\.bannerSignature===signature\)\{scheduleBannerAutoplay\(\);return\}/);
   assert.match(html, /renderAll\(\);\s*console\.log\('\[SANAD\] Loaded/);
