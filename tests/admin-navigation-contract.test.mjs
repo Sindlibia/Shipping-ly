@@ -13,3 +13,19 @@ test('admin navigation adds concise context without removing current sections or
   assert.match(html, /filterAdminCategory\('store'\)/);
   assert.match(html, /filterAdminCategory\('settings'\)/);
 });
+
+test('admin permission check starts before slow profile work and a pending access click opens after verified success', () => {
+  const authStart=html.indexOf('onAuthStateChanged(auth, async (user) =>');
+  const authEnd=html.indexOf('function updateProfileDisplay()',authStart);
+  const authFlow=html.slice(authStart,authEnd);
+  const permissionStart=authFlow.indexOf('state.adminPermissionPromise=withTimeout(get(ref(db,`admins/${permissionUid}`))');
+  const profileRead=authFlow.indexOf('withTimeout(get(ref(db, `users/${user.uid}`))');
+  assert.ok(permissionStart>=0&&profileRead>permissionStart,'the Firebase admin check must begin before user profile reads and ID assignment');
+  assert.match(authFlow,/await state\.adminPermissionPromise/);
+  assert.match(authFlow,/state\.adminPermissionResolved=true/);
+  const accessStart=html.indexOf('window.requestAdminAccess = function(){');
+  const accessEnd=html.indexOf('window.closeAdmin = function()',accessStart);
+  const access=html.slice(accessStart,accessEnd);
+  assert.match(access,/state\.adminOpenPending=true/,'one click should be retained while verification is in flight');
+  assert.match(authFlow,/if\(state\.adminOpenPending\)\{state\.adminOpenPending=false;if\(state\.isAdmin\)window\.openAdmin\?\.\(\)/,'the panel auto-opens as soon as Firebase confirms admin access');
+});

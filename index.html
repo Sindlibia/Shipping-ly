@@ -1981,7 +1981,7 @@ const cachedRates = readCachedRates();
 let productLoadStatus = cachedProducts.length ? 'cached' : 'loading';
 const DEFAULT_CHINA_WAREHOUSE = Object.freeze({address:'佛山市南海区里水镇里和路得胜段99号 B1号仓库',phone1:'+8617620978040',phone2:'+8613268383710'});
 const state = {
-	user: null, userData: null, isAdmin: false, adminPermissionResolved: false,
+	user: null, userData: null, isAdmin: false, adminPermissionResolved: false, adminPermissionPromise: null, adminPermissionError: null, adminOpenPending: false,
 	rateLYD: cachedRates.rateLYD, rateCNY: cachedRates.rateCNY,
 	darkMode: localStorage.getItem('dark_mode') === 'true',
 	wishlist: [], products: cachedProducts, banners: {}, chinaWarehouse: {...DEFAULT_CHINA_WAREHOUSE},
@@ -1992,6 +1992,7 @@ const state = {
 function requireAdmin(){
   if(state.user && state.adminPermissionResolved && state.isAdmin === true) return true;
   if(!state.user){showToast('سجّل الدخول بحساب المدير أولاً.','error');return false}
+  if(state.adminPermissionError){showToast('تعذر التحقق من صلاحية المدير بسبب الاتصال؛ أعد تحميل الصفحة وحاول مرة أخرى.','error');return false}
   if(!state.adminPermissionResolved){showToast('جاري التحقق من صلاحية المدير من Firebase؛ حدّث الصفحة بعد لحظات إذا استمرت المشكلة.','info');return false}
   showToast('هذا الحساب غير مسجل كمدير في Firebase. تأكد أن admins/'+state.user.uid+' قيمته Boolean true.','error');
   return false;
@@ -2382,13 +2383,27 @@ try{stopUserPresence()}catch(error){console.warn('[SANAD] user presence cleanup:
 try{stopAdminPresenceCount()}catch(error){console.warn('[SANAD] admin presence cleanup:',error)}
 if(!hasLegalConsent()){state.user=null;state.userData=null;state.isAdmin=false;$('login-screen')?.classList.remove('hidden');$('app-container')?.classList.add('hidden');hideSplash();return}
 if(!user){
-state.user = null;state.userData = null;state.isAdmin = false;
+state.user = null; state.userData = null; state.isAdmin = false;
+state.adminPermissionResolved=false;state.adminPermissionPromise=null;state.adminPermissionError=null;state.adminOpenPending=false;
 cart = [];updateBadge();renderCart();
 $('login-screen').classList.remove('hidden');$('app-container').classList.add('hidden');hideSplash();return;
 }
 state.user = user;
 state.adminPermissionResolved = false;
 state.isAdmin = localStorage.getItem('sanad_admin_uid') === user.uid;
+state.adminPermissionError=null;state.adminOpenPending=false;
+const permissionUid=user.uid;
+state.adminPermissionPromise=withTimeout(get(ref(db,`admins/${permissionUid}`)),5000,'صلاحيات المدير').then(adminSnap=>{
+if(auth.currentUser?.uid!==permissionUid)return false;
+state.isAdmin=adminSnap.exists()&&adminSnap.val()===true;state.adminPermissionResolved=true;state.adminPermissionError=null;
+if(state.isAdmin)localStorage.setItem('sanad_admin_uid',permissionUid);else if(localStorage.getItem('sanad_admin_uid')===permissionUid)localStorage.removeItem('sanad_admin_uid');
+updateAdminUI();
+if(state.adminOpenPending){state.adminOpenPending=false;if(state.isAdmin)window.openAdmin?.();else showToast('هذا الحساب غير مسجل كمدير في Firebase.','error')}
+return state.isAdmin;
+}).catch(error=>{
+if(auth.currentUser?.uid===permissionUid){state.adminPermissionError=error;state.adminPermissionResolved=true;state.isAdmin=false;if(localStorage.getItem('sanad_admin_uid')===permissionUid)localStorage.removeItem('sanad_admin_uid');updateAdminUI();if(state.adminOpenPending){state.adminOpenPending=false;showToast('تعذر التحقق من صلاحية المدير؛ تحقق من الاتصال ثم أعد تحميل الصفحة.','error')}}
+console.warn('[SANAD] admin permission check failed:',error);return false;
+});
 startUserPresence(user.uid);
 appNotificationUnsubscribe=attachAppNotificationListener();
 cart = loadCart(user.uid);updateBadge();renderCart();
@@ -2418,7 +2433,7 @@ if(previousShipmentRecords&&entries.some(([id,record])=>previousShipmentRecords.
 previousShipmentRecords=nextRecords;
 state.customerShipmentRecords=entries.map(([id,record])=>({shipmentId:id,...record})).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));renderCustomerShipmentRecords();
 }, error => {console.warn('[SANAD] shipment records listener:',error);renderCustomerShipmentRecords([])}));
-try{const adminSnap = await withTimeout(get(ref(db, `admins/${user.uid}`)),5000,'صلاحيات المدير');state.isAdmin = adminSnap.exists() && adminSnap.val() === true;state.adminPermissionResolved = true;if(state.isAdmin)localStorage.setItem('sanad_admin_uid',user.uid);else if(localStorage.getItem('sanad_admin_uid')===user.uid)localStorage.removeItem('sanad_admin_uid');updateAdminUI()}catch(e){state.adminPermissionResolved = false;updateAdminUI();console.warn('[SANAD] admin check delayed; keeping verified UI state:',e)}
+	await state.adminPermissionPromise;
 if(state.isAdmin){
 let initialOrders=true;let knownOrderIds=new Set();
 const recentOrdersQuery=query(ref(db,'orders'),orderByChild('createdAt'),limitToLast(50));
@@ -3741,6 +3756,7 @@ catch(err){showToast('فشل تصفير الإيرادات: '+(err?.message||'ت
 finally{if(button)button.disabled=false}
 };
 window.requestAdminAccess = function(){
+if(state.user&&!state.adminPermissionResolved&&state.adminPermissionPromise){state.adminOpenPending=true;showToast('سيتم فتح لوحة الإدارة فور تأكيد الصلاحية.','info');return}
 if(requireAdmin()) return openAdmin();
 };
 
