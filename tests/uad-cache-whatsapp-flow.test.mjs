@@ -18,8 +18,8 @@ test('UAD success cache is bounded, expires, and reports local-only cache hits',
   assert.match(html, /UAD_CACHE_MAX_ENTRY_CHARS=220000/);
   assert.match(html, /UAD_CACHE_MAX_TOTAL_CHARS=1200000/);
   assert.match(html, /sanad_uad_success_v1:/);
-  assert.match(html, /نتائج محفوظة • لم يُرسل طلب جديد إلى UAD/);
-  assert.match(html, /button\.textContent='تحديث مباشر من UAD'/);
+  assert.match(html, /نتائج محفوظة في التطبيق/);
+  assert.match(html, /button\.textContent='تحديث النتائج'/);
   assert.doesNotMatch(html, /تحديث حي من UAD \(قد يستهلك وحدات\)/);
 });
 
@@ -40,9 +40,10 @@ test('same UAD 502 query is held for five minutes and manual retry does not reve
   assert.match(html, /UAD_FAILURE_COOLDOWN_MS=5\*60\*1000/);
   assert.match(html, /function isUad502\(error\)/);
   assert.match(html, /function uadFailureCooldownUntil\(key\)/);
-  assert.match(html, /أوقفنا إعادة المحاولة التلقائية لمدة \$\{remaining\} دقيقة؛ لن نعيد الإرسال إلا بطلبك/);
-  assert.match(html, /إعادة المحاولة سترسل طلباً جديداً إلى UAD/);
-  assert.doesNotMatch(html, /إعادة المحاولة سترسل طلباً جديداً إلى UAD[^'`]{0,120}وحد/);
+  assert.match(html, /أوقفنا المحاولات التلقائية لمدة \$\{remaining\} دقيقة؛ اضغط للمحاولة مرة ثانية/);
+  assert.match(html, /تبي تعاود المحاولة توا؟/);
+  const customerCooldown = section('function showUad502Cooldown', 'function uadCacheExpiryLabel');
+  assert.doesNotMatch(customerCooldown, /إعادة المحاولة سترسل طلباً جديداً إلى UAD|قد يستهلك وحدة|UAD/);
   const keywordSearch = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
   const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
   assert.match(keywordSearch, /uadFailureCooldownUntil\(cacheKey\)/);
@@ -88,7 +89,7 @@ test('direct product links render only the matched product card and defer detail
   assert.match(lookup, /renderProducts\(\[product\],'home-search-results'\)/);
   assert.match(lookup, /renderProducts\(\[product\],'store-products'\)/);
   assert.doesNotMatch(lookup, /openProduct\(product\)/);
-  assert.match(html, /اضغط على بطاقته لعرض التفاصيل واختيار اللون أو المواصفة/);
+  assert.match(html, /اضغط على بطاقته لاختيار اللون أو المواصفة/);
 });
 
 test('receipt-bearing confirmation opens the fixed purchases chat after saving and warns about manual attachment', () => {
@@ -198,6 +199,9 @@ test('pasting a full Chinese 1688 share payload extracts its QR URL and starts o
   const helpers = new Function(`${html.slice(start, end)}; return { extractUadProductUrl, normalizeUadProductUrl }`)();
   assert.equal(helpers.extractUadProductUrl(payload), 'https://qr.1688.com/s/dOGXwqFp');
   assert.equal(helpers.normalizeUadProductUrl(payload).url, 'https://qr.1688.com/s/dOGXwqFp');
+  assert.equal(helpers.normalizeUadProductUrl('https://detail.1688.com/offer/123456.html)').url, 'https://detail.1688.com/offer/123456.html');
+  assert.equal(helpers.normalizeUadProductUrl('item.taobao.com/item.htm?id=778899&spm=share').url, 'https://item.taobao.com/item.htm?id=778899');
+  assert.equal(helpers.normalizeUadProductUrl('https://detail.tmall.com/item.htm?id=991122').platform, 'tmall');
   assert.match(payload, /zNpK0s7800Aan/);
   assert.match(payload, /CZ6569/);
   assert.ok(html.includes('function extractUadProductUrl(value)'));
@@ -214,6 +218,14 @@ test('product cards provide a separate safe source link and image results scroll
   assert.ok(cards.includes('sourceLink.onclick=event=>event.stopPropagation()'));
   assert.ok(cards.includes('normalizeUadProductUrl(p.sourceUrl||p.url||'));
   assert.ok(imageSearch.includes("visibleResults?.scrollIntoView({behavior:'smooth',block:'start'})"));
+});
+
+test('product description images render as accessible thumbnails and open in the zoom viewer', () => {
+  assert.match(html, /#detail-description-images img\{width:78px!important;height:78px!important/);
+  assert.match(html, /img\.setAttribute\('role','button'\)/);
+  assert.match(html, /img\.setAttribute\('aria-label','تكبير صورة المنتج'\)/);
+  assert.match(html, /img\.onclick=\(\)=>openZoom\(img\.currentSrc\|\|img\.src\)/);
+  assert.match(html, /img\.onkeydown=event=>\{if\(event\.key==='Enter'\|\|event\.key===' '\)/);
 });
 
 test('UAD detail labels, SKU choices, description and specifications receive best-effort Arabic translation', async () => {
@@ -251,7 +263,7 @@ test('Arabic display translation covers stored products, selectable values, cart
   assert.match(html, /setArabicDisplayText\(el\.querySelector\(\'.cart-item-variant\'\)/);
   assert.match(html, /button\.dataset\.sourceValue=value/);
   assert.match(html, /dataset\.sourceValue\|\|document\.querySelector/);
-  assert.match(html, /تعذرت الترجمة العربية بعد محاولتين؛ أعد فتح الصفحة للمحاولة مجدداً/);
+  assert.match(html, /تعذر عرض الترجمة حالياً/);
   assert.match(html, /sanad_ar_translation_v1/);
   assert.doesNotMatch(section('function renderProducts(list, cid)', 'window.retryProductLoad='), /entry\.product\.name=/);
   assert.match(section('function renderUadSourceDetails(product)', 'function renderProductVariantOptions(product)'), /\['اسم المنتج',product\.name/);
