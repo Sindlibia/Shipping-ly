@@ -43,5 +43,6 @@ test('cart and admin order cards try available product and SKU images before the
   assert.match(html, /product\?\.skuVariant\?\.imgUrl/);
   assert.match(html, /product\?\.originalProduct\?\.images/);
   assert.match(html, /attachProductImageFallback\(el\.querySelector\('\.cart-item-img'\),item\)/);
-  assert.match(html, /productImageCandidates\(firstItem\)\[0\]/);
+  assert.match(html, /productImageCandidates\(adminOrderImageSource\)\[0\]/);
+  assert.match(html, /attachProductImageFallback\(el\.querySelector\('\.admin-order-product-img'\),adminOrderImageSource\)/);
 });
