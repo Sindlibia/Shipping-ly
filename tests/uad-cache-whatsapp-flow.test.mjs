@@ -404,6 +404,8 @@ test('selected color and size resolve only to one explicit priced SKU and never 
   assert.equal(matcher.get1688VariantForSelection(product,'Red','41'),null,'a size not present in the SKU table is not guessed');
   assert.equal(matcher.get1688VariantForSelection(product,'','39'),null,'multiple SKUs sharing a size are ambiguous');
   assert.equal(matcher.get1688VariantForSelection({skuDetails:{variants:[red39,red39]}},'Red','39'),null,'duplicate matching records are not treated as a unique SKU');
+  const workerProduct={variantAxes:[{skuId:'combined-39',price:37,variantSpecs:{Color:'Black and White velvet-White',Size:'39'}},{skuId:'combined-40',price:39,variantSpecs:{Color:'Black and White velvet-White',Size:'40'}}]};
+  assert.equal(matcher.get1688VariantForSelection(workerProduct,'Black and White velvet-White','39'),workerProduct.variantAxes[0],'the Worker app payload exposes normalized SKU records as variantAxes');
   assert.equal(matcher.get1688VariantForSelection({originalProduct:{skuList:[red39]}},'Red','39'),red39,'raw original SKU records remain a valid fallback when explicit');
   const updater=html.match(/function updateDetailPrice\(\)\{[^\n]+/)[0];
   const cart=html.slice(html.indexOf('window.addToCartFromDetail = function(){'),html.indexOf('// ============ WISHLIST',html.indexOf('window.addToCartFromDetail = function(){')));
