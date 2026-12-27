@@ -297,6 +297,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .details-price-main{font-size:1.5rem;font-weight:900;color:var(--lyd-color)}
 .details-price-main small{font-size:.9rem;font-weight:500}
 .details-price-sub{text-align:left;font-size:.85rem;color:var(--text-muted);font-weight:700}
+#detail-price-lyd,#detail-price-sub{direction:ltr;unicode-bidi:isolate}
 .variant-section{margin-bottom:20px}
 .variant-title{font-size:.9rem;font-weight:700;margin-bottom:10px}
 .variant-options{display:flex;gap:10px;flex-wrap:wrap}
@@ -741,9 +742,13 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 .login-legal-consent{margin:12px 0 15px;padding:11px 12px;border:1px solid #E7C6CB;border-radius:12px;background:#FFF7F8;color:#5B2730;font-size:.78rem;line-height:1.65}.login-legal-consent label{display:flex;align-items:flex-start;gap:9px;font-weight:800;cursor:pointer}.login-legal-consent input{width:19px;height:19px;accent-color:#C8102E;flex:none;margin-top:2px}.login-legal-consent a{display:inline-block;margin:4px 0 0 28px;color:#A11227;font-weight:900;text-decoration:underline;text-underline-offset:3px}#login-screen .auth-btn:disabled{opacity:.52;cursor:not-allowed}
 .legal-account-links{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0;font-size:.78rem;font-weight:800}
 .legal-account-links a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.public-service-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 15px}
+.public-service-links a{display:flex;align-items:center;justify-content:center;min-height:38px;padding:7px 9px;border:1px solid #F0C8CE;border-radius:11px;background:#FFF7F8;color:#941225;text-align:center;text-decoration:none;font-size:.75rem;font-weight:900;line-height:1.4}
+.public-service-links a:hover,.public-service-links a:focus-visible{border-color:#C8102E;background:#FFF0F2;outline:2px solid transparent}
 @media(max-width:380px){.legal-consent-card{padding:17px;border-radius:18px}}
 
 .calc-grid select{pointer-events:auto;touch-action:manipulation;appearance:auto;min-height:44px;cursor:pointer}
+.public-service-links a{font-size:.71rem;padding:6px 6px}
 
 .simple-pricing-table{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--bg-alt)}
 .simple-pricing-head,.simple-pricing-table label{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--border);font-size:.82rem;font-weight:800}
@@ -789,6 +794,7 @@ body.image-picker-open{overflow:hidden}
 
 <div class="login-step active" id="login-step-main">
 <div class="login-welcome"><span class="brand-kicker">SANAD • ليبيا</span><h2>أهلاً بيك في سند</h2><p>تسوّق من الصين، وخلي الشحن علينا.</p></div>
+<nav class="public-service-links" aria-label="معلومات عامة عن خدمات سند"><a href="./services/">خدمات سند</a><a href="./services/china-shopping.html">التسوق من الصين</a><a href="./services/order-guide.html">طريقة الطلب</a><a href="./services/shipping-to-libya.html">الشحن إلى ليبيا</a><a href="./services/faq.html">الأسئلة الشائعة</a></nav>
 <button class="auth-btn auth-email" onclick="showLoginStep('email')"><i class="fas fa-envelope"></i> البريد الإلكتروني وكلمة المرور</button>
 <div class="login-notice"><i class="fab fa-whatsapp"></i> عند إنشاء حساب، استخدم رقم واتساب المرتبط بك.</div>
 <div class="login-toggle"><span style="font-size:.75rem;color:#64748B;display:block;margin-top:15px"><i class="fas fa-shield-alt"></i> سجّل الدخول أو أنشئ حساباً لمتابعة طلباتك</span></div>
