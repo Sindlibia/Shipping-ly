@@ -132,10 +132,19 @@ module.exports = (db) => {
     const uid = String(d.customerUid || '').trim();
     if (!uid || uid.length > 128) throw new HttpsError('invalid-argument', 'معرّف العميل مطلوب.');
     if (!(await db.ref(`users/${uid}`).once('value')).exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
+    const orderId = String(d.orderId || '').trim();
+    if (orderId && !/^[A-Za-z0-9_-]{1,120}$/.test(orderId)) throw new HttpsError('invalid-argument', 'معرّف الطلب غير صالح.');
+    let linkedOrder = null;
+    if (orderId) {
+      linkedOrder = (await db.ref(`orders/${orderId}`).once('value')).val();
+      try { accounting.validatePurchaseOrderLink(linkedOrder, uid); }
+      catch (error) { throw new HttpsError('failed-precondition', error.message); }
+    }
     const now = Date.now(); const key = dateKey(now); await dayOpen(key);
     const cfg = (await db.ref('financialAccounting/config').once('value')).val() || {};
     const id = `purchase-${Buffer.from(idem).toString('base64url')}`;
     const record = accounting.buildPurchaseAccountingRecord({ ...d, customerUid: uid }, { rates: cfg.exchangeRates || {}, configVersion: cfg.version || 0, actorUid: actor.uid, id, createdAt: now, dateKey: key });
+    if (linkedOrder) record.orderDisplayId = String(linkedOrder.orderId || orderId).slice(0, 120);
     record.customerName = String(d.customerName || '').trim().slice(0, 120);
     record.payloadDigest = crypto.createHash('sha256').update(JSON.stringify({ customerUid: uid, productName: record.productName, productUrl: record.productUrl,
       orderId: record.orderId, quantity: record.quantity, unitPriceCNY: record.unitPriceCNY, domesticDeliveryCNY: record.domesticDeliveryCNY,

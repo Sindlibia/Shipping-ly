@@ -91,3 +91,9 @@ test('purchase accounting refuses incomplete FX, overcollection, and invalid sha
   assert.throws(() => a.buildPurchaseAccountingRecord({ ...base, collectedCNY: '13' }, { ...meta, rates: { PURCHASE_CNY_USD: '0.14', PURCHASE_CNY_LYD: '0.75' } }), /يتجاوز سعر العميل/);
   assert.throws(() => a.buildPurchaseAccountingRecord({ ...base, mukhtarShareCNY: '-1' }, { ...meta, rates: { PURCHASE_CNY_USD: '0.14', PURCHASE_CNY_LYD: '0.75' } }), /سالباً/);
 });
+
+test('purchase-order linking requires an existing order owned by the selected customer', () => {
+  assert.equal(a.validatePurchaseOrderLink({ uid: 'customer-1', orderId: 'SN-1' }, 'customer-1'), true);
+  assert.throws(() => a.validatePurchaseOrderLink(null, 'customer-1'), /غير موجود/);
+  assert.throws(() => a.validatePurchaseOrderLink({ uid: 'customer-2' }, 'customer-1'), /لا يخص العميل/);
+});

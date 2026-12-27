@@ -85,6 +85,11 @@ function buildPurchaseAccountingRecord(input, { rates, configVersion = 0, actorU
     recordedBy: String(actorUid || ''), notes: String(input.notes || '').slice(0, 1000)
   };
 }
+function validatePurchaseOrderLink(order, customerUid) {
+  if (!order || typeof order !== 'object') throw new Error('الطلب المرتبط غير موجود؛ حدّث قائمة الطلبات وحاول مجدداً.');
+  if (!String(customerUid || '').trim() || String(order.uid || '').trim() !== String(customerUid).trim()) throw new Error('الطلب المرتبط لا يخص العميل المحدد.');
+  return true;
+}
 function summarizePurchases(purchases, dateKey) {
   const rows = (purchases || []).filter((x) => (x.dateKey || tripoliDateKey(x.createdAt || 0)) === dateKey);
   const sum = (key) => decimal(rows.reduce((total, x) => total + units(x[key] || '0'), 0n));
@@ -123,4 +128,4 @@ function summarizeDay(records, dateKey) {
   return { date: dateKey, invoiceCount: invoices.length, paymentCount: payments.length, expenseCount: expenses.length,
     byCurrency, invoiceIds: invoices.map((x) => x.id), paymentIds: payments.map((x) => x.id), expenseIds: expenses.map((x) => x.id) };
 }
-module.exports = { SCALE: String(SCALE), units, decimal, multiply, divide, add, subtract, positive, nonnegative, CURRENCIES, calculateShipping, calculateShippingBreakdown, calculatePurchasing, buildPurchaseAccountingRecord, summarizePurchases, invoiceBalance, makeFxSnapshot, convert, tripoliDateKey, summarizeDay };
+module.exports = { SCALE: String(SCALE), units, decimal, multiply, divide, add, subtract, positive, nonnegative, CURRENCIES, calculateShipping, calculateShippingBreakdown, calculatePurchasing, buildPurchaseAccountingRecord, validatePurchaseOrderLink, summarizePurchases, invoiceBalance, makeFxSnapshot, convert, tripoliDateKey, summarizeDay };
