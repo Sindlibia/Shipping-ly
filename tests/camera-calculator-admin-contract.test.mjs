@@ -13,7 +13,7 @@ test('image search lets the user choose the camera or gallery', () => {
   assert.match(html, /picker\.removeAttribute\('capture'\)/);
   assert.match(html, /id="image-search-input"[^>]*accept="image\/jpeg,image\/png,image\/webp" onchange=/);
   assert.doesNotMatch(html, /id="image-search-input"[^>]*capture=/);
-  assert.match(html, /بحث الصور عبر UAD متاح على Taobao فقط/);
+  assert.doesNotMatch(html, /بحث الصور عبر UAD متاح على Taobao فقط/);
 });
 
 test('calculator reads shipping and legacy transfer while saving shipping and remittance independently', () => {

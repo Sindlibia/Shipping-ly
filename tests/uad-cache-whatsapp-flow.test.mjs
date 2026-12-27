@@ -19,7 +19,8 @@ test('UAD success cache is bounded, expires, and reports local-only cache hits',
   assert.match(html, /UAD_CACHE_MAX_TOTAL_CHARS=1200000/);
   assert.match(html, /sanad_uad_success_v1:/);
   assert.match(html, /نتائج محفوظة • لم يُرسل طلب جديد إلى UAD/);
-  assert.match(html, /تحديث حي من UAD \(قد يستهلك وحدات\)/);
+  assert.match(html, /button\.textContent='تحديث مباشر من UAD'/);
+  assert.doesNotMatch(html, /تحديث حي من UAD \(قد يستهلك وحدات\)/);
 });
 
 test('keyword and image searches cache only complete successful responses, never caught errors', () => {
@@ -35,12 +36,13 @@ test('keyword and image searches cache only complete successful responses, never
   assert.match(imageSearch, /catch\(error\)/);
 });
 
-test('same UAD 502 query is held for five minutes and manual retry warns about unit usage', () => {
+test('same UAD 502 query is held for five minutes and manual retry does not reveal unit usage', () => {
   assert.match(html, /UAD_FAILURE_COOLDOWN_MS=5\*60\*1000/);
   assert.match(html, /function isUad502\(error\)/);
   assert.match(html, /function uadFailureCooldownUntil\(key\)/);
-  assert.match(html, /لن تُرسل محاولة جديدة تلقائياً/);
-  assert.match(html, /إعادة المحاولة سترسل طلباً جديداً إلى UAD وقد تستهلك وحدات/);
+  assert.match(html, /أوقفنا إعادة المحاولة التلقائية لمدة \$\{remaining\} دقيقة؛ لن نعيد الإرسال إلا بطلبك/);
+  assert.match(html, /إعادة المحاولة سترسل طلباً جديداً إلى UAD/);
+  assert.doesNotMatch(html, /إعادة المحاولة سترسل طلباً جديداً إلى UAD[^'`]{0,120}وحد/);
   const keywordSearch = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
   const imageSearch = section('window.searchStoreByImage=async function(event,page=1,forceFresh=false)', '// ============ PRODUCT DETAILS ============');
   assert.match(keywordSearch, /uadFailureCooldownUntil\(cacheKey\)/);
@@ -263,6 +265,12 @@ test('customer search statuses hide image-provider limits and usage counts', () 
   assert.match(imageSearch, /عُثر على \$\{data\.records\.length\} نتيجة بالصورة/);
   assert.doesNotMatch(imageSearch, /بحث الصور في UAD يعمل على Taobao|نتائج البحث بالصورة في Taobao/);
   assert.doesNotMatch(imageSearch, /data\.usage\?\.units/);
+  assert.doesNotMatch(html, /بحث الصور عبر UAD متاح على Taobao فقط/);
+  assert.doesNotMatch(html, /بحث الصور بالصورة عبر UAD متاح على Taobao فقط/);
+  const customerStatus = section('function showUadStatus(status,message,refresh)', 'function uadFailureCooldownUntil(key)');
+  assert.doesNotMatch(customerStatus, /وحدات|وحدة/);
+  const productPreview = section('function refreshChinaProductPreview(index)', 'async function translateChinaProductLabel');
+  assert.doesNotMatch(productPreview, /وحدة|وحدات|الاستخدام المبلّغ عنه|قد يستهلك/);
   assert.doesNotMatch(imageSearch, /imageSearch[^\n]{0,300}1688/);
   const keywordSearch = section('window.search1688Store=async function(page=1,forceFresh=false)', 'window.changeStoreSearchPage=');
   assert.doesNotMatch(keywordSearch, /data\.usage\?\.units/);
