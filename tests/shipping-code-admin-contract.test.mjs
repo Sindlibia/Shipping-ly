@@ -237,7 +237,7 @@ test('orders expose the shipping stages without a return-request workflow', () =
   }
   assert.doesNotMatch(html, /requestOrderReturn|requestOrderReturnCallable|openReturnWhatsApp/);
   assert.doesNotMatch(backend, /exports\.requestOrderReturn/);
-  assert.match(html, /firstItem\.image/);
+  assert.match(html, /productImageCandidates\(orderImageSource\)\[0\]/);
   assert.match(html, /firstItem\.name/);
 });
 

@@ -85,3 +85,11 @@ test('saved order retains product description and source specification options f
   assert.match(html, /description:i\.description\|\|i\.descriptionText\|\|i\.originalProduct\?\.description\|\|''/);
   assert.match(html, /productProperties:\(Array\.isArray\(i\.originalProduct\?\.properties\)\?i\.originalProduct\.properties:Array\.isArray\(i\.productProperties\)\?i\.productProperties:\[\]\)/);
 });
+
+test('My Orders resolves product images from saved SKU, order image arrays, and catalog fallback', () => {
+  assert.match(html, /image:productImageCandidates\(i\)\[0\]\|\|i\.image\|\|i\.images\?\.\[0\]/);
+  assert.match(html, /images:\[\.\.\.new Set\(\[\.\.\.\(Array\.isArray\(i\.images\)\?i\.images:\[\]\),\.\.\.productImageCandidates\(i\)\]\)\]/);
+  assert.match(html, /const orderImageSource=\{\.\.\.catalogImageProduct,\.\.\.\(firstItem\|\|\{\}\)\}/);
+  assert.match(html, /productImageCandidates\(orderImageSource\)\[0\]/);
+  assert.match(html, /attachProductImageFallback\(card\.querySelector\('\.my-order-product-img'\),orderImageSource\)/);
+});
