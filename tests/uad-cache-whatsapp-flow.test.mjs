@@ -235,7 +235,12 @@ test('UAD detail labels, SKU choices, description and specifications receive bes
   assert.match(html, /setArabicDisplayText\(detailTitle,p\.originalProduct\?\.title/);
   assert.match(html, /setArabicDisplayText\(val,text,1000\)/);
   assert.match(html, /batch\.length<30/);
-  assert.match(html, /16500-elapsed/);
+  assert.doesNotMatch(html, /16500-elapsed/);
+  assert.match(html, /uadTranslationQueueFlushing/);
+  assert.match(html, /p\.uadDetailsLoading=true;showToast/);
+  assert.match(html, /جاري تحميل بقية تفاصيل المنتج/);
+  assert.match(html, /const separator='ZXQKEEPHTMLSEP123ZXQ'/);
+  assert.match(html, /groupChars\+nextLength>600/);
   assert.match(html, /chars\+next\.source\.length>11000/);
   assert.match(html, /setArabicDisplayText\(specifications,p\.specifications/);
   assert.match(html, /arabicUadAttribute/);
