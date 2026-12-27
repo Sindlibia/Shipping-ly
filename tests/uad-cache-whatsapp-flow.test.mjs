@@ -231,7 +231,9 @@ test('product description images render as accessible thumbnails and open in the
 test('UAD detail labels, SKU choices, description and specifications receive best-effort Arabic translation', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /function translateUadDetailNode/);
-  assert.match(html, /setArabicDisplayText\(description,p\.description/);
+  assert.match(html, /setArabicDisplayText\(description,descriptionSource,12000\)/);
+  assert.match(html, /sanitize1688Description\(htmlDescriptionSource\)/);
+  assert.match(html, /translateUadHtmlDetails\(htmlBox\)/);
   assert.match(html, /setArabicDisplayText\(detailTitle,p\.originalProduct\?\.title/);
   assert.match(html, /setArabicDisplayText\(val,text,1000\)/);
   assert.match(html, /batch\.length<30/);
@@ -273,6 +275,17 @@ test('Arabic display translation covers stored products, selectable values, cart
   assert.doesNotMatch(section('function renderProducts(list, cid)', 'window.retryProductLoad='), /entry\.product\.name=/);
   assert.match(section('function renderUadSourceDetails(product)', 'function renderProductVariantOptions(product)'), /\['اسم المنتج',product\.name/);
   assert.doesNotMatch(section('function renderUadSourceDetails(product)', 'function renderProductVariantOptions(product)'), /\['الاسم الأصلي بالمصدر'/);
+});
+
+test('HTML product descriptions bypass plain-text translation and preserve sanitized image content', () => {
+  const details = section('const copy=$', 'updateDetailWishlistBtn();');
+  assert.match(html, /function isUadDescriptionHtml\(value\)/);
+  assert.ok(details.includes("htmlDescriptionSource=String(p.descriptionHtml||'').trim()||(descriptionIsHtml?descriptionSource:'')"));
+  assert.match(details, /description\.hidden=true/);
+  assert.doesNotMatch(details, /setArabicDisplayText\(description,p\.description/);
+  assert.match(details, /sanitize1688Description\(htmlDescriptionSource\)/);
+  assert.match(details, /translateUadHtmlDetails\(htmlBox\)/);
+  assert.match(html, /createTreeWalker\(container,NodeFilter\.SHOW_TEXT\)/);
 });
 
 test('customer search statuses hide image-provider limits and usage counts', () => {

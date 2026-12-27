@@ -59,6 +59,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
   let lastItemGoodsId = '';
   let qrReads = 0;
   let failPrimaryTranslation = false;
+  let failAllTranslation = false;
   const translationCalls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
@@ -85,6 +86,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     if (url.startsWith('https://translate.googleapis.com/translate_a/single') || url.startsWith('https://translate.google.com/translate_a/single')) {
       const parsed = new URL(url), source = parsed.searchParams.get('q') || '';
       translationCalls.push({ host: parsed.hostname, sl: parsed.searchParams.get('sl'), source });
+      if (failAllTranslation) return new Response('', { status: 429 });
       if (parsed.hostname === 'translate.googleapis.com' && failPrimaryTranslation) return new Response('', { status: 503 });
       return new Response(JSON.stringify([[ [`مترجم ${source}`, source, null, null] ]]), { status: 200, headers: { 'content-type': 'application/json' } });
     }
@@ -173,6 +175,12 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(fallbackTranslation.status, 200);
     assert.ok(translationCalls.some(call => call.host === 'translate.google.com'), 'the secondary Google domain must be attempted after the primary fails');
     failPrimaryTranslation = false;
+    failAllTranslation = true;
+    const failedTranslation = await call('translate', 'translation-failure-code-user', { text: 'Provider failure test' });
+    assert.equal(failedTranslation.status, 200);
+    assert.equal(failedTranslation.body.translations[0].failed, true);
+    assert.equal(failedTranslation.body.translations[0].failureCode, 'provider_http_429');
+    failAllTranslation = false;
     assert.equal(translation.body.usage.units, 0, 'translation must never consume UAD units');
     assert.deepEqual(calls, { search: 0, image: 0, item: 0 }, 'translation must not call UAD');
     for (let batch = 0; batch < 4; batch++) {

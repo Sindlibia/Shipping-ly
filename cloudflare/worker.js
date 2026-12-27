@@ -190,13 +190,18 @@ async function translateTextToArabic(text, env) {
       translated = await translateOnce(translated, language);
     }
     for (const { token, value } of arabicTokens) {
-      if (!translated.includes(token)) return { text: source, cached: false, failed: true };
+      if (!translated.includes(token)) return { text: source, cached: false, failed: true, failureCode: 'placeholder_missing' };
       translated = translated.split(token).join(value);
     }
-    if (!translated || !/[\u0600-\u06FF]/.test(translated)) return { text: source, cached: false, failed: true };
+    if (!translated || !/[\u0600-\u06FF]/.test(translated)) return { text: source, cached: false, failed: true, failureCode: 'arabic_missing' };
     if (kv) { try { await kv.put(key, translated, { expirationTtl: 30 * 24 * 60 * 60 }); } catch (_) {} }
     return { text: translated, cached: false };
-  } catch (_) { return { text: source, cached: false, failed: true }; }
+  } catch (error) {
+    const message = String(error?.message || '');
+    const status = message.match(/^translation_http_(\d{3})$/)?.[1];
+    const failureCode = status ? `provider_http_${status}` : message === 'translation_empty' ? 'empty_response' : ['TimeoutError', 'AbortError'].includes(error?.name) ? 'timeout' : 'provider_error';
+    return { text: source, cached: false, failed: true, failureCode };
+  }
 }
 async function translateTextsToArabic(texts, env) {
   const results = new Array(texts.length); let cursor = 0;
