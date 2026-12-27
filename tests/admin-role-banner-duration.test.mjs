@@ -55,6 +55,18 @@ test('banner dwell times have a 20-second floor, a safe legacy default, and reta
   assert.doesNotMatch(html, /setInterval\(\(\)\s*=>\s*\{const c = \$\('featured-carousel'\).*?5000\)/s);
 });
 
+test('admin can save video-only banners and the homepage suppresses all text, icons, buttons, and overlays', () => {
+  assert.match(html, /id="banner-form-media-only"/);
+  assert.match(html, /\$\('banner-form-media-only'\)\.checked = b\.mediaOnly === true/);
+  assert.match(html, /mediaOnly:\$\('banner-form-media-only'\)\.checked/);
+  assert.match(html, /data\.mediaOnly && !data\.videoUrl/);
+  assert.match(html, /const mediaOnly = b\.mediaOnly === true/);
+  assert.match(html, /if\(!mediaOnly\)\{\s*content = document\.createElement\('div'\)/);
+  assert.match(html, /if\(!mediaOnly\)\{\s*const icon = document\.createElement\('i'\)/);
+  assert.match(html, /const overlay = mediaOnly \? null : document\.createElement\('div'\)/);
+  assert.match(html, /featured-slide-media-only/);
+});
+
 test('homepage carousel is visible while flash-sale remains intentionally hidden', () => {
   const latestStyleLine = html.split('\n').find(line => line.includes('#screen-home .flash-sale')) || '';
   assert.match(latestStyleLine, /#screen-home \.flash-sale\{display:none!important\}/);

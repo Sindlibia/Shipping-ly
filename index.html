@@ -113,6 +113,7 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .featured-slide-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}
 .featured-slide-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(20,5,10,.78),rgba(200,16,46,.46));z-index:1}
 .featured-slide-content{position:relative;z-index:2}
+.featured-slide-media-only{padding:0}
 .carousel-dots{display:flex;justify-content:center;gap:6px;margin-bottom:20px}
 .carousel-dot{width:6px;height:6px;border-radius:6px;background:var(--border)}
 .carousel-dot.active{width:20px;background:var(--accent)}
@@ -1496,10 +1497,11 @@ body.image-picker-open{overflow:hidden}
 <div class="modal-content">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><h3 style="font-weight:800">إضافة بانر</h3><i class="fas fa-times" style="cursor:pointer;font-size:1.2rem;color:var(--text-muted)" onclick="closeBannerForm()"></i></div>
 <input type="hidden" id="banner-form-id">
-<div class="form-group"><label>العنوان *</label><input type="text" id="banner-form-title" class="form-control"></div>
-<div class="form-group"><label>الوصف *</label><input type="text" id="banner-form-desc" class="form-control"></div>
+<div class="form-group"><label>العنوان (مطلوب عند إظهار النص)</label><input type="text" id="banner-form-title" class="form-control"></div>
+<div class="form-group"><label>الوصف (مطلوب عند إظهار النص)</label><input type="text" id="banner-form-desc" class="form-control"></div>
 <div class="form-group"><label>رابط فيديو عام مباشر (MP4/WebM)</label><input type="url" id="banner-form-video" class="form-control" placeholder="https://example.com/banner.mp4" oninput="window.bannerVideoDataUrl='';document.getElementById('banner-video-file-name').textContent=''"><small style="display:block;color:var(--text-muted);font-size:.72rem;margin-top:5px">استخدم رابط الملف نفسه وليس صفحة مشاركة؛ الرابط العام المباشر يتيح لجميع المستخدمين تحميل الفيديو.</small></div>
 <div class="form-group"><label>أو ارفع فيديو صغير</label><input type="file" id="banner-form-video-file" class="file-input" accept="video/mp4,video/webm" onchange="handleBannerVideoChange(event)"><small style="display:block;color:var(--text-muted);font-size:.72rem;margin-top:5px">الحد الأقصى 1.5MB حتى يعمل بسرعة على الهاتف.</small><div id="banner-video-file-name" style="font-size:.72rem;color:var(--accent);margin-top:5px"></div></div>
+<div class="form-group"><label style="display:flex;align-items:center;gap:9px;cursor:pointer"><input type="checkbox" id="banner-form-media-only" style="width:18px;height:18px"> عرض الفيديو فقط بدون نص أو أيقونة أو زر</label><small style="display:block;color:var(--text-muted);font-size:.72rem;margin-top:5px">يتطلب رابط فيديو أو ملف فيديو؛ عند تفعيله يظهر الفيديو وحده في الصفحة الرئيسية.</small></div>
 <div class="form-group"><label>الأيقونة</label><input type="text" id="banner-form-icon" class="form-control" value="fa-plane"></div>
 <div class="form-group"><label>اللون 1</label><input type="color" id="banner-form-color1" class="form-control" value="#971326" style="padding:5px;height:45px"></div>
 <div class="form-group"><label>اللون 2</label><input type="color" id="banner-form-color2" class="form-control" value="#C8102E" style="padding:5px;height:45px"></div>
@@ -3533,9 +3535,12 @@ carousel.replaceChildren();
 dots.replaceChildren();
 banners.forEach((b, i) => {
 const slide = document.createElement('div');
-slide.className = 'featured-slide';
+const mediaOnly = b.mediaOnly === true;
+slide.className = 'featured-slide' + (mediaOnly ? ' featured-slide-media-only' : '');
 slide.style.background = `linear-gradient(135deg, ${b.color1 || '#971326'}, ${b.color2 || '#C8102E'})`;
-const content = document.createElement('div');
+let content = null;
+if(!mediaOnly){
+content = document.createElement('div');
 content.className = 'featured-slide-content';
 const title = document.createElement('h2');
 title.textContent = String(b.title || '');
@@ -3547,6 +3552,7 @@ button.textContent = String(b.btn || 'اكتشف');
 button.addEventListener('click', event => {event.stopPropagation();try{if(b.action) Function(b.action)()}catch(err){console.warn('[SANAD] banner action:',err)}});
 content.append(title, desc, button);
 slide.appendChild(content);
+}
 const source = String(b.videoUrl || '').trim();
 const isStoredVideo = /^data:video\/(mp4|webm);base64,/i.test(source);
 let isHttpVideo = false;
@@ -3556,14 +3562,17 @@ const video = document.createElement('video');
 video.className = 'featured-slide-video';
 video.autoplay = true;video.muted = true;video.defaultMuted = true;video.loop = true;video.playsInline = true;video.preload = 'metadata';
 video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');video.src = source;
-const overlay = document.createElement('div');overlay.className = 'featured-slide-overlay';
-video.addEventListener('error', () => {console.warn('[SANAD] banner video failed to load for all clients; verify the media URL/format and database read rules', b.id);video.remove();overlay.remove()}, {once:true});
+const overlay = mediaOnly ? null : document.createElement('div');
+if(overlay) overlay.className = 'featured-slide-overlay';
+video.addEventListener('error', () => {console.warn('[SANAD] banner video failed to load for all clients; verify the media URL/format and database read rules', b.id);video.remove();overlay?.remove()}, {once:true});
 video.addEventListener('canplay', () => {const result = video.play();if(result && result.catch) result.catch(() => {})}, {once:true});
-slide.prepend(video);slide.insertBefore(overlay, content);
+slide.prepend(video);if(overlay) slide.insertBefore(overlay, content);
 }
+if(!mediaOnly){
 const icon = document.createElement('i');
 icon.className = `fas ${String(b.icon || 'fa-plane')} fs-icon`;
 slide.appendChild(icon);
+}
 carousel.appendChild(slide);
 const dot = document.createElement('div');
 dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
@@ -4417,7 +4426,7 @@ if(banners.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas f
 banners.forEach(([id, b]) => {
 const el = document.createElement('div');
 el.className = 'admin-item';
- el.innerHTML = `<div style="width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,${b.color1},${b.color2});color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem"><i class="fas ${b.videoUrl ? 'fa-video' : (b.icon || 'fa-image')}"></i></div><div class="admin-item-info"><h4>${b.title}</h4><p>${b.desc}${b.videoUrl ? ' • فيديو خلفية' : ''} • مدة العرض: ${bannerDurationSeconds(b)} ثانية</p></div><div class="admin-item-actions"><button type="button" title="تعديل البانر" aria-label="تعديل البانر" class="admin-icon-btn edit"><i class="fas fa-pen-to-square"></i></button><button type="button" title="حذف البانر" aria-label="حذف البانر" class="admin-icon-btn delete"><i class="fas fa-trash-can"></i></button></div>`;
+ el.innerHTML = `<div style="width:50px;height:50px;border-radius:10px;background:linear-gradient(135deg,${b.color1},${b.color2});color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem"><i class="fas ${b.videoUrl ? 'fa-video' : (b.icon || 'fa-image')}"></i></div><div class="admin-item-info"><h4>${b.title}</h4><p>${b.desc}${b.videoUrl ? ' • فيديو خلفية' : ''}${b.mediaOnly === true ? ' • فيديو فقط بلا نص أو أيقونة' : ''} • مدة العرض: ${bannerDurationSeconds(b)} ثانية</p></div><div class="admin-item-actions"><button type="button" title="تعديل البانر" aria-label="تعديل البانر" class="admin-icon-btn edit"><i class="fas fa-pen-to-square"></i></button><button type="button" title="حذف البانر" aria-label="حذف البانر" class="admin-icon-btn delete"><i class="fas fa-trash-can"></i></button></div>`;
  el.querySelector('.edit')?.addEventListener('click',event=>{event.stopPropagation();openBannerForm(id)});
  el.querySelector('.delete')?.addEventListener('click',event=>{event.stopPropagation();deleteBanner(id)});
 c.appendChild(el);
@@ -4449,6 +4458,7 @@ $('banner-form-btn').value = b.btn;
 $('banner-form-action').value = b.action;
 $('banner-form-order').value = b.order;
 $('banner-form-duration').value = bannerDurationSeconds(b);
+$('banner-form-media-only').checked = b.mediaOnly === true;
 }
 } else {
 $('banner-form-title').value = '';
@@ -4461,6 +4471,7 @@ $('banner-form-btn').value = 'اكتشف';
 $('banner-form-action').value = "showScreen('screen-stores')";
 $('banner-form-order').value = 1;
 $('banner-form-duration').value = 20;
+$('banner-form-media-only').checked = false;
 }
 };
 window.handleBannerVideoChange = function(event){
@@ -4481,8 +4492,9 @@ if(!requireAdmin())return;
 await window.bannerVideoReady;
 const id = $('banner-form-id').value || Date.now();
 const durationInput=Number($('banner-form-duration').value);
-const data = {id,title: $('banner-form-title').value.trim(),desc: $('banner-form-desc').value.trim(),videoUrl: window.bannerVideoDataUrl || $('banner-form-video').value.trim() || '',icon: $('banner-form-icon').value.trim() || 'fa-plane',color1: $('banner-form-color1').value,color2: $('banner-form-color2').value,btn: $('banner-form-btn').value.trim() || 'اكتشف',action: $('banner-form-action').value.trim(),order: parseInt($('banner-form-order').value) || 1,durationSeconds:bannerDurationSeconds({durationSeconds:durationInput})};
-if(!data.title || !data.desc) return showToast('املأ الحقول','error');
+const data = {id,title: $('banner-form-title').value.trim(),desc: $('banner-form-desc').value.trim(),videoUrl: window.bannerVideoDataUrl || $('banner-form-video').value.trim() || '',mediaOnly:$('banner-form-media-only').checked,icon: $('banner-form-icon').value.trim() || 'fa-plane',color1: $('banner-form-color1').value,color2: $('banner-form-color2').value,btn: $('banner-form-btn').value.trim() || 'اكتشف',action: $('banner-form-action').value.trim(),order: parseInt($('banner-form-order').value) || 1,durationSeconds:bannerDurationSeconds({durationSeconds:durationInput})};
+if(data.mediaOnly && !data.videoUrl) return showToast('خيار الفيديو فقط يتطلب إضافة رابط فيديو أو رفع ملف فيديو','error');
+if(!data.mediaOnly && (!data.title || !data.desc)) return showToast('أدخل العنوان والوصف أو فعّل خيار عرض الفيديو فقط','error');
 try{await set(ref(db, `banners/${String(id)}`), data);state.banners[String(id)]=data;showToast('تم حفظ البانر ✓','success');closeBannerForm();loadAdminBanners();renderBanners()}
 catch(err){console.error('[SANAD] save banner:',err);showToast('فشل حفظ البانر: '+(err?.message||'تحقق من صلاحيات المدير والاتصال'),'error')}
 };
