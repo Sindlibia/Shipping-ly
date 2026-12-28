@@ -61,6 +61,6 @@ test('service-worker updates refresh a stale page once after a new controller ta
 });
 
 test('service worker version changes to deliver the fix to installed phones', () => {
-  assert.match(html, /service-worker\.js\?v=34/);
-  assert.match(worker, /sanad-pwa-v34/);
+  assert.match(html, /service-worker\.js\?v=35/);
+  assert.match(worker, /sanad-pwa-v35/);
 });

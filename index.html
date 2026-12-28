@@ -765,6 +765,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
 .image-search-source-modal .btn-primary,.image-search-source-modal .btn-outline{min-height:48px}
 body.image-picker-open{overflow:hidden}
 @keyframes imagePickerPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.shipping-profit-method-card,.shipping-profit-calculator-card{margin:14px 0;padding:16px;border:1px solid rgba(244,63,94,.24);border-radius:18px;background:linear-gradient(145deg,#17121a,#24151e);color:#fff;box-shadow:0 12px 28px rgba(35,12,23,.17)}.shipping-profit-method-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:13px}.shipping-profit-method-header h4,.shipping-profit-calculator-card h4{margin:0 0 5px;color:#fff;font-size:1rem;font-weight:900}.shipping-profit-method-header h4 i,.shipping-profit-calculator-card h4 i{color:#fb7185;margin-inline-end:6px}.shipping-profit-method-header small{color:#d6c9d0;font-size:.75rem}.shipping-profit-categories-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:11px}.shipping-profit-category-card{min-width:0;padding:13px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(10,8,12,.62)}.shipping-profit-category-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 11px;color:#fff;font-size:.9rem;font-weight:900}.shipping-profit-category-heading small{color:#c8b7c1;font-size:.67rem;font-weight:700}.shipping-profit-rate-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.shipping-profit-rate-grid label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#e7dce2;font-size:.68rem;font-weight:800;line-height:1.35}.shipping-profit-rate-grid input{width:100%;min-width:0;box-sizing:border-box;padding:9px 5px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:#0e0b10;color:#fff;font:inherit;font-size:.84rem;font-weight:900;text-align:center;direction:ltr}.shipping-profit-difference{display:flex;align-items:center;justify-content:center;min-height:36px;padding:4px 2px;border:1px solid rgba(251,113,133,.34);border-radius:9px;background:rgba(244,63,94,.14);color:#fb7185;font-size:.84rem;font-weight:900;direction:ltr;white-space:nowrap}.shipping-profit-category-save{margin-top:10px;padding:7px 10px;border:1px solid rgba(251,113,133,.32);border-radius:9px;background:rgba(244,63,94,.1);color:#ffd4dd;font:inherit;font-size:.72rem;font-weight:800;cursor:pointer}.shipping-profit-category-save:hover{background:rgba(244,63,94,.2)}.shipping-profit-method-save{margin-top:12px}.shipping-profit-calculator-card{background:linear-gradient(145deg,#21151d,#16121a)}.shipping-profit-calculator-card .admin-help-text{color:#d6c9d0}.shipping-profit-calc-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.shipping-profit-calc-controls label{display:flex;flex-direction:column;gap:6px;color:#eee;font-size:.78rem;font-weight:800}.shipping-profit-calc-controls .form-control{min-width:0;background:#0e0b10;color:#fff;border-color:rgba(255,255,255,.18)}.shipping-profit-calc-result{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:12px}.shipping-profit-calc-result>div{padding:11px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:rgba(10,8,12,.55)}.shipping-profit-calc-result span{display:block;color:#d6c9d0;font-size:.7rem}.shipping-profit-calc-result strong{display:block;margin-top:5px;color:#fff;font-size:1rem;direction:ltr;text-align:right}.shipping-profit-calc-result .profit-total{border-color:rgba(251,113,133,.4);background:rgba(244,63,94,.13)}.shipping-profit-calc-result .profit-total strong{color:#fb7185}@media(max-width:480px){.shipping-profit-method-card,.shipping-profit-calculator-card{padding:12px}.shipping-profit-method-header{align-items:flex-start}.shipping-profit-method-header .admin-action-btn{width:100%;justify-content:center}.shipping-profit-category-card{padding:10px}.shipping-profit-rate-grid{gap:5px}.shipping-profit-rate-grid label{font-size:.62rem}.shipping-profit-rate-grid input{padding:8px 2px;font-size:.76rem}.shipping-profit-difference{font-size:.74rem}}
 </style>
 <style id="admin-navigation-simplification">
 .admin-navigation-hint{margin:0 4px 8px;color:var(--text-muted);font-size:.72rem;line-height:1.45}
@@ -1393,11 +1394,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
 <div class="admin-panel" id="admin-panel-shipping-profit">
 <div class="admin-toolbar"><h3><i class="fas fa-chart-line" style="color:var(--accent)"></i> أرباحي من الشحن</h3><button class="admin-action-btn secondary" onclick="loadShippingProfitSettings()"><i class="fas fa-sync-alt"></i> تحديث الأسعار</button></div>
-<p class="admin-help-text" style="background:var(--accent-light);color:var(--text-muted);border:1px solid var(--border);border-radius:10px;padding:10px;line-height:1.75">حاسبة داخلية لمقارنة تكلفة الشحن لدى شركة مختار بسعر الشحن لدى شركة سند. النتيجة تخص الشحن فقط، ولا تشمل قيمة المشتريات أو فاتورتها، ولا تفترض مدة أو موعداً ثابتاً للشحن.</p>
+<p class="admin-help-text" style="background:var(--accent-light);color:var(--text-muted);border:1px solid var(--border);border-radius:10px;padding:10px;line-height:1.75">إعداد داخلي لأسعار مختار وسند بالدولار لكل كيلوجرام. الفرق يُحسب تلقائياً، ولا تتغير به أسعار الزبائن أو أرباح المشتريات.</p>
 <div id="admin-shipping-profit-load-status" role="status" aria-live="polite" style="display:none;margin:0 0 12px;padding:10px;border-radius:10px;background:var(--bg-alt);color:var(--text-muted);font-size:.78rem;line-height:1.7"></div>
-<div class="calc-settings-section"><h4><i class="fas fa-sliders"></i> أسعار شركات الشحن (د.ل)</h4><p class="admin-help-text">أدخل السعر لكل وحدة؛ تُحفظ هذه المعدلات في إعدادات الإدارة وتُستخدم في حساب الأرباح.</p><div class="calc-grid"><label><span>مختار — جوي لكل كجم (د.ل)</span><input id="admin-profit-air-mukhtar" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 8.00"></label><label><span>سند — جوي لكل كجم (د.ل)</span><input id="admin-profit-air-sanad" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 11.00"></label><label><span>مختار — بحري لكل CBM (د.ل)</span><input id="admin-profit-sea-mukhtar" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 400.00"></label><label><span>سند — بحري لكل CBM (د.ل)</span><input id="admin-profit-sea-sanad" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 500.00"></label></div><button type="button" class="admin-action-btn success" style="margin-top:12px" onclick="saveShippingProfitSettings()"><i class="fas fa-save"></i> حفظ أسعار مختار وسند</button></div>
-<div class="calc-settings-section"><h4><i class="fas fa-tags"></i> أسعار الوحدة حسب الطريقة والفئة (USD)</h4><p class="admin-help-text">إعدادات الإدارة الخاصة: حصة مختار وربحي الشخصي منفصلان لكل فئة وطريقة. تكلفة النقل الفعلية اختيارية ومستقلة. عدم إدخال سعر يتركه غير مهيأ ولا يُخمن النظام قيمة.</p><div class="calc-grid"><label>طريقة الشحن<select id="shipping-unit-method" class="form-control" onchange="loadShippingUnitPricingForm()"><option value="air">جوي — USD/KG</option><option value="sea">بحري — USD/CBM</option></select></label><label>الفئة<select id="shipping-unit-category" class="form-control" onchange="loadShippingUnitPricingForm()"><option value="normal">بضائع عادية</option><option value="copy">بضائع كوبي</option><option value="electronics">إلكترونيات</option><option value="phones">هواتف محمولة</option><option value="cosmetics">مستحضرات تجميل</option><option value="medical">بضائع طبية</option><option value="heavy">بضائع ثقيلة</option></select></label><label>حصة مختار لكل وحدة USD<input id="shipping-unit-mukhtar" class="form-control" type="number" min="0.0001" step="0.0001"></label><label>ربحي الشخصي لكل وحدة USD<input id="shipping-unit-personal" class="form-control" type="number" min="0" step="0.0001"></label><label>تكلفة النقل الفعلية لكل وحدة USD (اختياري)<input id="shipping-unit-transport" class="form-control" type="number" min="0" step="0.0001"></label></div><div id="shipping-unit-pricing-status" class="admin-help-text" role="status" aria-live="polite">اختر الطريقة والفئة لتحميل أسعارها المحفوظة.</div><button type="button" class="admin-action-btn success" onclick="saveShippingUnitPricing()"><i class="fas fa-save"></i> حفظ أسعار هذه الفئة والطريقة</button></div>
-<div class="calc-settings-section"><h4><i class="fas fa-calculator"></i> احسب ربح الشحنة</h4><div class="calc-grid"><label><span>طريقة الشحن</span><select id="admin-shipping-profit-method" onchange="updateAdminShippingProfitUnit()"><option value="air">جوي</option><option value="sea">بحري</option></select></label><label><span id="admin-shipping-profit-quantity-label">وزن الشحنة (كجم)</span><input id="admin-shipping-profit-quantity" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="أدخل وزن الشحنة"></label></div><p id="admin-shipping-profit-rate-note" class="admin-help-text" style="margin-top:8px">التعرفة المحفوظة: دينار لكل كجم.</p><button type="button" class="admin-action-btn" onclick="calculateAdminShippingProfit()"><i class="fas fa-equals"></i> احسب الربح</button><div id="admin-shipping-profit-result" class="calc-result empty" aria-live="polite" style="margin-top:12px">احفظ الأسعار، ثم أدخل وزن الشحنة لحساب الفرق بين سعر سند وتكلفة مختار.</div></div>
+<section class="shipping-profit-method-card" aria-labelledby="shipping-profit-air-title"><header class="shipping-profit-method-header"><div><h4 id="shipping-profit-air-title"><i class="fas fa-plane"></i> الشحن الجوي — AIR</h4><small>الأسعار بالدولار لكل كيلوجرام (USD/KG)</small></div><button type="button" class="admin-action-btn success" onclick="saveShippingProfitSettings('air')"><i class="fas fa-save"></i> حفظ أسعار الجوي</button></header><div id="shipping-profit-air-categories" class="shipping-profit-categories-grid"></div></section>
+<section class="shipping-profit-method-card" aria-labelledby="shipping-profit-sea-title"><header class="shipping-profit-method-header"><div><h4 id="shipping-profit-sea-title"><i class="fas fa-ship"></i> الشحن البحري — COSCO</h4><small>الأسعار بالدولار لكل كيلوجرام (USD/KG)</small></div><button type="button" class="admin-action-btn success" onclick="saveShippingProfitSettings('sea')"><i class="fas fa-save"></i> حفظ أسعار البحري</button></header><div id="shipping-profit-sea-categories" class="shipping-profit-categories-grid"></div></section>
+<section class="shipping-profit-calculator-card"><h4><i class="fas fa-calculator"></i> حساب تكلفة وربح الشحنة</h4><p class="admin-help-text">اختياري: اختر طريقة وفئة، ثم أدخل الوزن بالكيلوجرام. يحسب الإجمالي من الأسعار المحفوظة بالدولار.</p><div class="shipping-profit-calc-controls"><label>طريقة الشحن<select id="shipping-profit-calc-method" class="form-control" onchange="updateShippingProfitCalculatorCategories()"><option value="air">جوي</option><option value="sea">بحري — COSCO</option></select></label><label>الفئة<select id="shipping-profit-calc-category" class="form-control" onchange="calculateAdminShippingProfit()"></select></label><label>الوزن (كجم)<input id="shipping-profit-calc-weight" class="form-control" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="مثال: 5" oninput="calculateAdminShippingProfit()"></label></div><div id="shipping-profit-calc-result" class="shipping-profit-calc-result" role="status" aria-live="polite">أدخل الوزن واختر فئة لها سعر محفوظ لحساب الإجماليات.</div></section>
 </div>
 
 <div class="admin-panel" id="admin-panel-china-warehouse">
@@ -1610,7 +1611,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       try { if (sessionStorage.getItem(refreshKey)) return; sessionStorage.setItem(refreshKey, '1'); } catch (_) {}
       window.location.reload();
     }, {once:true});
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=34', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=35', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1785,7 +1786,7 @@ import { calculateSellingPrice, parseStructuredText, prepareFileProducts, saveFi
 import { readBulkProductSource } from "./bulk-import-reader.mjs";
 import { buildAdminCustomerLookup, buildAdminShippingCodeRows } from "./shipping-code-admin-core.mjs";
 import { calculateRemittance, resolveRemittanceEnabledResults } from "./remittance-calculator-core.mjs";
-import { calculateShippingProfit as calculateShippingProfitQuote, calculateShippingBreakdown } from "./shipping-profit-core.mjs";
+import { calculateShippingProfitTotals, calculateShippingRateDifference, buildShippingProfitCategoryPatch, calculateShippingBreakdown, SHIPPING_PROFIT_CATEGORIES } from "./shipping-profit-core.mjs";
 import { DEFAULT_KNOWLEDGE_BASE, matchKnowledge, contextualQuestion, normalizeArabic, createConversationContext, updateConversationContext, SMART_RESPONSE_TEMPLATES } from "./sanad-bot-core.mjs";
 import { createSoundController } from "./ui-sound-core.mjs";
 import { countUniqueNotificationViews, isNotificationForUser } from "./notification-core.mjs";
@@ -4019,50 +4020,59 @@ const cfg={...current,enabled:remittanceEnabled,maintenance:current.maintenance=
 try{await set(ref(db,'calculators/remittance'),cfg);refreshRemittanceAdminSummary(cfg);showToast('تم حفظ إعدادات الحوالة وتطبيقها مباشرة ✓','success')}catch(e){showToast('فشل حفظ إعدادات الحوالة: '+e.message,'error')}
 };
 let adminShippingProfitSettings=null;
+function renderShippingProfitCategoryCards(){
+  for(const method of ['air','sea']){
+    const host=$(`shipping-profit-${method}-categories`);if(!host)continue;
+    host.innerHTML=SHIPPING_PROFIT_CATEGORIES[method].map(category=>{
+      const base=`shipping-profit-${method}-${category.id}`;
+      return `<article class="shipping-profit-category-card" data-shipping-profit-category="${method}/${category.id}"><h5 class="shipping-profit-category-heading"><span>${category.label}</span><small>USD / KG</small></h5><div class="shipping-profit-rate-grid"><label>سعر مختار<input id="${base}-mukhtar" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="USD" aria-label="سعر مختار لفئة ${category.label}" oninput="updateShippingProfitCategoryDifference('${method}','${category.id}')"></label><label>سعر سند<input id="${base}-sanad" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="USD" aria-label="سعر سند لفئة ${category.label}" oninput="updateShippingProfitCategoryDifference('${method}','${category.id}')"></label><div><span class="shipping-profit-category-heading" style="display:block;margin:0 0 6px;font-size:.68rem">الفرق</span><output id="${base}-difference" class="shipping-profit-difference" aria-live="polite">—</output></div></div></article>`;
+    }).join('');
+  }
+}
+function shippingProfitInputValue(method,category,side){const input=$(`shipping-profit-${method}-${category}-${side}`);if(input&&String(input.value).trim()!=='')return input.value;return adminShippingProfitSettings?.categoryRates?.[method]?.[category]?.[`${side}UsdPerKg`]??''}
+function formatShippingProfitUsd(value){const amount=Number(value);return `${amount<0?'−':''}$${Math.abs(amount).toFixed(2)}`}
+window.updateShippingProfitCategoryDifference=function(method,category){
+  const output=$(`shipping-profit-${method}-${category}-difference`);if(!output)return;
+  const difference=calculateShippingRateDifference({mukhtarPrice:$(`shipping-profit-${method}-${category}-mukhtar`)?.value,sanadPrice:$(`shipping-profit-${method}-${category}-sanad`)?.value});
+  output.textContent=difference.valid?`${formatShippingProfitUsd(difference.difference)} / KG`:'—';
+};
 window.loadShippingProfitSettings=async function(){
 if(!requireAdmin())return;
-const status=$('admin-shipping-profit-load-status'),result=$('admin-shipping-profit-result');
+const status=$('admin-shipping-profit-load-status');
 if(status){status.style.display='none';status.textContent=''}
-if(result){result.className='calc-result empty';result.textContent='اختر طريقة الشحن وأدخل الوزن أو الحجم ثم احسب الربح.'}
 try{
 const snapshot=await get(ref(db,'calculators/shippingProfit'));
-adminShippingProfitSettings=snapshot.exists()?snapshot.val():null;
-const rates=adminShippingProfitSettings||{};
-const fields={'admin-profit-air-mukhtar':rates.air?.mukhtarRateLYDPerKg,'admin-profit-air-sanad':rates.air?.sanadRateLYDPerKg,'admin-profit-sea-mukhtar':rates.sea?.mukhtarRateLYDPerCbm,'admin-profit-sea-sanad':rates.sea?.sanadRateLYDPerCbm};
-Object.entries(fields).forEach(([id,value])=>{const field=$(id);if(field)field.value=value??''});
-if(status){status.textContent=snapshot.exists()?'تم تحميل أسعار مختار وسند المحفوظة.':'لا توجد أسعار محفوظة بعد؛ أدخل أسعار الشركتين ثم احفظها.';status.style.display='block'}
-window.updateAdminShippingProfitUnit();
+adminShippingProfitSettings=snapshot.exists()?snapshot.val():{};
+renderShippingProfitCategoryCards();
+for(const method of ['air','sea'])for(const category of SHIPPING_PROFIT_CATEGORIES[method])for(const side of ['mukhtar','sanad']){const field=$(`shipping-profit-${method}-${category.id}-${side}`),value=adminShippingProfitSettings?.categoryRates?.[method]?.[category.id]?.[`${side}UsdPerKg`];if(field)field.value=value??''}
+const savedCount=['air','sea'].flatMap(method=>SHIPPING_PROFIT_CATEGORIES[method].map(category=>adminShippingProfitSettings?.categoryRates?.[method]?.[category.id])).filter(Boolean).length;
+if(status){status.textContent=savedCount?`تم تحميل الأسعار المحفوظة بالدولار لعدد ${savedCount} من الفئات. الأسعار القديمة وبقية إعدادات النظام محفوظة كما هي.`:'مافيش أسعار فئات محفوظة بعد؛ أدخل الأسعار يدويًا. القيم القديمة لم تتغير.';status.style.display='block'}
+window.updateShippingProfitCalculatorCategories();
 }catch(error){console.error('[SANAD] load shipping-profit settings:',error);if(status){status.textContent=`تعذر تحميل أسعار أرباح الشحن: ${humanizeSanadError(error,'تحقق من صلاحية المدير والاتصال')}`;status.style.display='block'}}
 };
-window.saveShippingProfitSettings=async function(){
+window.saveShippingProfitSettings=async function(method){
 if(!requireAdmin())return;
-const number=id=>Number.parseFloat(String($(id)?.value??'').trim());
-const values={airMukhtar:number('admin-profit-air-mukhtar'),airSanad:number('admin-profit-air-sanad'),seaMukhtar:number('admin-profit-sea-mukhtar'),seaSanad:number('admin-profit-sea-sanad')};
-const labels={airMukhtar:'سعر مختار الجوي لكل كجم',airSanad:'سعر سند الجوي لكل كجم',seaMukhtar:'سعر مختار البحري لكل CBM',seaSanad:'سعر سند البحري لكل CBM'};
-const missing=Object.entries(values).filter(([,value])=>!Number.isFinite(value)||value<=0).map(([key])=>labels[key]);
-if(missing.length)return showToast('أدخل أسعاراً صحيحة أكبر من صفر: '+missing.join('، '),'error');
-const config={air:{mukhtarRateLYDPerKg:values.airMukhtar,sanadRateLYDPerKg:values.airSanad},sea:{mukhtarRateLYDPerCbm:values.seaMukhtar,sanadRateLYDPerCbm:values.seaSanad},updatedAt:Date.now(),updatedBy:state.user.uid};
-const button=$('admin-panel-shipping-profit')?.querySelector('.admin-action-btn.success');if(button){button.disabled=true}
-try{await set(ref(db,'calculators/shippingProfit'),config);adminShippingProfitSettings=config;showToast('تم حفظ أسعار مختار وسند في إعدادات الإدارة ✓','success');window.calculateAdminShippingProfit()}
+const values=Object.fromEntries((SHIPPING_PROFIT_CATEGORIES[method]||[]).map(category=>[category.id,{mukhtar:$(`shipping-profit-${method}-${category.id}-mukhtar`)?.value??'',sanad:$(`shipping-profit-${method}-${category.id}-sanad`)?.value??''}]));
+let prepared;try{prepared=buildShippingProfitCategoryPatch({method,values,settings:adminShippingProfitSettings||{},actorUid:state.user.uid,now:Date.now()})}catch(error){return showToast(error?.message||'تحقق من أسعار الشحن المدخلة.','error')}
+const {updates,settings:nextSettings}=prepared;
+const button=$(`admin-panel-shipping-profit`)?.querySelector(`.shipping-profit-method-card[aria-labelledby="shipping-profit-${method}-title"] .admin-action-btn.success`);if(button)button.disabled=true;
+try{await update(ref(db,'calculators/shippingProfit'),updates);adminShippingProfitSettings=nextSettings;for(const category of SHIPPING_PROFIT_CATEGORIES[method])window.updateShippingProfitCategoryDifference(method,category.id);window.calculateAdminShippingProfit();showToast(`تم حفظ أسعار ${method==='air'?'الشحن الجوي':'الشحن البحري'} بالدولار ✓`,'success')}
 catch(error){console.error('[SANAD] save shipping-profit settings:',error);showToast('تعذر حفظ الأسعار: '+(error?.message||'تحقق من قواعد Firebase والاتصال'),'error')}
 finally{if(button)button.disabled=false}
 };
-window.updateAdminShippingProfitUnit=function(){
-const method=$('admin-shipping-profit-method')?.value||'air',label=$('admin-shipping-profit-quantity-label'),field=$('admin-shipping-profit-quantity'),note=$('admin-shipping-profit-rate-note');
-if(label)label.textContent=method==='air'?'وزن الشحنة (كجم)':'حجم الشحنة (CBM)';
-if(field){field.placeholder=method==='air'?'أدخل الوزن بالكيلوجرام':'أدخل الحجم بالمتر المكعب';field.value=''}
-if(note)note.textContent=method==='air'?'المقارنة: دينار لكل كجم × الوزن الإجمالي.':'المقارنة: دينار لكل CBM × الحجم الإجمالي.';
-const result=$('admin-shipping-profit-result');if(result){result.className='calc-result empty';result.textContent=method==='air'?'أدخل وزن الشحنة لحساب الفرق بين سعر سند وتكلفة مختار.':'أدخل حجم الشحنة لحساب الفرق بين سعر سند وتكلفة مختار.'}
+window.updateShippingProfitCalculatorCategories=function(){
+  const method=$('shipping-profit-calc-method')?.value==='sea'?'sea':'air',select=$('shipping-profit-calc-category');if(!select)return;
+  const previous=select.value,options=SHIPPING_PROFIT_CATEGORIES[method];select.innerHTML=options.map(category=>`<option value="${category.id}">${category.label}</option>`).join('');
+  if(options.some(category=>category.id===previous))select.value=previous;
+  window.calculateAdminShippingProfit();
 };
 window.calculateAdminShippingProfit=function(){
 if(!requireAdmin())return;
-const method=$('admin-shipping-profit-method')?.value||'air',rates=adminShippingProfitSettings?.[method]||{},quantity=$('admin-shipping-profit-quantity')?.value;
-const quote=calculateShippingProfitQuote({method,quantity,mukhtarRate:method==='air'?rates.mukhtarRateLYDPerKg:rates.mukhtarRateLYDPerCbm,sanadRate:method==='air'?rates.sanadRateLYDPerKg:rates.sanadRateLYDPerCbm}),result=$('admin-shipping-profit-result');
-if(!result)return;
-if(!quote.valid){result.className='calc-result empty';result.textContent=quote.error;return}
-const profitColor=quote.profit<0?'#B91C1C':'#047857',profitLabel=quote.profit<0?'خسارة الشحن':'ربح الشحن';
-result.className='calc-result';
-result.innerHTML=`<h4>نتيجة الشحن ${method==='air'?'الجوي':'البحري'}</h4><div class="calc-breakdown"><span><b>الكمية</b><b>${quote.quantity.toLocaleString('ar-LY')} ${quote.unit}</b></span><span><b>تكلفة مختار</b><b>${calculatorMoney(quote.mukhtarCost)}</b></span><span><b>سعر سند للشحن</b><b>${calculatorMoney(quote.sanadRevenue)}</b></span><span><b>الفرق لكل ${quote.unit}</b><b>${calculatorMoney(quote.sanadRate-quote.mukhtarRate)}</b></span></div><strong class="calc-final" style="background:${profitColor}">${profitLabel}: ${calculatorMoney(quote.profit)}</strong><small class="calc-note">حساب الشحن فقط؛ لا يشمل قيمة المشتريات أو فاتورتها، ولا يتضمن تقديراً لمدة الشحن.</small>`;
+const method=$('shipping-profit-calc-method')?.value==='sea'?'sea':'air',category=$('shipping-profit-calc-category')?.value,weight=$('shipping-profit-calc-weight')?.value,result=$('shipping-profit-calc-result');if(!result||!category)return;
+const quote=calculateShippingProfitTotals({weight,mukhtarPrice:shippingProfitInputValue(method,category,'mukhtar'),sanadPrice:shippingProfitInputValue(method,category,'sanad')});
+if(!quote.valid){result.textContent=quote.error==='أدخل سعري مختار وسند بالدولار.'?'أدخل سعري مختار وسند لهذه الفئة، ثم أدخل الوزن بالكيلوجرام.':quote.error;return}
+const values=[['وزن الشحنة',`${quote.weight.toLocaleString('ar-LY')} كجم`],['إجمالي مختار',formatShippingProfitUsd(quote.mukhtarCost)],['إجمالي سند',formatShippingProfitUsd(quote.sanadRevenue)],['الفرق لكل كجم',`${formatShippingProfitUsd(quote.differencePerKg)} / KG`],['إجمالي الربح',formatShippingProfitUsd(quote.profit)]];
+result.innerHTML=values.map(([label,value])=>`<div${label==='إجمالي الربح'?' class="profit-total"':''}><span>${label}</span><strong>${value}</strong></div>`).join('');
 };
 let adminShippingCodeRows=[];
 function adminCodeEscape(value){const el=document.createElement('div');el.textContent=String(value??'');return el.innerHTML}

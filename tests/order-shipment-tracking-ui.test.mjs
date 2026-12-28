@@ -54,6 +54,6 @@ test('existing Firebase rules keep orders owner-readable and administrator-writa
 
 test('tracking core is included in service-worker precache for mobile updates', () => {
   assert.match(worker, /order-shipment-tracking-core\.mjs/);
-  assert.match(worker, /sanad-pwa-v34/);
-  assert.match(html, /service-worker\.js\?v=34/);
+  assert.match(worker, /sanad-pwa-v35/);
+  assert.match(html, /service-worker\.js\?v=35/);
 });
