@@ -1613,7 +1613,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       try { if (sessionStorage.getItem(refreshKey)) return; sessionStorage.setItem(refreshKey, '1'); } catch (_) {}
       window.location.reload();
     }, {once:true});
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=36', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=37', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }

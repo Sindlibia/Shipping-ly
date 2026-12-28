@@ -54,8 +54,8 @@ test('existing Firebase rules keep orders owner-readable and administrator-writa
 
 test('tracking core is included in service-worker precache for mobile updates', () => {
   assert.match(worker, /order-shipment-tracking-core\.mjs/);
-  assert.match(worker, /sanad-pwa-v36/);
-  assert.match(html, /service-worker\.js\?v=36/);
+  assert.match(worker, /sanad-pwa-v37/);
+  assert.match(html, /service-worker\.js\?v=37/);
 });
 
 test('admin order search module is available in the offline cache', () => {
