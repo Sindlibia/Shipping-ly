@@ -45,9 +45,10 @@ test('header admin shortcut calls the guarded access request and is revealed onl
 
 test('cart and admin order cards try available product and SKU images before the local fallback', () => {
   assert.match(html, /function productImageCandidates\(product\)/);
-  assert.match(html, /product\?\.skuVariant\?\.imgUrl/);
-  assert.match(html, /product\?\.originalProduct\?\.images/);
+  assert.match(html, /source\?\.image_url/);
+  assert.match(html, /source\?\.mainImage/);
+  assert.match(html, /source\?\.picUrl/);
   assert.match(html, /attachProductImageFallback\(el\.querySelector\('\.cart-item-img'\),item\)/);
-  assert.match(html, /productImageCandidates\(adminOrderImageSource\)\[0\]/);
+  assert.match(html, /getAdminOrderImageSource\(o\.items,state\.products\)/);
   assert.match(html, /attachProductImageFallback\(el\.querySelector\('\.admin-order-product-img'\),adminOrderImageSource\)/);
 });
