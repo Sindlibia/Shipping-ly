@@ -24,6 +24,25 @@ test('admin order search accepts Arabic and Persian numerals and ignores phone f
   assert.deepEqual(filterAdminOrdersByQuery(orders, '۰۹۲۷۶۵۴۳۲۱'), [orders[1]]);
 });
 
+test('admin order search matches common Arabic and Persian letter variants', () => {
+  const mixedScriptOrders = [
+    { fbKey: 'arabic-letters', customer: { name: 'محمد علي مكي' } },
+    { fbKey: 'persian-letters', customer: { name: 'محمد علی مکی' } }
+  ];
+  assert.deepEqual(filterAdminOrdersByQuery(mixedScriptOrders, 'محمد علي مكي'), mixedScriptOrders);
+  assert.deepEqual(filterAdminOrdersByQuery(mixedScriptOrders, 'محمد علی مکی'), mixedScriptOrders);
+});
+
+test('cached search fields refresh when searchable order data changes', () => {
+  const mutableOrder = { orderId: 'SD-CHANGE', customer: { name: 'مريم', phone: '0911111111' } };
+  assert.deepEqual(filterAdminOrdersByQuery([mutableOrder], 'مريم'), [mutableOrder]);
+  mutableOrder.customer.name = 'فاطمة';
+  mutableOrder.customer.phone = '0922222222';
+  assert.deepEqual(filterAdminOrdersByQuery([mutableOrder], 'مريم'), []);
+  assert.deepEqual(filterAdminOrdersByQuery([mutableOrder], 'فاطمة'), [mutableOrder]);
+  assert.deepEqual(filterAdminOrdersByQuery([mutableOrder], '0922222222'), [mutableOrder]);
+});
+
 test('empty queries preserve all orders and unmatched queries return no orders without mutation', () => {
   assert.equal(filterAdminOrdersByQuery(orders, '  '), orders);
   assert.deepEqual(filterAdminOrdersByQuery(orders, 'اسم غير موجود'), []);
