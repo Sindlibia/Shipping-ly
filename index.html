@@ -1610,7 +1610,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       try { if (sessionStorage.getItem(refreshKey)) return; sessionStorage.setItem(refreshKey, '1'); } catch (_) {}
       window.location.reload();
     }, {once:true});
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=33', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=34', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1789,6 +1789,7 @@ import { calculateShippingProfit as calculateShippingProfitQuote, calculateShipp
 import { DEFAULT_KNOWLEDGE_BASE, matchKnowledge, contextualQuestion, normalizeArabic, createConversationContext, updateConversationContext, SMART_RESPONSE_TEMPLATES } from "./sanad-bot-core.mjs";
 import { createSoundController } from "./ui-sound-core.mjs";
 import { countUniqueNotificationViews, isNotificationForUser } from "./notification-core.mjs";
+import { ORDER_SHIPMENT_TRACKING_STAGES, canShowOrderTrackingNumbers, createOrderTrackingRecord, getOrderShipmentTrackingStage, getOrderShipmentTrackingStageAfterRemoval, isValidOrderShipmentTrackingStage, normalizeOrderShipmentTracking, updateOrderTrackingRecord } from "./order-shipment-tracking-core.mjs";
 
 const firebaseConfig = {apiKey:"AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98",authDomain:"air-and-sea-freight-bill.firebaseapp.com",databaseURL:"https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"air-and-sea-freight-bill",storageBucket:"air-and-sea-freight-bill.firebasestorage.app",messagingSenderId:"3581671525",appId:"1:3581671525:web:f173f79443c4020a0c6e8c",measurementId:"G-ES2E3BP3E8"};
 const PURCHASES_WHATSAPP = '218914114181'; // 0914114181 (قسم المشتريات)
@@ -3403,6 +3404,31 @@ if(!launchWhatsAppUrl(buildWhatsAppUrl(order))){showWhatsAppFallback(order);show
 const CUSTOMER_ORDER_TIMELINE = ['تم استلام الطلب', 'قيد التجهيز', 'وصل لمخزن الصين', 'في طريقها الى ليبيا', 'وصلت مقر الشركة', 'تم التوصيل'];
 const CUSTOMER_ORDER_TIMELINE_INDEX = {pending_admin:0, processing:1, arrived_china:2, shipped:3, arrived_company:4, delivered:5};
 const legacyOrderStatuses = new Set(['return_requested','return_approved','returned']);
+function orderTrackingDate(value){const n=Number(value||0);if(!n)return '—';const date=new Date(n);return Number.isFinite(date.getTime())?date.toLocaleString('ar-LY',{dateStyle:'medium',timeStyle:'short'}):'—'}
+function buildCustomerOrderShipmentTracking(order){
+  const tracking=normalizeOrderShipmentTracking(order),section=document.createElement('section');
+  section.className='customer-order-shipment-tracking';
+  section.style.cssText='margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-alt)';
+  const heading=document.createElement('div');heading.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+  const title=document.createElement('strong');title.textContent='متابعة الشحنة';
+  const status=document.createElement('span');status.className='order-status status-processing';status.textContent=tracking.statusLabel;
+  heading.append(title,status);section.append(heading);
+  const updated=document.createElement('small');updated.style.cssText='display:block;color:var(--text-muted);margin-top:6px';updated.textContent=`تاريخ آخر تحديث: ${orderTrackingDate(tracking.updatedAt)}`;section.append(updated);
+  if(canShowOrderTrackingNumbers(tracking)){
+    const list=document.createElement('div');list.style.cssText='display:grid;gap:8px;margin-top:10px';
+    tracking.records.forEach(record=>{
+      const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px;border-radius:9px;background:var(--bg-card,#fff)';
+      const info=document.createElement('div');info.style.cssText='min-width:0;overflow-wrap:anywhere';
+      const number=document.createElement('strong');number.dir='ltr';number.textContent=record.trackingNumber;
+      const added=document.createElement('small');added.style.cssText='display:block;color:var(--text-muted);margin-top:4px';added.textContent=`أضيف بتاريخ ${orderTrackingDate(record.createdAt)}`;
+      info.append(number,added);
+      const copy=document.createElement('button');copy.type='button';copy.className='admin-action-btn secondary';copy.innerHTML='<i class="far fa-copy"></i> نسخ الرقم';copy.addEventListener('click',()=>copyText(record.trackingNumber,'تم نسخ رقم التتبع ✓'));
+      row.append(info,copy);list.append(row);
+    });section.append(list);
+  }
+  return section;
+}
+
 function renderOrders(){
 const c = $('orders-container');
 if(!c) return;
@@ -3422,6 +3448,7 @@ const card = document.createElement('div');
 card.className = 'order-card';
 	card.innerHTML = `<div class="order-header"><span class="order-id">#${(o.orderId || o.fbKey || '').substring(0, 12).toUpperCase()}</span><span class="order-status ${statusClass}">${statusText}</span></div>${firstItem ? `<div style="display:flex;gap:10px;margin-bottom:15px"><img src="${productImageCandidates(orderImageSource)[0]||'./assets/sanad-brand.webp'}" class="my-order-product-img" style="width:55px;height:55px;border-radius:10px;object-fit:cover"><div><h4 style="font-size:.9rem;margin-bottom:4px">${firstItem.name}</h4><p style="font-size:.75rem;color:var(--text-muted)">${o.items.length} منتج • ${shippingPending ? 'قيمة المنتجات قبل الشحن: ' : ''}${o.total?.lyd || ''}</p><small style="color:var(--text-muted)">وزن الشحنة: ${orderWeightText}</small>${shippingPending ? '<small style=\"color:var(--text-muted)\">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}${shippingPending ? '<small style="color:var(--text-muted)">تكلفة الشحن بانتظار القياس وتأكيد الإدارة</small>' : ''}</div></div>` : ''}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:10px;border-radius:10px;background:#FEF2F2;color:#991B1B;font-size:.78rem;line-height:1.7"><strong><i class="fas fa-ban"></i> سبب الرفض — مواد محظورة:</strong><br>${adminCodeEscape(o.rejectionNote)}</div>` : ''}${timelineHtml ? `<div class="order-timeline">${timelineHtml}</div>` : ''}`;
 if(firstItem)attachProductImageFallback(card.querySelector('.my-order-product-img'),orderImageSource);
+card.appendChild(buildCustomerOrderShipmentTracking(o));
 const shareButton=document.createElement('button');
 shareButton.type='button';
 shareButton.className='contact-btn order-whatsapp';
@@ -4241,6 +4268,81 @@ const date=Number.isFinite(numeric)&&numeric>0?new Date(numeric<1e12?numeric*100
 if(!Number.isFinite(date.getTime()))return 'غير متوفر';
 try{return new Intl.DateTimeFormat('ar-LY',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date)}catch(_){return date.toLocaleString()}
 }
+function orderShipmentTrackingAdminHtml(order){
+  const id=adminCodeEscape(order.fbKey||''),tracking=normalizeOrderShipmentTracking(order);
+  const options=ORDER_SHIPMENT_TRACKING_STAGES.map(stage=>`<option value="${stage.key}" ${stage.key===tracking.statusKey?'selected':''}>${stage.label}</option>`).join('');
+  const records=tracking.records.length?tracking.records.map(record=>`<div class="admin-order-tracking-record" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:9px;margin-top:7px;border:1px solid var(--border);border-radius:9px"><div style="min-width:0;overflow-wrap:anywhere"><strong dir="ltr">${adminCodeEscape(record.trackingNumber)}</strong><small style="display:block;color:var(--text-muted);margin-top:4px">أضيف: ${adminCodeEscape(orderTrackingDate(record.createdAt))}${record.updatedAt&&record.updatedAt!==record.createdAt?` • آخر تعديل: ${adminCodeEscape(orderTrackingDate(record.updatedAt))}`:''}</small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="admin-action-btn secondary" data-order-tracking-action="edit" data-record-id="${adminCodeEscape(record.id)}">تعديل</button><button type="button" class="admin-action-btn danger" data-order-tracking-action="delete" data-record-id="${adminCodeEscape(record.id)}">حذف</button></div></div>`).join(''):'<small style="display:block;color:var(--text-muted);margin-top:8px">لا توجد أرقام تتبع مضافة لهذا الطلب.</small>';
+  return `<section class="admin-order-shipment-tracking" style="width:100%;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-alt)"><strong style="display:block;margin-bottom:8px">إدارة تتبع الشحنة</strong><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="form-control order-tracking-status-select" style="flex:1;min-width:200px">${options}</select><button type="button" class="admin-action-btn secondary" data-order-tracking-action="save-status">حفظ الحالة</button></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px"><input class="form-control order-tracking-number-input" maxlength="120" dir="ltr" placeholder="أدخل رقم تتبع الشحنة" style="flex:1;min-width:190px"><button type="button" class="admin-action-btn success" data-order-tracking-action="add">إضافة رقم تتبع</button></div><small style="display:block;color:var(--text-muted);margin-top:7px">يُسمح بإضافة رقم التتبع بعد تسجيل حالة «تم شراء المنتج». يمكن ربط أكثر من رقم بالطلب.</small><div class="admin-order-tracking-records">${records}</div><small style="display:block;color:var(--text-muted);margin-top:7px">آخر تحديث للحالة: ${adminCodeEscape(orderTrackingDate(tracking.updatedAt))}</small></section>`;
+}
+async function getAdminOrderForTracking(orderKey){
+  const key=String(orderKey||'').trim();
+  if(!key||/[.#$\[\]\/]/.test(key))throw new Error('معرّف الطلب غير صالح.');
+  const snapshot=await get(ref(db,`orders/${key}`));
+  if(!snapshot.exists())throw new Error('الطلب غير موجود.');
+  const order=snapshot.val();if(!order.uid)throw new Error('الطلب غير مرتبط بحساب زبون.');
+  return {key,order,tracking:normalizeOrderShipmentTracking(order)};
+}
+async function refreshAdminTrackingOrder(){await loadAdminOrders()}
+window.saveOrderShipmentTrackingStatus=async function(orderKey,select){
+  if(!requireAdmin())return;
+  try{
+    const {key,order,tracking}=await getAdminOrderForTracking(orderKey),statusKey=String(select?.value||'');
+    if(!isValidOrderShipmentTrackingStage(statusKey))throw new Error('حالة الشحنة غير معتمدة.');
+    const stage=getOrderShipmentTrackingStage(statusKey);if(stage.index>=2&&!tracking.records.length)throw new Error('أضف رقم تتبع قبل اختيار حالة «تم إصدار رقم التتبع» أو أي حالة بعدها.');
+    const now=Date.now(),base=`orders/${key}/shipmentTracking`,historyRef=push(ref(db,`${base}/statusHistory`));
+    const patch={statusKey:stage.key,statusLabel:stage.label,updatedAt:now,updatedBy:state.user.uid,[`statusHistory/${historyRef.key}`]:{statusKey:stage.key,statusLabel:stage.label,changedAt:now,changedBy:state.user.uid}};
+    if(stage.key==='purchased'&&!tracking.purchasedAt)patch.purchasedAt=now;
+    await update(ref(db,base),patch);
+    await notifyCustomer(order.uid,'تحديث حالة الشحنة',`طلبك #${String(order.orderId||key).slice(0,12)}: ${stage.label}`);
+    showToast('تم تحديث حالة الشحنة وإشعار الزبون ✓','success');await refreshAdminTrackingOrder();
+  }catch(error){showToast(error?.message||'تعذر تحديث حالة الشحنة','error')}
+};
+window.addOrderTrackingNumber=async function(orderKey,input){
+  if(!requireAdmin())return;
+  try{
+    const {key,order,tracking}=await getAdminOrderForTracking(orderKey),trackingNumber=String(input?.value||'').trim();
+    if(tracking.statusIndex<1)throw new Error('سجّل حالة «تم شراء المنتج» قبل إضافة رقم التتبع.');
+    const now=Date.now(),recordRef=push(ref(db,`orders/${key}/shipmentTracking/records`));
+    const record=createOrderTrackingRecord({trackingNumber,uid:order.uid,orderId:order.orderId||key,actorUid:state.user.uid,now});
+    const base=`orders/${key}/shipmentTracking`,updates={};
+    updates[`${base}/records/${recordRef.key}`]=record;updates[`${base}/updatedAt`]=now;updates[`${base}/updatedBy`]=state.user.uid;
+    if(tracking.statusIndex<2){
+      const stage=getOrderShipmentTrackingStage('tracking_issued'),historyRef=push(ref(db,`${base}/statusHistory`));
+      updates[`${base}/statusKey`]=stage.key;updates[`${base}/statusLabel`]=stage.label;
+      updates[`${base}/statusHistory/${historyRef.key}`]={statusKey:stage.key,statusLabel:stage.label,changedAt:now,changedBy:state.user.uid};
+    }
+    await update(ref(db),updates);
+    await notifyCustomer(order.uid,'تمت إضافة رقم تتبع لطلبك',`تم إضافة رقم تتبع للطلب #${String(order.orderId||key).slice(0,12)}. افتح «طلباتي» للاطلاع عليه.`);
+    if(input)input.value='';showToast('تمت إضافة رقم التتبع وإشعار الزبون ✓','success');await refreshAdminTrackingOrder();
+  }catch(error){showToast(error?.message||'تعذر إضافة رقم التتبع','error')}
+};
+window.editOrderTrackingNumber=async function(orderKey,recordId){
+  if(!requireAdmin())return;
+  try{
+    const {key,order,tracking}=await getAdminOrderForTracking(orderKey),record=tracking.records.find(item=>item.id===recordId);if(!record)throw new Error('رقم التتبع غير موجود.');
+    const value=prompt('عدّل رقم التتبع:',record.trackingNumber);if(value===null)return;
+    const now=Date.now(),updatedRecord=updateOrderTrackingRecord(record,{trackingNumber:value,actorUid:state.user.uid,now});
+    await update(ref(db,`orders/${key}/shipmentTracking`),{[`records/${recordId}/trackingNumber`]:updatedRecord.trackingNumber,[`records/${recordId}/updatedAt`]:updatedRecord.updatedAt,[`records/${recordId}/updatedBy`]:updatedRecord.updatedBy,updatedAt:now,updatedBy:state.user.uid});
+    showToast('تم تعديل رقم التتبع ✓','success');await refreshAdminTrackingOrder();
+  }catch(error){showToast(error?.message||'تعذر تعديل رقم التتبع','error')}
+};
+window.deleteOrderTrackingNumber=async function(orderKey,recordId){
+  if(!requireAdmin()||!confirm('تأكيد حذف رقم التتبع من هذا الطلب؟'))return;
+  try{
+    const {key,order,tracking}=await getAdminOrderForTracking(orderKey);if(!tracking.records.some(item=>item.id===recordId))throw new Error('رقم التتبع غير موجود.');
+    const now=Date.now(),base=`orders/${key}/shipmentTracking`,updates={[`${base}/records/${recordId}`]:null,[`${base}/updatedAt`]:now,[`${base}/updatedBy`]:state.user.uid};
+    const nextStage=getOrderShipmentTrackingStageAfterRemoval(tracking,recordId);if(nextStage.key!==tracking.statusKey){const historyRef=push(ref(db,`${base}/statusHistory`));updates[`${base}/statusKey`]=nextStage.key;updates[`${base}/statusLabel`]=nextStage.label;updates[`${base}/statusHistory/${historyRef.key}`]={statusKey:nextStage.key,statusLabel:nextStage.label,changedAt:now,changedBy:state.user.uid}}
+    await update(ref(db),updates);showToast('تم حذف رقم التتبع من الطلب ✓','success');await refreshAdminTrackingOrder();
+  }catch(error){showToast(error?.message||'تعذر حذف رقم التتبع','error')}
+};
+function attachOrderShipmentTrackingControls(container,order){
+  const key=String(order.fbKey||''),section=container.querySelector('.admin-order-shipment-tracking');if(!section)return;
+  section.querySelector('[data-order-tracking-action="save-status"]')?.addEventListener('click',event=>window.saveOrderShipmentTrackingStatus(key,section.querySelector('.order-tracking-status-select'),event.currentTarget));
+  section.querySelector('[data-order-tracking-action="add"]')?.addEventListener('click',event=>window.addOrderTrackingNumber(key,section.querySelector('.order-tracking-number-input'),event.currentTarget));
+  section.querySelectorAll('[data-order-tracking-action="edit"]').forEach(button=>button.addEventListener('click',()=>window.editOrderTrackingNumber(key,button.dataset.recordId)));
+  section.querySelectorAll('[data-order-tracking-action="delete"]').forEach(button=>button.addEventListener('click',()=>window.deleteOrderTrackingNumber(key,button.dataset.recordId)));
+}
+
 async function loadAdminOrders(cached = null){
 const c = $('admin-orders-list');
 if(!c) return;
@@ -4265,8 +4367,8 @@ const el = document.createElement('div');
 el.className = 'admin-item';
 el.style.flexDirection = 'column';
 el.style.alignItems = 'stretch';
-    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><span class="order-status ${statusClasses[status] || 'status-processing'}">${statusLabel}</span></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><img src="${adminCodeEscape(productImageCandidates(adminOrderImageSource)[0]||'./assets/sanad-brand.webp')}" class="admin-order-product-img" alt="${adminCodeEscape(firstItem.name||'المنتج')}" style="width:58px;height:58px;border-radius:10px;object-fit:cover"><div><strong>${adminCodeEscape(firstItem.name||'منتج غير محدد')}</strong><p style="font-size:.75rem;color:var(--text-muted);margin-top:4px">${o.items?.length || 0} منتج • ${o.shippingEstimate?.status==='awaiting_measurement'?'قيمة المنتجات قبل الشحن: ':''}${o.total?.lyd || '0'}</p></div></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${adminCodeEscape(o.customer?.name || '—')} • <i class="fas fa-phone"></i> ${adminCodeEscape(o.customer?.phone || '—')}</div><div style="font-size:.76rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-clock"></i> تاريخ ووقت الطلب: ${adminCodeEscape(orderDateTime)}</div>${shippingPendingNote}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:9px;border-radius:9px;background:#FEF2F2;color:#991B1B;font-size:.76rem">سبب الرفض: ${adminCodeEscape(o.rejectionNote)}</div>` : ''}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="form-control" style="flex:1;min-width:190px" onchange="updateOrderStatus('${o.fbKey}',this.value,this)">${statusOptions}</select>${['pending_admin','processing'].includes(status)?`<button type="button" class="admin-action-btn danger" onclick="rejectOrderForProhibited('${o.fbKey}',this)"><i class="fas fa-ban"></i> رفض مواد محظورة</button>`:''}<button type="button" class="admin-action-btn danger" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i> حذف</button></div>`;
-c.appendChild(el);attachProductImageFallback(el.querySelector('.admin-order-product-img'),adminOrderImageSource);
+    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><span class="order-status ${statusClasses[status] || 'status-processing'}">${statusLabel}</span></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><img src="${adminCodeEscape(productImageCandidates(adminOrderImageSource)[0]||'./assets/sanad-brand.webp')}" class="admin-order-product-img" alt="${adminCodeEscape(firstItem.name||'المنتج')}" style="width:58px;height:58px;border-radius:10px;object-fit:cover"><div><strong>${adminCodeEscape(firstItem.name||'منتج غير محدد')}</strong><p style="font-size:.75rem;color:var(--text-muted);margin-top:4px">${o.items?.length || 0} منتج • ${o.shippingEstimate?.status==='awaiting_measurement'?'قيمة المنتجات قبل الشحن: ':''}${o.total?.lyd || '0'}</p></div></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${adminCodeEscape(o.customer?.name || '—')} • <i class="fas fa-phone"></i> ${adminCodeEscape(o.customer?.phone || '—')}</div><div style="font-size:.76rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-clock"></i> تاريخ ووقت الطلب: ${adminCodeEscape(orderDateTime)}</div>${shippingPendingNote}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:9px;border-radius:9px;background:#FEF2F2;color:#991B1B;font-size:.76rem">سبب الرفض: ${adminCodeEscape(o.rejectionNote)}</div>` : ''}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="form-control" style="flex:1;min-width:190px" onchange="updateOrderStatus('${o.fbKey}',this.value,this)">${statusOptions}</select>${['pending_admin','processing'].includes(status)?`<button type="button" class="admin-action-btn danger" onclick="rejectOrderForProhibited('${o.fbKey}',this)"><i class="fas fa-ban"></i> رفض مواد محظورة</button>`:''}<button type="button" class="admin-action-btn danger" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i> حذف</button></div>${orderShipmentTrackingAdminHtml(o)}`;
+c.appendChild(el);attachProductImageFallback(el.querySelector('.admin-order-product-img'),adminOrderImageSource);attachOrderShipmentTrackingControls(el,o);
 	});
 }
 
