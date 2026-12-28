@@ -11,33 +11,40 @@
     "users": {
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid || (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'admin' || root.child('admins').child(auth.uid).val() === 'administrator' || root.child('admins').child(auth.uid).val() === 'manager' || root.child('admins').child(auth.uid).val() === 'superadmin' || root.child('admins').child(auth.uid).val() === 'مدير' || root.child('admins').child(auth.uid).val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('role').val() === 'admin' || root.child('admins').child(auth.uid).child('role').val() === 'administrator' || root.child('admins').child(auth.uid).child('role').val() === 'manager' || root.child('admins').child(auth.uid).child('role').val() === 'superadmin' || root.child('admins').child(auth.uid).child('role').val() === 'مدير' || root.child('admins').child(auth.uid).child('role').val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('isAdmin').val() === true || root.child('admins').child(auth.uid).child('admin').val() === true || root.child('admins').child(auth.uid).child('permissions').child('admin').val() === true))",
-        ".write": "auth != null && !((data.child('email').val() === 'waleedabodia1994@gmail.com' || newData.child('email').val() === 'waleedabodia1994@gmail.com') && newData.child('accountStatus').val() === 'disabled') && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'admin' || root.child('admins').child(auth.uid).val() === 'administrator' || root.child('admins').child(auth.uid).val() === 'manager' || root.child('admins').child(auth.uid).val() === 'superadmin' || root.child('admins').child(auth.uid).val() === 'مدير' || root.child('admins').child(auth.uid).val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('role').val() === 'admin' || root.child('admins').child(auth.uid).child('role').val() === 'administrator' || root.child('admins').child(auth.uid).child('role').val() === 'manager' || root.child('admins').child(auth.uid).child('role').val() === 'superadmin' || root.child('admins').child(auth.uid).child('role').val() === 'مدير' || root.child('admins').child(auth.uid).child('role').val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('isAdmin').val() === true || root.child('admins').child(auth.uid).child('admin').val() === true || root.child('admins').child(auth.uid).child('permissions').child('admin').val() === true) || (auth.uid === $uid && newData.child('shippingCode').val() === data.child('shippingCode').val() && newData.child('shippingCodeHistory').val() === data.child('shippingCodeHistory').val() && newData.child('shippingCodeAssignedAt').val() === data.child('shippingCodeAssignedAt').val() && (newData.child('customerId').val() === data.child('customerId').val() || (!data.child('customerId').exists() && newData.child('customerId').val() === root.child('customerIdByUid').child(auth.uid).val()))))",
+        ".write": "auth != null && !((data.child('email').val() === 'waleedabodia1994@gmail.com' || newData.child('email').val() === 'waleedabodia1994@gmail.com') && newData.child('accountStatus').val() === 'disabled') && ((root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'admin' || root.child('admins').child(auth.uid).val() === 'administrator' || root.child('admins').child(auth.uid).val() === 'manager' || root.child('admins').child(auth.uid).val() === 'superadmin' || root.child('admins').child(auth.uid).val() === 'مدير' || root.child('admins').child(auth.uid).val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('role').val() === 'admin' || root.child('admins').child(auth.uid).child('role').val() === 'administrator' || root.child('admins').child(auth.uid).child('role').val() === 'manager' || root.child('admins').child(auth.uid).child('role').val() === 'superadmin' || root.child('admins').child(auth.uid).child('role').val() === 'مدير' || root.child('admins').child(auth.uid).child('role').val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('isAdmin').val() === true || root.child('admins').child(auth.uid).child('admin').val() === true || root.child('admins').child(auth.uid).child('permissions').child('admin').val() === true) || (auth.uid === $uid && !data.exists() && newData.child('createdAt').isNumber() && !newData.child('accountStatus').exists() && !newData.child('disabledAt').exists() && !newData.child('disabledBy').exists() && !newData.child('disableReason').exists() && !newData.child('archivedAt').exists() && !newData.child('archivedBy').exists() && !newData.child('restoredAt').exists() && !newData.child('restoredBy').exists() && !newData.child('deletedAt').exists() && !newData.child('deletedBy').exists() && !newData.child('whatsappVerified').exists() && !newData.child('role').exists() && !newData.child('isAdmin').exists() && !newData.child('admin').exists() && !newData.child('permissions').exists() && !newData.child('shippingCode').exists() && !newData.child('shippingCodeHistory').exists() && !newData.child('shippingCodeAssignedAt').exists() && !newData.child('shippingCodeUpdatedAt').exists() && !newData.child('shippingCodeUpdatedBy').exists() && !newData.child('customerId').exists()))",
         "displayName": {
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100)"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 100)",
+          ".write": "auth != null && auth.uid === $uid"
         },
         "email": {
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 254)"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 254)",
+          ".write": "auth != null && auth.uid === $uid"
         },
         "phone": {
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 20)"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length <= 20)",
+          ".write": "auth != null && auth.uid === $uid"
         },
         "createdAt": {
           ".validate": "!newData.exists() || newData.isNumber()"
         },
         "lastLogin": {
-          ".validate": "!newData.exists() || newData.isNumber()"
+          ".validate": "!newData.exists() || newData.isNumber()",
+          ".write": "auth != null && auth.uid === $uid"
         },
         "wishlist": {
           ".validate": "!newData.exists() || newData.hasChildren()",
           "$index": {
             ".validate": "newData.isNumber() || newData.isString()"
-          }
+          },
+          ".write": "auth != null && auth.uid === $uid"
         },
         "fullName": {
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().length >= 5 && newData.val().length <= 120)"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().length >= 5 && newData.val().length <= 120)",
+          ".write": "auth != null && auth.uid === $uid"
         },
         "whatsapp": {
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^\\+2189[0-9]{8}$/))"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^\\+2189[0-9]{8}$/))",
+          ".write": "auth != null && auth.uid === $uid"
         },
         "whatsappVerified": {
           ".validate": "!newData.exists() || newData.isBoolean()"
@@ -52,7 +59,8 @@
           ".validate": "!newData.exists() || newData.hasChildren()"
         },
         "customerId": {
-          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^MM_MW[0-9]{4}$/) && newData.val() === root.child('customerIdByUid').child($uid).val())"
+          ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^MM_MW[0-9]{4}$/) && newData.val() === root.child('customerIdByUid').child($uid).val())",
+          ".write": "auth != null && auth.uid === $uid && (!data.exists() || newData.val() === data.val())"
         }
       },
       ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'admin' || root.child('admins').child(auth.uid).val() === 'administrator' || root.child('admins').child(auth.uid).val() === 'manager' || root.child('admins').child(auth.uid).val() === 'superadmin' || root.child('admins').child(auth.uid).val() === 'مدير' || root.child('admins').child(auth.uid).val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('role').val() === 'admin' || root.child('admins').child(auth.uid).child('role').val() === 'administrator' || root.child('admins').child(auth.uid).child('role').val() === 'manager' || root.child('admins').child(auth.uid).child('role').val() === 'superadmin' || root.child('admins').child(auth.uid).child('role').val() === 'مدير' || root.child('admins').child(auth.uid).child('role').val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('isAdmin').val() === true || root.child('admins').child(auth.uid).child('admin').val() === true || root.child('admins').child(auth.uid).child('permissions').child('admin').val() === true)"
@@ -295,7 +303,9 @@
     "shippingInvoiceDetails": {
       ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'admin' || root.child('admins').child(auth.uid).val() === 'administrator' || root.child('admins').child(auth.uid).val() === 'manager' || root.child('admins').child(auth.uid).val() === 'superadmin' || root.child('admins').child(auth.uid).val() === 'مدير' || root.child('admins').child(auth.uid).val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('role').val() === 'admin' || root.child('admins').child(auth.uid).child('role').val() === 'administrator' || root.child('admins').child(auth.uid).child('role').val() === 'manager' || root.child('admins').child(auth.uid).child('role').val() === 'superadmin' || root.child('admins').child(auth.uid).child('role').val() === 'مدير' || root.child('admins').child(auth.uid).child('role').val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('isAdmin').val() === true || root.child('admins').child(auth.uid).child('admin').val() === true || root.child('admins').child(auth.uid).child('permissions').child('admin').val() === true)",
       ".write": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('admins').child(auth.uid).val() === 'admin' || root.child('admins').child(auth.uid).val() === 'administrator' || root.child('admins').child(auth.uid).val() === 'manager' || root.child('admins').child(auth.uid).val() === 'superadmin' || root.child('admins').child(auth.uid).val() === 'مدير' || root.child('admins').child(auth.uid).val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('role').val() === 'admin' || root.child('admins').child(auth.uid).child('role').val() === 'administrator' || root.child('admins').child(auth.uid).child('role').val() === 'manager' || root.child('admins').child(auth.uid).child('role').val() === 'superadmin' || root.child('admins').child(auth.uid).child('role').val() === 'مدير' || root.child('admins').child(auth.uid).child('role').val() === 'مدير النظام' || root.child('admins').child(auth.uid).child('isAdmin').val() === true || root.child('admins').child(auth.uid).child('admin').val() === true || root.child('admins').child(auth.uid).child('permissions').child('admin').val() === true)",
-      ".indexOn": ["createdAt"],
+      ".indexOn": [
+        "createdAt"
+      ],
       "$invoiceId": {
         ".validate": "newData.hasChildren(['invoiceId','method','unit','quantity','mukhtarRatePerUnit','personalProfitRatePerUnit','customerRatePerUnit','mukhtarAmountUSD','personalProfitUSD','customerAmountUSD','createdAt','createdBy']) && newData.child('invoiceId').val() === $invoiceId && (newData.child('method').val() === 'air' || newData.child('method').val() === 'sea') && newData.child('unit').isString() && newData.child('quantity').isNumber() && newData.child('quantity').val() > 0 && newData.child('mukhtarRatePerUnit').isNumber() && newData.child('mukhtarRatePerUnit').val() > 0 && newData.child('personalProfitRatePerUnit').isNumber() && newData.child('personalProfitRatePerUnit').val() >= 0 && newData.child('customerRatePerUnit').isNumber() && newData.child('customerRatePerUnit').val() > 0 && newData.child('mukhtarAmountUSD').isNumber() && newData.child('personalProfitUSD').isNumber() && newData.child('customerAmountUSD').isNumber() && newData.child('createdAt').isNumber() && newData.child('createdBy').val() === auth.uid"
       }
