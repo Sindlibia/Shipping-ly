@@ -389,9 +389,11 @@ test('product detail price uses available source prices and displays variable SK
   assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,sourceListedPriceCNY:9}),{kind:'listed',minCNY:9,maxCNY:9},'retain the search-result price without treating it as a SKU-confirmed cart price');
   assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,priceMinCNY:12,priceMaxCNY:28},1,{price:22}),{kind:'single',minCNY:22,maxCNY:22},'a selected priced variant wins over the product range');
   assert.equal(prices.resolveUadDetailPrice({priceCNY:19,priceMinCNY:12,priceMaxCNY:28},1,{skuId:'no-sku-price'}).kind,'range','a matched SKU without its own price must not inherit the product-level price');
-  const updater=html.match(/function updateDetailPrice\(\)\{[^\n]+/);
-  assert.ok(updater&&updater[0].includes('resolveUadDetailPrice'),'the detail view must use the shared price resolver');
-  assert.doesNotMatch(updater[0],/السعر يحتاج تأكيد الإدارة/,'do not replace an available source price with the admin-confirmation message');
+  const updater=section('function updateDetailPrice(){','window.updateGalleryDots =');
+  assert.ok(updater.includes('resolveUadDetailPrice'),'the detail view must use the shared price resolver');
+  assert.doesNotMatch(updater,/السعر يحتاج تأكيد الإدارة/,'do not replace an available source price with the admin-confirmation message');
+  assert.match(updater,/skuSelectionUnmatched/,'an unmatched option must not be shown with a generic product price range');
+  assert.match(updater,/formatPriceRange/,'range values must use the bidi-safe range formatter');
   assert.match(html,/sourceListedPriceCNY:priceCNY/,'the search card price must survive the full-details merge as a separate source-listed value');
 });
 
@@ -407,7 +409,12 @@ test('selected color and size resolve only to one explicit priced SKU and never 
   const workerProduct={variantAxes:[{skuId:'combined-39',price:37,variantSpecs:{Color:'Black and White velvet-White',Size:'39'}},{skuId:'combined-40',price:39,variantSpecs:{Color:'Black and White velvet-White',Size:'40'}}]};
   assert.equal(matcher.get1688VariantForSelection(workerProduct,'Black and White velvet-White','39'),workerProduct.variantAxes[0],'the Worker app payload exposes normalized SKU records as variantAxes');
   assert.equal(matcher.get1688VariantForSelection({originalProduct:{skuList:[red39]}},'Red','39'),red39,'raw original SKU records remain a valid fallback when explicit');
-  const updater=html.match(/function updateDetailPrice\(\)\{[^\n]+/)[0];
+  const nonstandardBlack={skuId:'black-special',price:396,variantSpecs:{Color:'Black','型号':'Special price button elderly machine'}},nonstandardBlackAlt={skuId:'black-standard',price:1436,variantSpecs:{Color:'Black','型号':'Standard'}},nonstandardProduct={skuList:[nonstandardBlack,nonstandardBlackAlt]};
+  assert.equal(matcher.get1688VariantForSelection(nonstandardProduct,'Black','Special price button elderly machine'),nonstandardBlack,'a selected source option with a nonstandard axis name resolves its exact priced SKU');
+  assert.equal(matcher.get1688VariantForSelection(nonstandardProduct,'Black','Unknown option'),null,'unknown or ambiguous option values never inherit a different SKU price');
+  const rangeStart=html.indexOf('function formatPriceRange('),rangeEnd=html.indexOf('function get1688BasePrice(',rangeStart),formatRange=new Function(`${html.slice(rangeStart,rangeEnd)};return formatPriceRange`)();
+  assert.equal(formatRange('396.00','1436.00'),'\u2066396.00\u2069\u00a0–\u00a0\u20661436.00\u2069','the range separator remains attached and isolated instead of looking like a minus sign');
+  const updater=section('function updateDetailPrice(){','window.updateGalleryDots =');
   const cart=html.slice(html.indexOf('window.addToCartFromDetail = function(){'),html.indexOf('// ============ WISHLIST',html.indexOf('window.addToCartFromDetail = function(){')));
   assert.match(updater,/get1688VariantForSelection/);
   assert.match(updater,/skuSelectionUnmatched/);
