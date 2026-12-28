@@ -142,6 +142,54 @@ async function readBoundedText(response, limit = MAX_1688_QR_BODY_BYTES) {
 function loginRequiredPage(text, host = '') {
   return /^(?:login|passport|auth)\./i.test(host) || /请先登录|请登录|登录后查看|login required|sign in to continue/i.test(String(text || ''));
 }
+function decode1688ShareResponse(value) {
+  return String(value || '')
+    .replace(/\\u00(2f|3a|26)/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\x(2f|3a|26)/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\\//g, '/')
+    .replace(/&amp;|&#0*38;|&#x0*26;/gi, '&')
+    .replace(/&quot;|&#0*34;|&#x0*22;/gi, '"')
+    .replace(/&apos;|&#0*39;|&#x0*27;/gi, "'")
+    .replace(/&lt;|&#0*60;|&#x0*3c;/gi, '<')
+    .replace(/&gt;|&#0*62;|&#x0*3e;/gi, '>')
+    .replace(/&#(x[0-9a-f]{1,6}|[0-9]{1,7});?/gi, (_, code) => {
+      const point = code[0].toLowerCase() === 'x' ? parseInt(code.slice(1), 16) : Number(code);
+      return Number.isInteger(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : '';
+    })
+    .replace(/\\u0026/gi, '&');
+}
+function canonical1688TargetInShareResponse(value, currentUrl) {
+  const text = decode1688ShareResponse(value);
+  const candidates = [];
+  for (const match of text.matchAll(/https?%3a(?:%2f){2}[^\s"'<>]{1,1200}/gi)) {
+    try { candidates.push(decodeURIComponent(match[0])); } catch (_) {}
+  }
+  for (const appLink of text.match(/wireless1688:\/\/[^\s"'<>]+/gi) || []) {
+    try {
+      const appUrl = new URL(appLink);
+      for (const [key, target] of appUrl.searchParams) {
+        if (/^(?:url|target|targeturl|redirecturl|itemurl)$/i.test(key)) candidates.push(target);
+      }
+    } catch (_) {}
+  }
+  const literal = extract1688UrlFromText(text);
+  if (literal) candidates.push(literal);
+  for (const candidate of candidates) {
+    for (const variant of [candidate, (() => { try { return decodeURIComponent(candidate); } catch (_) { return ''; } })()]) {
+      if (!variant) continue;
+      const canonical = canonical1688Url(variant);
+      if (canonical) return canonical;
+    }
+  }
+  const relativeOffer = text.match(/(\/offer\/\d{6,30}(?:\.html?)?)(?=[?#"'\s<]|$)/i)?.[1];
+  if (relativeOffer) {
+    try {
+      const base = new URL(currentUrl);
+      if (trusted1688Host(base.hostname.toLowerCase())) return canonical1688Url(new URL(relativeOffer, base));
+    } catch (_) {}
+  }
+  return '';
+}
 async function resolve1688QrUrl(value) {
   let shortUrl;
   try { shortUrl = new URL(value); } catch (_) { throw itemLinkError('invalid_qr_url', 'رابط QR من 1688 غير صالح.', 400); }
@@ -167,24 +215,18 @@ async function resolve1688QrUrl(value) {
         const canonical = canonical1688Url(target);
         if (canonical) return canonical;
         if (host === 'qr.1688.com' && /^\/s\/[A-Za-z0-9_-]{3,80}\/?$/.test(target.pathname)) { next = new URL(`https://qr.1688.com${target.pathname}`); break; }
+        if (trusted1688Host(host)) { next = target; break; }
         throw itemLinkError('qr_resolution_failed', 'تعذر حل رابط 1688 القصير إلى صفحة منتج موثوقة؛ أعد المحاولة أو استخدم الرابط المباشر.', 502);
       }
       let body = '';
       try { body = await readBoundedText(response); }
       catch (error) { if (headers === profiles[0] && error.code === 'qr_response_too_large') continue; throw error; }
-      body = body.replace(/\\\//g, '/').replace(/&amp;/gi, '&').replace(/\\u0026/gi, '&');
+      body = decode1688ShareResponse(body);
       if (loginRequiredPage(body, current.hostname)) throw itemLinkError('product_requires_authentication', 'صفحة المنتج تتطلب تسجيل الدخول إلى 1688؛ افتح الرابط في التطبيق أو سجّل الدخول ثم أعد المحاولة.', 403);
+      if (/验证码|人机验证|访问过于频繁|captcha|verify you are human/i.test(body)) throw itemLinkError('qr_access_blocked', 'منع 1688 فتح صفحة المشاركة آلياً؛ افتح الرابط من تطبيق 1688 ثم أعد المحاولة.', 502);
       if (!response.ok) { if (headers === profiles[0]) continue; break; }
-      for (const appLink of body.match(/wireless1688:\/\/[^\s"'<>]+/gi) || []) {
-        try {
-          const appUrl = new URL(appLink), embedded = appUrl.searchParams.get('url') || appUrl.searchParams.get('target');
-          if (embedded) { const canonical = canonical1688Url(embedded); if (canonical) return canonical; }
-        } catch (_) {}
-      }
-      const candidate = extract1688UrlFromText(body);
-      if (candidate) { const canonical = canonical1688Url(candidate); if (canonical) return canonical; }
-      const relativeOffer = body.match(/(\/offer\/\d{6,30}(?:\.html?)?)(?=[?#"'\s<]|$)/i)?.[1];
-      if (relativeOffer) { const canonical = canonical1688Url(new URL(relativeOffer, current)); if (canonical) return canonical; }
+      const canonical = canonical1688TargetInShareResponse(body, current.href);
+      if (canonical) return canonical;
       if (headers === profiles[0]) continue;
       break;
     }
@@ -829,7 +871,7 @@ export default {
       const badJson = error?.name === 'SyntaxError' && !action;
       const status = badJson ? 400 : [400,401,402,403,404,409,413,429,503,504].includes(error.status) ? error.status : timeout ? 504 : 502;
       const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',403:'صفحة المنتج تتطلب التحقق أو تسجيل الدخول عبر تطبيق 1688.',404:'لم يُعثر على المنتج أو النتيجة.',409:'تعذر التحقق من هوية المنتج؛ لم يتم استيراده.',429:'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',503:'تعذر الوصول إلى خدمة التخزين أو التحقق مؤقتاً؛ لم يُرسل الطلب إلى UAD عند فشل KV.',504:'انتهت مهلة الاتصال بمزود UAD. أعد المحاولة بعد قليل.',502:'أعاد مزود UAD خطأ أو بيانات غير مكتملة.'};
-      const linkMessages = {share_code_requires_app_verification:'رمز المشاركة وحده يتطلب التحقق داخل تطبيق 1688؛ الصق رابط QR أو رابط المنتج من رسالة المشاركة.',unsupported_share_format:'صيغة المشاركة غير مدعومة؛ الصق رابط المنتج أو رسالة 1688 التي تحتوي على رابط QR.',qr_resolution_failed:'تعذر حل رابط 1688 القصير؛ أعد المحاولة أو الصق الرابط المباشر.',qr_product_not_found:'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.',product_unavailable:'رابط المشاركة أو المنتج لم يعد متاحاً على 1688.',product_requires_authentication:'صفحة المنتج تتطلب تسجيل الدخول إلى 1688؛ افتح الرابط في التطبيق أو سجّل الدخول ثم أعد المحاولة.',item_identity_mismatch:'رفضنا استيراد المنتج لأن معرّفه الذي أعاده مزود البيانات لا يطابق عرض 1688 المطلوب.',item_identity_unverified:'لم يُرجع مزود البيانات معرّف عرض يمكن التحقق منه؛ لم يتم استيراد المنتج.'};
+      const linkMessages = {share_code_requires_app_verification:'رمز المشاركة وحده يتطلب التحقق داخل تطبيق 1688؛ الصق رابط QR أو رابط المنتج من رسالة المشاركة.',unsupported_share_format:'صيغة المشاركة غير مدعومة؛ الصق رابط المنتج أو رسالة 1688 التي تحتوي على رابط QR.',qr_resolution_failed:'تعذر حل رابط 1688 القصير؛ أعد المحاولة أو الصق الرابط المباشر.',qr_product_not_found:'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.',qr_access_blocked:'منع 1688 فتح صفحة المشاركة آلياً؛ افتح الرابط من تطبيق 1688 ثم أعد المحاولة.',product_unavailable:'رابط المشاركة أو المنتج لم يعد متاحاً على 1688.',product_requires_authentication:'صفحة المنتج تتطلب تسجيل الدخول إلى 1688؛ افتح الرابط في التطبيق أو سجّل الدخول ثم أعد المحاولة.',item_identity_mismatch:'رفضنا استيراد المنتج لأن معرّفه الذي أعاده مزود البيانات لا يطابق عرض 1688 المطلوب.',item_identity_unverified:'لم يُرجع مزود البيانات معرّف عرض يمكن التحقق منه؛ لم يتم استيراد المنتج.'};
       const cachedError = Boolean(error.cached); const errorUnits = error.uadNotCalled ? 0 : cachedError ? 0 : Number(error.usage?.units) || ([404,502,504].includes(status) ? (action === 'search' ? 3 : action === 'imageSearch' ? 5 : 1) : 0);
       await logRequest(env, action || 'invalid_request', cachedError, errorUnits, error.dailyUsed ?? null, { traceId, responseMs: Date.now() - requestStartedAt, status, upstreamStatus: error.status, providerRequestId: error.requestId, errorCode: badJson ? 'invalid_json' : error.code || `uad_${status}`, message: badJson ? 'صيغة JSON للطلب غير صالحة.' : error.message });
       const providerMessage = cleanText(error.message || '', 220);

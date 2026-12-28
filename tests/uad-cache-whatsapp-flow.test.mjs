@@ -211,6 +211,29 @@ test('pasting a full Chinese 1688 share payload extracts its QR URL and starts o
   assert.ok(html.includes('raw=extractUadProductUrl(value)'));
 });
 
+test('mobile marketplace links auto-route to their detected store and clearing search invalidates in-flight results', () => {
+  const start = html.indexOf('function extractUad1688ShareCode(value)');
+  const end = html.indexOf('window.searchHomeCatalog=', start);
+  const helpers = new Function(`${html.slice(start, end)}; return { normalizeUadProductUrl }`)();
+  assert.equal(helpers.normalizeUadProductUrl('https://m.1688.com/offer/1102001089888.html?share_token=PnSy').channel, 1);
+  assert.equal(helpers.normalizeUadProductUrl('https://item.taobao.com/item.htm?id=778899').channel, 2);
+  const homeSearch = section('window.searchHomeCatalog=async function(forceFresh=false)', 'window.openImageSearchPicker =');
+  assert.match(homeSearch, /parsed\.platform==='1688'\?'1688':'taobao'/);
+  assert.match(homeSearch, /window\.setHomeSearchStore\(detectedStore\)/);
+  assert.match(homeSearch, /currentStore=detectedStore/);
+  const clear = section('window.onSearchInput = function()', 'window.setHomeSearchStore=');
+  assert.match(clear, /homeProductUrlRequestSequence\+\+/);
+  assert.match(clear, /storeSearchRequestSequence\+\+/);
+  assert.match(clear, /home-search-status/);
+  const lookup = section('window.searchProductByUrl=async function(forceFresh=false,overrideUrl=', 'const uadItemDetailsInFlight=new Map();');
+  assert.match(lookup, /homeRequest!==homeProductUrlRequestSequence/);
+  assert.match(lookup, /qr_access_blocked/);
+  assert.match(html, /id="home-search-mobile-containment"/);
+  assert.match(html, /overflow-x:hidden/);
+  assert.match(html, /min-width:0/);
+  assert.match(html, /overflow-wrap:anywhere/);
+});
+
 test('1688 copy codes alone show app-verification guidance and never fall through to keyword search', async () => {
   const start = html.indexOf('function extractUad1688ShareCode(value)');
   const end = html.indexOf('window.openImageSearchPicker =', start);

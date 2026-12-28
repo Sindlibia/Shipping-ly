@@ -85,6 +85,13 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       return new Response('Forbidden', { status: 403 });
     }
     if (url === 'https://qr.1688.com/s/non-numeric') return new Response('https://detail.1688.com/offer/not-a-number.html', { status: 200 });
+    if (url === 'https://qr.1688.com/s/html-escaped') return new Response('<meta http-equiv="refresh" content="0;url=https://m.1688.com/offer/1109075459010.html?from=share&amp;x=1">', { status: 200, headers: { 'content-type': 'text/html' } });
+    if (url === 'https://qr.1688.com/s/json-escaped') return new Response(String.raw`{"target":"https:\/\/detail.1688.com\/offer\/1109075459011.html?from=share"}`, { status: 200, headers: { 'content-type': 'application/json' } });
+    if (url === 'https://qr.1688.com/s/encoded-target') return new Response('{"url":"https%3A%2F%2Fm.1688.com%2Foffer%2F1109075459012.html%3Ffrom%3Dshare"}', { status: 200, headers: { 'content-type': 'application/json' } });
+    if (url === 'https://qr.1688.com/s/trusted-landing') return new Response(null, { status: 302, headers: { location: 'https://m.1688.com/share/product?token=opaque' } });
+    if (url === 'https://m.1688.com/share/product?token=opaque') return new Response('{"target":"https%3A%2F%2Fdetail.1688.com%2Foffer%2F1109075459013.html"}', { status: 200 });
+    if (url === 'https://qr.1688.com/s/unrelated-digits') return new Response('This landing page has unrelated number 1109075459999 but no product URL.', { status: 200 });
+    if (url === 'https://qr.1688.com/s/captcha') return new Response('captcha: verify you are human', { status: 200 });
     if (url === 'https://qr.1688.com/s/auth-required') return new Response('请先登录后查看商品', { status: 200 });
     if (url === 'https://qr.1688.com/s/oversized') return new Response('x'.repeat(512 * 1024 + 1), { status: 200 });
     if (url === 'https://qr.1688.com/s/multi') return new Response(null, { status: 302, headers: { location: '/s/multi-next' } });
@@ -336,6 +343,22 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.item, beforeUnsafeRedirect, 'short-link resolution failures must never call UAD');
     assert.equal(lastItemUrl, 'https://detail.1688.com/offer/998877665544.html', 'the unsafe target must never be sent to UAD');
     assert.equal(directItem.body.requestId, 'item-2');
+    for (const [shortCode, offerId] of [['html-escaped','1109075459010'],['json-escaped','1109075459011'],['encoded-target','1109075459012'],['trusted-landing','1109075459013']]) {
+      const resolved = await call('item', `qr-${shortCode}-user`, { url: `https://qr.1688.com/s/${shortCode}` });
+      assert.equal(resolved.status, 200, `${shortCode} target should resolve: ${JSON.stringify(resolved.body)}`);
+      assert.equal(resolved.body.product.id, offerId);
+      assert.equal(lastItemUrl, `https://detail.1688.com/offer/${offerId}.html`);
+    }
+    const callsBeforeUnrelated = calls.item;
+    const unrelatedDigits = await call('item', 'unrelated-page-digits-user', { url: 'https://qr.1688.com/s/unrelated-digits' });
+    assert.equal(unrelatedDigits.status, 404);
+    assert.equal(unrelatedDigits.body.error, 'qr_product_not_found');
+    assert.equal(calls.item, callsBeforeUnrelated, 'unrelated numbers in a landing page must never be used as product IDs');
+    const callsBeforeCaptcha = calls.item;
+    const captcha = await call('item', 'captcha-qr-user', { url: 'https://qr.1688.com/s/captcha' });
+    assert.equal(captcha.status, 502);
+    assert.equal(captcha.body.error, 'qr_access_blocked');
+    assert.equal(calls.item, callsBeforeCaptcha, 'blocked share pages must not reach UAD');
     const rangedItem = await call('item', 'item-range-user', { url: 'https://detail.1688.com/offer/1900000000001.html', channel: 1 });
     assert.equal(rangedItem.body.product.priceCNY, null, 'a lowest SKU must not be guessed as the product price');
     assert.equal(rangedItem.body.product.priceMinCNY, 10);
@@ -410,7 +433,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '44');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '48');
   } finally {
     globalThis.fetch = originalFetch;
   }
