@@ -10,7 +10,6 @@ const UAD_TIMEOUT_MS = 15_000;
 const CACHE_SEARCH_TTL = 24 * 60 * 60;
 const CACHE_ITEM_TTL = 7 * 24 * 60 * 60;
 const CACHE_SYNC_ITEM_TTL = 55 * 60;
-const inFlight = new Map();
 let jwksCache = { expiresAt: 0, keys: [] };
 const userRateLimits = new Map();
 const userTranslationLimits = new Map();
@@ -574,38 +573,36 @@ async function cachedUad(env, key, ttl, units, uid, loader) {
       return { payload: hit.payload, cached: true, dailyUsed };
     }
   }
-  if (inFlight.has(key)) return { ...(await inFlight.get(key)), cached: true };
-  const promise = (async () => {
-    let dailyUsed = 0; let current = 0;
+  // Never retain Promises in module-global state: concurrent Cloudflare Worker
+  // requests cannot safely settle promises created by an already-finished request.
+  let dailyUsed = 0; let current = 0;
+  if (kv) {
+    try { current = Number(await kv.get(dailyKey) || 0); }
+    catch (_) { throw Object.assign(new Error('تعذر قراءة عداد الاستهلاك من KV؛ لم يُرسل طلب إلى UAD.'), { status: 503, code: 'kv_unavailable' }); }
+  }
+  enforceUserRateLimit(uid, units);
+  try {
+    const payload = await loader();
+    const reportedUnits = Number(payload?.usage?.units);
+    const chargedUnits = Number.isFinite(reportedUnits) && reportedUnits >= 0 ? reportedUnits : units;
+    dailyUsed = kv ? current + chargedUnits : 0;
     if (kv) {
-      try { current = Number(await kv.get(dailyKey) || 0); }
-      catch (_) { throw Object.assign(new Error('تعذر قراءة عداد الاستهلاك من KV؛ لم يُرسل طلب إلى UAD.'), { status: 503, code: 'kv_unavailable' }); }
+      try {
+        await kv.put(dailyKey, String(dailyUsed), { expirationTtl: 48 * 60 * 60 });
+        await kv.put(key, JSON.stringify({ payload, dailyUsed }), { expirationTtl: ttl });
+      } catch (error) { console.error(JSON.stringify({ action: 'cache_write', error: cleanText(error?.message, 160) })); }
     }
-    enforceUserRateLimit(uid, units);
-    try {
-      const payload = await loader();
-      const reportedUnits = Number(payload?.usage?.units);
-      const chargedUnits = Number.isFinite(reportedUnits) && reportedUnits >= 0 ? reportedUnits : units;
-      dailyUsed = kv ? current + chargedUnits : 0;
-      if (kv) {
-        try {
-          await kv.put(dailyKey, String(dailyUsed), { expirationTtl: 48 * 60 * 60 });
-          await kv.put(key, JSON.stringify({ payload, dailyUsed }), { expirationTtl: ttl });
-        } catch (error) { console.error(JSON.stringify({ action: 'cache_write', error: cleanText(error?.message, 160) })); }
-      }
-      return { payload, cached: false, dailyUsed };
-    } catch (error) {
-      const reportedUnits = Number(error?.usage?.units);
-      const chargedUnits = Number.isFinite(reportedUnits) && reportedUnits >= 0 ? reportedUnits : [404, 502, 504].includes(error.status) ? units : 0;
-      dailyUsed = kv ? current + chargedUnits : 0;
-      if (kv && chargedUnits > 0) {
-        try { await kv.put(dailyKey, String(dailyUsed), { expirationTtl: 48 * 60 * 60 }); } catch (_) {}
-      }
-      error.dailyUsed = dailyUsed;
-      throw error;
+    return { payload, cached: false, dailyUsed };
+  } catch (error) {
+    const reportedUnits = Number(error?.usage?.units);
+    const chargedUnits = Number.isFinite(reportedUnits) && reportedUnits >= 0 ? reportedUnits : [404, 502, 504].includes(error.status) ? units : 0;
+    dailyUsed = kv ? current + chargedUnits : 0;
+    if (kv && chargedUnits > 0) {
+      try { await kv.put(dailyKey, String(dailyUsed), { expirationTtl: 48 * 60 * 60 }); } catch (_) {}
     }
-  })();
-  inFlight.set(key, promise); try { return await promise; } finally { inFlight.delete(key); }
+    error.dailyUsed = dailyUsed;
+    throw error;
+  }
 }
 function normaliseItemForApp(payload, channel, fallbackUrl = '', fallbackGoodsId = '') { const product = normaliseItem(payload, channel, fallbackUrl, fallbackGoodsId); return { id: product.id, goodsId: product.goodsId, name: product.name, nameEn: product.translation?.titleEn || product.name, originalTitle: product.originalProduct?.title || '', descriptionText: product.description, descriptionHtml: product.descriptionHtml, specifications: product.specifications, images: product.images, image: product.image, priceCNY: product.priceCNY, priceMinCNY: product.priceMinCNY, priceMaxCNY: product.priceMaxCNY, priceVariesBySku: product.priceVariesBySku, sourcePriceCNY: product.sourcePriceCNY, stock: product.stock, salesVolume: product.salesVolume, minOrderQuantity: product.minOrderQuantity, deliveryPrice: product.deliveryPrice, deliveryPriceCurrency: product.deliveryPriceCurrency, supportReturns: product.supportReturns, shopId: product.shopId, shopName: product.shopName, skuList: product.originalProduct?.skuList || [], variantAxes: product.skuDetails?.variants || [], description: product.descriptionHtml || product.description, url: product.url, sourceUrl: product.sourceUrl, store: product.store, category: product.category, colors: product.colors, sizes: product.sizes, originalProduct: product.originalProduct, translation: product.translation, importedAt: product.importedAt, uadDetailsLoaded: true }; }
 async function logRequest(env, action, cached, units, dailyUsed, details = {}) {

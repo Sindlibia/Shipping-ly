@@ -66,7 +66,7 @@ test('cache is optional, uses hashed search and item keys, never persists UAD er
   assert.match(worker, /await kv\.delete\(key\)/);
   assert.doesNotMatch(worker, /UAD_DAILY_LIMIT|DEFAULT_DAILY_UNIT_LIMIT|daily_limit/);
   assert.match(worker, /enforceUserRateLimit\(uid, units\)/);
-  assert.match(worker, /inFlight\.has\(key\)/);
+  assert.doesNotMatch(worker, /inFlight/);
 });
 
 test('admin privilege is read from the Firebase RTDB admins record using the verified ID token', () => {
@@ -101,10 +101,28 @@ test('item and syncItem match UAD parameter rules: URL alone or goodsId with cha
   assert.match(worker, /requestId: error\.requestId \|\| null/);
 });
 
-test('cache hits and single-flight joins return before per-user rate limiting', () => {
-  const cached = worker.slice(worker.indexOf('async function cachedUad'), worker.indexOf('function normaliseItemForApp'));
+test('cache hits bypass rate limiting and concurrent misses do not share Worker request promises', async () => {
+  const start = worker.indexOf('async function cachedUad');
+  const end = worker.indexOf('function normaliseItemForApp', start);
+  const cached = worker.slice(start, end);
   assert.ok(cached.indexOf('if (hit)') < cached.indexOf('enforceUserRateLimit(uid, units)'));
-  assert.ok(cached.indexOf('if (inFlight.has(key))') < cached.indexOf('enforceUserRateLimit(uid, units)'));
+  assert.doesNotMatch(cached, /inFlight/);
+  const records = new Map();
+  const kv = {
+    async get(key, type) { const value = records.get(key); return type === 'json' && value ? JSON.parse(value) : value ?? null; },
+    async put(key, value) { records.set(key, String(value)); },
+    async delete(key) { records.delete(key); }
+  };
+  const cachedUad = new Function('cacheBinding', 'enforceUserRateLimit', 'cleanText', `${cached}; return cachedUad;`)(() => kv, () => {}, value => String(value));
+  let loaderCalls = 0;
+  const loader = async () => { loaderCalls++; await new Promise(resolve => setTimeout(resolve, 5)); return { ok: true, data: { goodsId: '123' } }; };
+  const results = await Promise.all([
+    cachedUad({ UAD_CACHE: kv }, 'same-key', 60, 1, 'user-a', loader),
+    cachedUad({ UAD_CACHE: kv }, 'same-key', 60, 1, 'user-b', loader)
+  ]);
+  assert.equal(loaderCalls, 2, 'independent requests must not await a Promise owned by another Worker request');
+  assert.deepEqual(results.map(result => result.cached), [false, false]);
+  assert.ok(results.every(result => result.payload.data.goodsId === '123'));
 });
 
 test('admin status/test/monitor probe KV without calling UAD and return zero usage', () => {
