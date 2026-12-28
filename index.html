@@ -1279,6 +1279,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="admin-toolbar"><h3>الطلبات</h3><button class="admin-action-btn secondary" onclick="loadAdminOrders()"><i class="fas fa-sync-alt"></i> تحديث</button></div>
 <div class="calc-settings-section" style="margin-bottom:14px"><h4><i class="fas fa-chart-line" style="color:var(--accent)"></i> الجرد والربح اليومي</h4><p class="admin-help-text">السعر الأصلي من 1688/تاوباو يبقى للإدارة فقط، والزبون يرى السعر النهائي فقط. الطلبات القديمة التي لا تحتوي تكلفة شراء محفوظة تظهر كـ «غير مكتملة» دون تخمين.</p><p class="admin-help-text">هذا الجرد شامل لكل السجلات المتاحة، بدون مدة أو تاريخ محدد.</p><input id="admin-profit-date" type="hidden" value="all"><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><button type="button" class="admin-action-btn secondary" onclick="printAdminDailyProfitInvoice()"><i class="fas fa-print"></i> طباعة فاتورة الجرد الشامل</button></div><div id="admin-daily-profit-report" class="admin-rate-preview">اضغط تحديث لعرض الجرد الشامل.</div></div>
 <div class="company-info-card" style="text-align:right;margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h4><i class="fas fa-link"></i> طلبات الشراء بالرابط</h4><button type="button" class="admin-action-btn secondary" onclick="loadChinaProductRequests()"><i class="fas fa-sync-alt"></i> تحديث طلبات الرابط</button></div><p class="admin-help-text">طلبات الرابط تظهر هنا مع طلبات المنتجات المعتادة. غيّر الحالة واحفظها، أو افتح التفاصيل الكاملة.</p><div id="admin-order-link-requests-list"><div class="empty-state">جاري تحميل طلبات الرابط…</div></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0 0 8px"><input id="admin-orders-search" type="search" class="form-control" aria-label="بحث في الطلبات بالاسم أو الرقم" placeholder="ابحث باسم العميل أو رقم الطلب أو الهاتف" oninput="filterAdminOrders()"><button type="button" class="admin-action-btn secondary" onclick="clearAdminOrdersSearch()"><i class="fas fa-eraser"></i> مسح</button></div>
+<div id="admin-orders-count" aria-live="polite" style="font-size:.75rem;color:var(--text-muted);margin:0 0 10px"></div>
 <div id="admin-orders-list"></div>
 </div>
 
@@ -1611,7 +1613,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       try { if (sessionStorage.getItem(refreshKey)) return; sessionStorage.setItem(refreshKey, '1'); } catch (_) {}
       window.location.reload();
     }, {once:true});
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=35', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=36', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1791,6 +1793,7 @@ import { DEFAULT_KNOWLEDGE_BASE, matchKnowledge, contextualQuestion, normalizeAr
 import { createSoundController } from "./ui-sound-core.mjs";
 import { countUniqueNotificationViews, isNotificationForUser } from "./notification-core.mjs";
 import { ORDER_SHIPMENT_TRACKING_STAGES, canShowOrderTrackingNumbers, createOrderTrackingRecord, getOrderShipmentTrackingStage, getOrderShipmentTrackingStageAfterRemoval, isValidOrderShipmentTrackingStage, normalizeOrderShipmentTracking, updateOrderTrackingRecord } from "./order-shipment-tracking-core.mjs";
+import { filterAdminOrdersByQuery } from "./admin-orders-search-core.mjs";
 
 const firebaseConfig = {apiKey:"AIzaSyAAvgBbnACerHCfva3UDzR9J65cR8Wmu98",authDomain:"air-and-sea-freight-bill.firebaseapp.com",databaseURL:"https://air-and-sea-freight-bill-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"air-and-sea-freight-bill",storageBucket:"air-and-sea-freight-bill.firebasestorage.app",messagingSenderId:"3581671525",appId:"1:3581671525:web:f173f79443c4020a0c6e8c",measurementId:"G-ES2E3BP3E8"};
 const PURCHASES_WHATSAPP = '218914114181'; // 0914114181 (قسم المشتريات)
@@ -4365,9 +4368,16 @@ let orders = cached;
 	}
 	window.__adminOrdersForReport=orders;
 	renderAdminDailyProfit();
-	if(orders.length === 0){c.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><h3>لا توجد طلبات</h3></div>';return}
-c.innerHTML = '';
-orders.forEach(o => {
+	renderAdminOrderCards(orders);
+}
+function renderAdminOrderCards(orders = window.__adminOrdersForReport || []){
+const c=$('admin-orders-list');if(!c)return;
+const allOrders=Array.isArray(orders)?orders:[],search=$('admin-orders-search')?.value||'',filteredOrders=filterAdminOrdersByQuery(allOrders,search),count=$('admin-orders-count');
+if(count)count.textContent=`عرض ${filteredOrders.length} من ${allOrders.length} طلب`;
+if(!allOrders.length){c.innerHTML='<div class="empty-state"><i class="fas fa-box-open"></i><h3>لا توجد طلبات</h3></div>';return}
+if(!filteredOrders.length){c.innerHTML='<div class="empty-state"><i class="fas fa-search"></i><h3>ما لقيناش طلبات مطابقة</h3><p>جرّب اسم العميل أو رقم الطلب أو رقم الهاتف.</p></div>';return}
+c.innerHTML='';
+	filteredOrders.forEach(o => {
 const status = o.status || 'processing';
     const statusLabels = {pending_admin:'بانتظار تأكيد الإدارة',processing:'قيد التجهيز',arrived_china:'وصل لمخزن الصين',shipped:'في طريقها الى ليبيا',arrived_company:'وصلت مقر الشركة',delivered:'تم التوصيل',cancelled:'ملغي',rejected_prohibited:'مرفوض: مواد محظورة'};
     const statusClasses = {pending_admin:'status-processing',processing:'status-processing',arrived_china:'status-processing',shipped:'status-processing',arrived_company:'status-shipped',delivered:'status-delivered',cancelled:'status-cancelled',rejected_prohibited:'status-cancelled'};const firstItem = o.items?.[0] || {};const catalogImageProduct=(state.products||[]).find(p=>String(p.id||p.goodsId)===String(firstItem.id||firstItem.goodsId))||{};const adminOrderImageSource={...catalogImageProduct,...firstItem};const orderDateTime=formatAdminOrderDateTime(o.createdAt);const statusLabel=legacyOrderStatuses.has(status)?'حالة تاريخية':(statusLabels[status]||'قيد المعالجة');
@@ -4381,6 +4391,8 @@ el.style.alignItems = 'stretch';
 c.appendChild(el);attachProductImageFallback(el.querySelector('.admin-order-product-img'),adminOrderImageSource);attachOrderShipmentTrackingControls(el,o);
 	});
 }
+window.filterAdminOrders=function(){if(!requireAdmin())return;renderAdminOrderCards()};
+window.clearAdminOrdersSearch=function(){if(!requireAdmin())return;const input=$('admin-orders-search');if(input)input.value='';renderAdminOrderCards()};
 
 window.renderAdminDailyProfit=function(){
  const report=$('admin-daily-profit-report');if(!report)return;
