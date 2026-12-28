@@ -60,6 +60,6 @@ test('service-worker updates do not force a reload and replay the app splash', (
 });
 
 test('service worker version changes to deliver the fix to installed phones', () => {
-  assert.match(html, /service-worker\.js\?v=31/);
-  assert.match(worker, /sanad-pwa-v31/);
+  assert.match(html, /service-worker\.js\?v=32/);
+  assert.match(worker, /sanad-pwa-v32/);
 });

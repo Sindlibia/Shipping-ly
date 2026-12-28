@@ -770,7 +770,7 @@ body.image-picker-open{overflow:hidden}
 .admin-category-tab:focus-visible,.admin-tab:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 @media(max-width:380px){.admin-navigation-hint{font-size:.68rem;margin-bottom:6px}}
 </style>
-<link rel="stylesheet" href="./assets/sanad-design-system.css?v=2">
+<link rel="stylesheet" href="./assets/sanad-design-system.css?v=3">
 <style>
 .china-service-card{cursor:pointer;background:linear-gradient(140deg,#fff,#fff7f7);border:1px solid rgba(200,16,46,.2)}.china-service-card .calc-service-icon{background:#c8102e;color:#fff}.china-service-card p{line-height:1.65}
 #china-order-modal{align-items:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}
@@ -1590,7 +1590,7 @@ body.image-picker-open{overflow:hidden}
   refreshInstallStatus();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     // Worker updates take control without a forced page reload; this avoids replaying the startup splash.
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=31', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=32', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -3579,6 +3579,7 @@ const video = document.createElement('video');
 video.className = 'featured-slide-video';
 video.autoplay = true;video.muted = true;video.defaultMuted = true;video.loop = true;video.playsInline = true;video.preload = 'metadata';
 video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
+slide.style.aspectRatio='16 / 9';slide.style.height='auto';
 video.addEventListener('loadedmetadata',()=>applyBannerVideoAspect(video,slide),{once:true});
 video.src = source;
 const overlay = mediaOnly ? null : document.createElement('div');
