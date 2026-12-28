@@ -54,12 +54,13 @@ test('auth state cleanup isolates unsubscribe failures so they cannot block sign
   assert.match(html, /try\{stopAdminPresenceCount\(\)\}catch\(error\)/);
 });
 
-test('service-worker updates do not force a reload and replay the app splash', () => {
-  assert.doesNotMatch(html, /navigator\.serviceWorker\.addEventListener\('controllerchange'/);
-  assert.match(html, /Worker updates take control without a forced page reload/);
+test('service-worker updates refresh a stale page once after a new controller takes over', () => {
+  assert.match(html, /navigator\.serviceWorker\.addEventListener\('controllerchange'/);
+  assert.match(html, /sanad-pwa-refreshed:\$\{nextController\.scriptURL\}/);
+  assert.match(html, /window\.location\.reload\(\)/);
 });
 
 test('service worker version changes to deliver the fix to installed phones', () => {
-  assert.match(html, /service-worker\.js\?v=32/);
-  assert.match(worker, /sanad-pwa-v32/);
+  assert.match(html, /service-worker\.js\?v=33/);
+  assert.match(worker, /sanad-pwa-v33/);
 });

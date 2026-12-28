@@ -1589,8 +1589,16 @@ body.image-picker-open{overflow:hidden}
   };
   refreshInstallStatus();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    // Worker updates take control without a forced page reload; this avoids replaying the startup splash.
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=32', {updateViaCache:'none'})
+    // Refresh a stale open page once when an installed worker takes control so new layout code is applied immediately.
+    const priorWorkerController = navigator.serviceWorker.controller;
+    if (priorWorkerController) navigator.serviceWorker.addEventListener('controllerchange', () => {
+      const nextController = navigator.serviceWorker.controller;
+      if (!nextController || nextController.scriptURL === priorWorkerController.scriptURL) return;
+      const refreshKey = `sanad-pwa-refreshed:${nextController.scriptURL}`;
+      try { if (sessionStorage.getItem(refreshKey)) return; sessionStorage.setItem(refreshKey, '1'); } catch (_) {}
+      window.location.reload();
+    }, {once:true});
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=33', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
