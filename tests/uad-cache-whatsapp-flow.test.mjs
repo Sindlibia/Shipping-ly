@@ -114,9 +114,9 @@ test('receipt fallback opens the fixed purchases chat and clearly explains manua
   assert.match(section('window.confirmOrder = async function(){', '// ============ ORDERS ============'), /if\(receiptForWhatsApp\)/);
 });
 
-test('admin UAD status reports KV health and remaining daily units without claiming a live UAD test', () => {
+test('admin UAD status reports KV health and uncapped daily usage without claiming a live UAD test', () => {
   assert.match(html, /KV مربوط ويستجيب للقراءة والكتابة/);
-  assert.match(html, /المتبقي/);
+  assert.match(html, /بدون حد يومي من Worker/);
   assert.match(html, /فحص الإعدادات لا يرسل طلباً إلى UAD ولا يستهلك وحدات/);
 });
 

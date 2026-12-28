@@ -11,9 +11,6 @@
       "id": "d3c35e4becfb4b89826d1b9008fdeeda"
     }
   ],
-  "vars": {
-    "UAD_DAILY_LIMIT": "300"
-  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,

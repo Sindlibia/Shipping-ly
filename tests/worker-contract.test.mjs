@@ -57,14 +57,15 @@ test('UAD calls time out and reject malformed success payloads without defaultin
   assert.match(worker, /stock: normaliseStock\(record\.inventory \?\? record\.stock\)/);
 });
 
-test('cache is optional, uses hashed search and item keys, never persists UAD errors, and enforces a daily budget', () => {
+test('cache is optional, uses hashed search and item keys, never persists UAD errors, and has no daily quota', () => {
   assert.match(worker, /env\.UAD_CACHE \|\| env\.CACHE \|\| null/);
   assert.match(worker, /uad:search:\$\{await hashKey/);
   assert.match(worker, /uad:item:\$\{await hashKey/);
   assert.doesNotMatch(worker, /CACHE_ERROR_TTL/);
   assert.match(worker, /hit\?\.payload\?\.__error/);
   assert.match(worker, /await kv\.delete\(key\)/);
-  assert.match(worker, /UAD_DAILY_LIMIT/);
+  assert.doesNotMatch(worker, /UAD_DAILY_LIMIT|DEFAULT_DAILY_UNIT_LIMIT|daily_limit/);
+  assert.match(worker, /enforceUserRateLimit\(uid, units\)/);
   assert.match(worker, /inFlight\.has\(key\)/);
 });
 

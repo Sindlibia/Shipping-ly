@@ -434,10 +434,12 @@ test('malformed JSON is classified as client error and is not reported as UAD fa
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test('a transient UAD 502 is not persisted in KV and returns the provider requestId', async () => {
+test('requests proceed above the former 300-unit daily cap and transient UAD 502 responses are not cached', async () => {
   const signer = await sharedSigner();
   const kv = new MemoryKV();
   const env = { UAD_API_KEY: 'runtime-test-secret', UAD_CACHE: kv, UAD_DAILY_LIMIT: '300' };
+  const dailyKey = `uad:daily:${new Date().toISOString().slice(0, 10)}`;
+  await kv.put(dailyKey, '300');
   const originalFetch = globalThis.fetch;
   let upstreamCalls = 0;
   globalThis.fetch = async input => {
@@ -464,6 +466,7 @@ test('a transient UAD 502 is not persisted in KV and returns the provider reques
     assert.equal(recovered.status, 200, 'retry must reach UAD instead of returning the previous cached 502');
     assert.equal(recovered.body.cached, false);
     assert.equal(recovered.body.records[0].goodsId, 'recovered-1');
+    assert.equal(Number(await kv.get(dailyKey)), 306, 'usage continues to be tracked above 300 without blocking calls');
     assert.equal(upstreamCalls, 2);
   } finally {
     globalThis.fetch = originalFetch;

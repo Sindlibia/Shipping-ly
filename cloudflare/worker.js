@@ -6,7 +6,6 @@ const UAD_BASE = 'https://services.uadstars.com/api/v2';
 const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_UNITS = 20;
-const DEFAULT_DAILY_UNIT_LIMIT = 300;
 const UAD_TIMEOUT_MS = 15_000;
 const CACHE_SEARCH_TTL = 24 * 60 * 60;
 const CACHE_ITEM_TTL = 7 * 24 * 60 * 60;
@@ -539,9 +538,6 @@ async function cachedUad(env, key, ttl, units, uid, loader) {
     if (kv) {
       try { current = Number(await kv.get(dailyKey) || 0); }
       catch (_) { throw Object.assign(new Error('تعذر قراءة عداد الاستهلاك من KV؛ لم يُرسل طلب إلى UAD.'), { status: 503, code: 'kv_unavailable' }); }
-      const configuredLimit = Number(env.UAD_DAILY_LIMIT);
-      const limit = Number.isFinite(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_UNIT_LIMIT;
-      if (current + units > limit) throw Object.assign(new Error('تم بلوغ الحد اليومي لاستهلاك البحث. حاول غداً.'), { status: 429, code: 'daily_limit' });
     }
     enforceUserRateLimit(uid, units);
     try {
@@ -660,7 +656,6 @@ export default {
       }
       if (action === 'status' || action === 'test' || action === 'monitor') {
         const configured = Boolean(env.UAD_API_KEY); const kv = cacheBinding(env); let cacheHealthy = false;
-        const configuredLimit = Number(env.UAD_DAILY_LIMIT); const dailyLimit = Number.isFinite(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_UNIT_LIMIT;
         let dailyUsed = null;
         if (kv) {
           const probe = `uad:health:${crypto.randomUUID()}`;
@@ -669,7 +664,7 @@ export default {
         }
         await logRequest(env, action, true, 0, dailyUsed, { traceId, responseMs: Date.now() - requestStartedAt, status: 200 });
         const monitor = action === 'monitor' ? await readMonitorData(kv) : undefined;
-        return responseJson({ ok: true, traceId, responseMs: Date.now() - requestStartedAt, configured, cacheConfigured: Boolean(kv), cacheHealthy, message: configured ? 'تم فحص الإعدادات؛ لم يتم إرسال طلب إلى UAD.' : 'مفتاح الخدمة غير مضبوط؛ لم يتم إرسال طلب إلى UAD.', usage: { units: 0, dailyUsed, dailyLimit, remaining: dailyUsed === null ? null : Math.max(0, dailyLimit - dailyUsed) }, ...(monitor ? { backend: { status: 'ok', checkedAt: Date.now() }, worker: { status: 'ok', checkedAt: Date.now() }, monitor } : {}) });
+        return responseJson({ ok: true, traceId, responseMs: Date.now() - requestStartedAt, configured, cacheConfigured: Boolean(kv), cacheHealthy, message: configured ? 'تم فحص الإعدادات؛ لم يتم إرسال طلب إلى UAD.' : 'مفتاح الخدمة غير مضبوط؛ لم يتم إرسال طلب إلى UAD.', usage: { units: 0, dailyUsed }, ...(monitor ? { backend: { status: 'ok', checkedAt: Date.now() }, worker: { status: 'ok', checkedAt: Date.now() }, monitor } : {}) });
       }
       if (action === 'prefill') {
         const kv = cacheBinding(env);
@@ -687,9 +682,8 @@ export default {
         catch (_) { return responseJson({ error: 'kv_unavailable', message: 'تعذر فحص مساحة KV؛ لم يُرسل طلب إلى UAD.' }, 503); }
         const uncachedPages = tasks.length - cachedPages; const estimateUnits = uncachedPages * 3;
         const current = Number(await kv.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`) || 0);
-        const configuredLimit = Number(env.UAD_DAILY_LIMIT); const dailyLimit = Number.isFinite(configuredLimit) && configuredLimit >= 0 ? configuredLimit : DEFAULT_DAILY_UNIT_LIMIT;
-        if (input.confirm !== true) return responseJson({ ok: true, confirmed: false, tasks: tasks.length, cachedPages, uncachedPages, estimateUnits, dailyUsed: current, dailyLimit, remaining: Math.max(0, dailyLimit - current), message: 'هذا تقدير فقط ولم يتم إرسال طلب إلى UAD.' });
-        if (Number(input.expectedUnits) !== estimateUnits) return responseJson({ error: 'prefill_estimate_changed', confirmed: false, tasks: tasks.length, cachedPages, uncachedPages, estimateUnits, dailyUsed: current, dailyLimit, remaining: Math.max(0, dailyLimit - current), message: 'تغيرت حالة الكاش منذ التقدير. راجع عدد الوحدات وأكّد من جديد.' }, 409);
+        if (input.confirm !== true) return responseJson({ ok: true, confirmed: false, tasks: tasks.length, cachedPages, uncachedPages, estimateUnits, dailyUsed: current, message: 'هذا تقدير فقط ولم يتم إرسال طلب إلى UAD. لا يفرض Worker حداً يومياً للوحدات.' });
+        if (Number(input.expectedUnits) !== estimateUnits) return responseJson({ error: 'prefill_estimate_changed', confirmed: false, tasks: tasks.length, cachedPages, uncachedPages, estimateUnits, dailyUsed: current, message: 'تغيرت حالة الكاش منذ التقدير. راجع عدد الوحدات وأكّد من جديد.' }, 409);
         let filled = 0; let cacheHits = 0; let units = 0; const failures = [];
         for (const [index, task] of tasks.entries()) {
           try {
@@ -703,7 +697,7 @@ export default {
         }
         const dailyUsed = Number(await kv.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`) || current);
         await logRequest(env, action, cacheHits === tasks.length, units, dailyUsed, { traceId, responseMs: Date.now() - requestStartedAt, status: failures.length ? 207 : 200, errorCode: failures[0]?.error || null });
-        return responseJson({ ok: true, traceId, responseMs: Date.now() - requestStartedAt, confirmed: true, tasks: tasks.length, filled, cacheHits, failures, cached: units === 0, usage: { units, dailyUsed, dailyLimit, remaining: Math.max(0, dailyLimit - dailyUsed) } });
+        return responseJson({ ok: true, traceId, responseMs: Date.now() - requestStartedAt, confirmed: true, tasks: tasks.length, filled, cacheHits, failures, cached: units === 0, usage: { units, dailyUsed } });
       }
       if (action === 'translate') {
         const texts = Array.isArray(input.texts) ? input.texts.slice(0, 30).map(value => cleanText(value, 800)) : [cleanText(input.text, 800)];
@@ -834,7 +828,7 @@ export default {
       const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
       const badJson = error?.name === 'SyntaxError' && !action;
       const status = badJson ? 400 : [400,401,402,403,404,409,413,429,503,504].includes(error.status) ? error.status : timeout ? 504 : 502;
-      const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',403:'صفحة المنتج تتطلب التحقق أو تسجيل الدخول عبر تطبيق 1688.',404:'لم يُعثر على المنتج أو النتيجة.',409:'تعذر التحقق من هوية المنتج؛ لم يتم استيراده.',429:error.code === 'daily_limit' ? error.message : 'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',503:'تعذر الوصول إلى خدمة التخزين أو التحقق مؤقتاً؛ لم يُرسل الطلب إلى UAD عند فشل KV.',504:'انتهت مهلة الاتصال بمزود UAD. أعد المحاولة بعد قليل.',502:'أعاد مزود UAD خطأ أو بيانات غير مكتملة.'};
+      const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',403:'صفحة المنتج تتطلب التحقق أو تسجيل الدخول عبر تطبيق 1688.',404:'لم يُعثر على المنتج أو النتيجة.',409:'تعذر التحقق من هوية المنتج؛ لم يتم استيراده.',429:'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',503:'تعذر الوصول إلى خدمة التخزين أو التحقق مؤقتاً؛ لم يُرسل الطلب إلى UAD عند فشل KV.',504:'انتهت مهلة الاتصال بمزود UAD. أعد المحاولة بعد قليل.',502:'أعاد مزود UAD خطأ أو بيانات غير مكتملة.'};
       const linkMessages = {share_code_requires_app_verification:'رمز المشاركة وحده يتطلب التحقق داخل تطبيق 1688؛ الصق رابط QR أو رابط المنتج من رسالة المشاركة.',unsupported_share_format:'صيغة المشاركة غير مدعومة؛ الصق رابط المنتج أو رسالة 1688 التي تحتوي على رابط QR.',qr_resolution_failed:'تعذر حل رابط 1688 القصير؛ أعد المحاولة أو الصق الرابط المباشر.',qr_product_not_found:'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.',product_unavailable:'رابط المشاركة أو المنتج لم يعد متاحاً على 1688.',product_requires_authentication:'صفحة المنتج تتطلب تسجيل الدخول إلى 1688؛ افتح الرابط في التطبيق أو سجّل الدخول ثم أعد المحاولة.',item_identity_mismatch:'رفضنا استيراد المنتج لأن معرّفه الذي أعاده مزود البيانات لا يطابق عرض 1688 المطلوب.',item_identity_unverified:'لم يُرجع مزود البيانات معرّف عرض يمكن التحقق منه؛ لم يتم استيراد المنتج.'};
       const cachedError = Boolean(error.cached); const errorUnits = error.uadNotCalled ? 0 : cachedError ? 0 : Number(error.usage?.units) || ([404,502,504].includes(status) ? (action === 'search' ? 3 : action === 'imageSearch' ? 5 : 1) : 0);
       await logRequest(env, action || 'invalid_request', cachedError, errorUnits, error.dailyUsed ?? null, { traceId, responseMs: Date.now() - requestStartedAt, status, upstreamStatus: error.status, providerRequestId: error.requestId, errorCode: badJson ? 'invalid_json' : error.code || `uad_${status}`, message: badJson ? 'صيغة JSON للطلب غير صالحة.' : error.message });
