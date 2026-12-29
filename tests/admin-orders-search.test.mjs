@@ -56,6 +56,6 @@ test('admin orders panel exposes live search and clear controls and renders filt
   assert.match(html, /filterAdminOrdersByQuery\(allOrders/);
   assert.match(html, /window\.clearAdminOrdersSearch/);
   assert.match(worker, /admin-orders-search-core\.mjs/);
-  assert.match(worker, /sanad-pwa-v38/);
-  assert.match(html, /service-worker\.js\?v=38/);
+  assert.match(worker, /sanad-pwa-v39/);
+  assert.match(html, /service-worker\.js\?v=39/);
 });

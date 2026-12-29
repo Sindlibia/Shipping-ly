@@ -117,6 +117,84 @@ exports.completeCustomerProfile = onCall({ region: 'europe-west1' }, async (requ
 
 
 
+const isCustomerIdentificationCode = (value) => typeof value === 'string' && /^MM_MW[0-9]{4}$/.test(value);
+
+exports.assignCustomerIdentificationCode = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
+    throw new HttpsError('unauthenticated', 'يجب تسجيل الدخول بحساب عميل قبل تخصيص رقم العميل.');
+  }
+
+  const uid = request.auth.uid;
+  const uidRef = db.ref(`customerIdByUid/${uid}`);
+  const userRef = db.ref(`users/${uid}`);
+  const [uidSnapshot, userSnapshot] = await Promise.all([uidRef.once('value'), userRef.once('value')]);
+  const existingCode = uidSnapshot.val() || userSnapshot.child('customerId').val();
+
+  const persistMapping = async (code) => {
+    const codeRef = db.ref(`customerIdByCode/${code}`);
+    const codeReservation = await codeRef.transaction((current) => current === null || current === uid ? uid : undefined);
+    if (codeReservation.snapshot.val() !== uid) {
+      throw new HttpsError('failed-precondition', 'رقم العميل مرتبط بحساب آخر؛ تواصل مع الإدارة.');
+    }
+    await db.ref().update({
+      [`customerIdByUid/${uid}`]: code,
+      [`customerIdByCode/${code}`]: uid,
+      [`users/${uid}/customerId`]: code
+    });
+    return code;
+  };
+
+  if (existingCode) {
+    if (!isCustomerIdentificationCode(existingCode)) {
+      throw new HttpsError('failed-precondition', 'رقم العميل الحالي غير صالح؛ تواصل مع الإدارة.');
+    }
+    const uidReservation = await uidRef.transaction((current) => current === null ? existingCode : current);
+    const stableCode = uidReservation.snapshot.val();
+    if (!isCustomerIdentificationCode(stableCode)) {
+      throw new HttpsError('failed-precondition', 'تعذر التحقق من رقم العميل الحالي.');
+    }
+    await persistMapping(stableCode);
+    return { customerId: stableCode, alreadyAssigned: true };
+  }
+
+  const counterRef = db.ref('customerIdSequence');
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    let allocatedNumber = null;
+    const counterResult = await counterRef.transaction((current) => {
+      const last = current === null ? 152 : Number(current);
+      if (!Number.isSafeInteger(last) || last < 152 || last >= 9999) return;
+      allocatedNumber = last + 1;
+      return allocatedNumber;
+    });
+    if (!counterResult.committed || !Number.isInteger(allocatedNumber)) {
+      throw new HttpsError('resource-exhausted', 'تعذر تخصيص رقم عميل جديد؛ تواصل مع الإدارة.');
+    }
+
+    const code = `MM_MW${String(allocatedNumber).padStart(4, '0')}`;
+    const codeRef = db.ref(`customerIdByCode/${code}`);
+    const codeReservation = await codeRef.transaction((current) => current === null || current === uid ? uid : undefined);
+    if (codeReservation.snapshot.val() !== uid) continue;
+
+    const uidReservation = await uidRef.transaction((current) => current === null ? code : current);
+    const stableCode = uidReservation.snapshot.val();
+    if (!isCustomerIdentificationCode(stableCode)) {
+      throw new HttpsError('internal', 'تعذر حفظ رقم العميل.');
+    }
+    if (stableCode !== code) {
+      if (codeReservation.committed && codeReservation.snapshot.val() === uid) {
+        await codeRef.transaction((current) => current === uid ? null : current);
+      }
+      await persistMapping(stableCode);
+      return { customerId: stableCode, alreadyAssigned: true };
+    }
+
+    await persistMapping(stableCode);
+    return { customerId: stableCode, alreadyAssigned: false };
+  }
+
+  throw new HttpsError('aborted', 'تعذر حجز رقم عميل فريد، حاول مرة أخرى.');
+});
+
 function requireAdmin(request) {
   if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
     throw new HttpsError('unauthenticated', 'يجب تسجيل الدخول بحساب إداري.');

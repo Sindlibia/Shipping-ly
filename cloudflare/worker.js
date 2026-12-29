@@ -6,6 +6,7 @@ const UAD_BASE = 'https://services.uadstars.com/api/v2';
 const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_UNITS = 20;
+const MAX_REQUEST_BODY_BYTES = 10 * 1024 * 1024;
 const UAD_TIMEOUT_MS = 15_000;
 const CACHE_SEARCH_TTL = 24 * 60 * 60;
 const CACHE_ITEM_TTL = 7 * 24 * 60 * 60;
@@ -13,6 +14,31 @@ const CACHE_SYNC_ITEM_TTL = 55 * 60;
 let jwksCache = { expiresAt: 0, keys: [] };
 const userRateLimits = new Map();
 const userTranslationLimits = new Map();
+
+async function readJsonBodyLimited(request, maxBytes = MAX_REQUEST_BODY_BYTES) {
+  const declaredLength = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    throw Object.assign(new Error('request_body_too_large'), { status: 413, code: 'request_body_too_large', uadNotCalled: true });
+  }
+  const reader = request.body?.getReader();
+  if (!reader) throw Object.assign(new SyntaxError('empty_json_body'), { uadNotCalled: true });
+  const chunks = [];
+  let totalBytes = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw Object.assign(new Error('request_body_too_large'), { status: 413, code: 'request_body_too_large', uadNotCalled: true });
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder().decode(body));
+}
 
 function responseJson(data, status = 200, origin = PRIMARY_ORIGIN) {
   return new Response(JSON.stringify(data), { status, headers: {
@@ -686,7 +712,7 @@ export default {
     if (!claims) return responseJson({ error: 'unauthorized', message: 'سجل الدخول بحسابك لاستخدام بحث المنتجات.' }, 401);
     let action = '';
     try {
-      const input = await request.json();
+      const input = await readJsonBodyLimited(request);
       action = String(input.action || '');
       if (['status', 'test', 'monitor', 'prefill', 'syncItem'].includes(action)) {
         const admin = await isAdmin(request, claims);
@@ -867,7 +893,7 @@ export default {
       const timeout = error?.name === 'TimeoutError' || error?.name === 'AbortError';
       const badJson = error?.name === 'SyntaxError' && !action;
       const status = badJson ? 400 : [400,401,402,403,404,409,413,429,503,504].includes(error.status) ? error.status : timeout ? 504 : 502;
-      const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',403:'صفحة المنتج تتطلب التحقق أو تسجيل الدخول عبر تطبيق 1688.',404:'لم يُعثر على المنتج أو النتيجة.',409:'تعذر التحقق من هوية المنتج؛ لم يتم استيراده.',429:'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',503:'تعذر الوصول إلى خدمة التخزين أو التحقق مؤقتاً؛ لم يُرسل الطلب إلى UAD عند فشل KV.',504:'انتهت مهلة الاتصال بمزود UAD. أعد المحاولة بعد قليل.',502:'أعاد مزود UAD خطأ أو بيانات غير مكتملة.'};
+      const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',403:'صفحة المنتج تتطلب التحقق أو تسجيل الدخول عبر تطبيق 1688.',404:'لم يُعثر على المنتج أو النتيجة.',409:'تعذر التحقق من هوية المنتج؛ لم يتم استيراده.',413:'حجم الطلب أكبر من المسموح؛ قلّص الصورة أو أرسل طلباً أصغر.',429:'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',503:'تعذر الوصول إلى خدمة التخزين أو التحقق مؤقتاً؛ لم يُرسل الطلب إلى UAD عند فشل KV.',504:'انتهت مهلة الاتصال بمزود UAD. أعد المحاولة بعد قليل.',502:'أعاد مزود UAD خطأ أو بيانات غير مكتملة.'};
       const linkMessages = {share_code_requires_app_verification:'رمز المشاركة وحده يتطلب التحقق داخل تطبيق 1688؛ الصق رابط QR أو رابط المنتج من رسالة المشاركة.',unsupported_share_format:'صيغة المشاركة غير مدعومة؛ الصق رابط المنتج أو رسالة 1688 التي تحتوي على رابط QR.',qr_resolution_failed:'تعذر حل رابط 1688 القصير؛ أعد المحاولة أو الصق الرابط المباشر.',qr_product_not_found:'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.',qr_access_blocked:'منع 1688 فتح صفحة المشاركة آلياً؛ افتح الرابط من تطبيق 1688 ثم أعد المحاولة.',product_unavailable:'رابط المشاركة أو المنتج لم يعد متاحاً على 1688.',product_requires_authentication:'صفحة المنتج تتطلب تسجيل الدخول إلى 1688؛ افتح الرابط في التطبيق أو سجّل الدخول ثم أعد المحاولة.',item_identity_mismatch:'رفضنا استيراد المنتج لأن معرّفه الذي أعاده مزود البيانات لا يطابق عرض 1688 المطلوب.',item_identity_unverified:'لم يُرجع مزود البيانات معرّف عرض يمكن التحقق منه؛ لم يتم استيراد المنتج.'};
       const cachedError = Boolean(error.cached); const errorUnits = error.uadNotCalled ? 0 : cachedError ? 0 : Number(error.usage?.units) || ([404,502,504].includes(status) ? (action === 'search' ? 3 : action === 'imageSearch' ? 5 : 1) : 0);
       await logRequest(env, action || 'invalid_request', cachedError, errorUnits, error.dailyUsed ?? null, { traceId, responseMs: Date.now() - requestStartedAt, status, upstreamStatus: error.status, providerRequestId: error.requestId, errorCode: badJson ? 'invalid_json' : error.code || `uad_${status}`, message: badJson ? 'صيغة JSON للطلب غير صالحة.' : error.message });

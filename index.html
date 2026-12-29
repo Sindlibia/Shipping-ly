@@ -1613,7 +1613,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
       try { if (sessionStorage.getItem(refreshKey)) return; sessionStorage.setItem(refreshKey, '1'); } catch (_) {}
       window.location.reload();
     }, {once:true});
-    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=38', {updateViaCache:'none'})
+    window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js?v=39', {updateViaCache:'none'})
       .then((registration) => registration.update())
       .catch((error) => console.warn('[SANAD PWA] Service worker registration failed:', error)));
   }
@@ -1937,6 +1937,7 @@ window.deleteChinaProductRequest=async function(id,button){if(!requireAdmin())re
 
 const functions = getFunctions(app, 'europe-west1');
 const completeCustomerProfileCallable = httpsCallable(functions, 'completeCustomerProfile');
+const assignCustomerIdentificationCodeCallable = httpsCallable(functions, 'assignCustomerIdentificationCode');
 const adminManageShippingCodeCallable = httpsCallable(functions, 'adminManageShippingCode');
 // Free-plan dashboard fallback: listing every Firebase Auth account requires
 // an Admin SDK callable and therefore a paid Cloud Functions project. The
@@ -2237,26 +2238,13 @@ function isShippingCodeHiddenForCustomers(){return state.shippingCodeHidden===tr
 function customerShippingCode(code){return isShippingCodeHiddenForCustomers()?'':(code||'')}
 function renderCustomerIdentificationCode(){const el=$('customer-id-value');if(el)el.textContent=state.userData?.customerId||'—'}
 async function assignCustomerIdentificationCode(uid){
- if(!uid)throw new Error('Missing authenticated UID');
- const ownRef=ref(db,`customerIdByUid/${uid}`);
- const existing=await get(ownRef);
- if(existing.exists()){
-  const existingCode=existing.val();await update(ref(db,`users/${uid}`),{customerId:existingCode});state.userData={...(state.userData||{}),customerId:existingCode};renderCustomerIdentificationCode();return existingCode;
- }
- for(let attempt=0;attempt<8;attempt++){
-  const sequence=await runTransaction(ref(db,'customerIdSequence'),current=>Number(current||152)+1,{applyLocally:false});
-  if(!sequence.committed)throw new Error('تعذر تخصيص رقم العميل');
-  const number=Number(sequence.snapshot.val());if(number>9999)throw new Error('انتهت أرقام العملاء المتاحة');
-  const code=`MM_MW${String(number).padStart(4,'0')}`;
-  try{
-   await update(ref(db),{[`customerIdByUid/${uid}`]:code,[`customerIdByCode/${code}`]:uid});
-   await update(ref(db,`users/${uid}`),{customerId:code});state.userData={...(state.userData||{}),customerId:code};renderCustomerIdentificationCode();return code;
-  }catch(error){
-   const raced=await get(ownRef).catch(()=>null);if(raced?.exists()){const recovered=raced.val();await update(ref(db,`users/${uid}`),{customerId:recovered});state.userData={...(state.userData||{}),customerId:recovered};renderCustomerIdentificationCode();return recovered}
-   if(error?.code!=='PERMISSION_DENIED'&&error?.code!=='database/permission-denied')throw error;
-  }
- }
- throw new Error('تعذر تثبيت رقم العميل؛ أعد المحاولة لاحقاً');
+ if(!uid||auth.currentUser?.uid!==uid)throw new Error('يجب تخصيص رقم العميل للحساب المسجل فقط.');
+ const response=await assignCustomerIdentificationCodeCallable({});
+ const code=String(response?.data?.customerId||'');
+ if(!/^MM_MW[0-9]{4}$/.test(code))throw new Error('الخادم لم يرجع رقم عميل صالحاً.');
+ state.userData={...(state.userData||{}),customerId:code};
+ renderCustomerIdentificationCode();
+ return code;
 }
 function isSafeManualShippingCode(value){const code=String(value??'').trim();return code.length>0&&code.length<=64&&!/[.#$\/\[\]\\'\u0000-\u001f\u007f\u2028\u2029]/u.test(code)}
 function setPersonalShippingCode(code){
@@ -4406,15 +4394,25 @@ c.innerHTML='';
 	filteredOrders.forEach(o => {
 const status = o.status || 'processing';
     const statusLabels = {pending_admin:'بانتظار تأكيد الإدارة',processing:'قيد التجهيز',arrived_china:'وصل لمخزن الصين',shipped:'في طريقها الى ليبيا',arrived_company:'وصلت مقر الشركة',delivered:'تم التوصيل',cancelled:'ملغي',rejected_prohibited:'مرفوض: مواد محظورة'};
-    const statusClasses = {pending_admin:'status-processing',processing:'status-processing',arrived_china:'status-processing',shipped:'status-processing',arrived_company:'status-shipped',delivered:'status-delivered',cancelled:'status-cancelled',rejected_prohibited:'status-cancelled'};const firstItem = o.items?.[0] || {};const adminOrderImageSource=getAdminOrderImageSource(o.items,state.products);const orderDateTime=formatAdminOrderDateTime(o.createdAt);const statusLabel=legacyOrderStatuses.has(status)?'حالة تاريخية':(statusLabels[status]||'قيد المعالجة');
-const shippingPendingNote=o.shippingEstimate?.status==='awaiting_measurement'?`<div style="font-size:.76rem;color:var(--warning);margin-bottom:8px">الشحن ${o.shippingMethod==='air'?'الجوي':'البحري'} بانتظار القياس وتأكيد الإدارة — غير مشمول في الإجمالي</div>`:'';
-    const legacyStatusOption=legacyOrderStatuses.has(status)?`<option value="${status}" selected disabled>حالة تاريخية</option>`:'';const statusOptions = legacyStatusOption+Object.entries(statusLabels).filter(([value])=>value!=='rejected_prohibited').map(([value,label])=>`<option value="${value}" ${value===status?'selected':''}>${label}</option>`).join('');
-const el = document.createElement('div');
-el.className = 'admin-item';
-el.style.flexDirection = 'column';
-el.style.alignItems = 'stretch';
-    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><strong style="font-size:.9rem">#${(o.orderId || o.fbKey || '').substring(0, 10).toUpperCase()}</strong><span class="order-status ${statusClasses[status] || 'status-processing'}">${statusLabel}</span></div><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><img class="admin-order-product-img" alt="${adminCodeEscape(firstItem.name||'المنتج')}" style="width:58px;height:58px;border-radius:10px;object-fit:cover"><div><strong>${adminCodeEscape(firstItem.name||'منتج غير محدد')}</strong><p style="font-size:.75rem;color:var(--text-muted);margin-top:4px">${o.items?.length || 0} منتج • ${o.shippingEstimate?.status==='awaiting_measurement'?'قيمة المنتجات قبل الشحن: ':''}${o.total?.lyd || '0'}</p></div></div><div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${adminCodeEscape(o.customer?.name || '—')} • <i class="fas fa-phone"></i> ${adminCodeEscape(o.customer?.phone || '—')}</div><div style="font-size:.76rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-clock"></i> تاريخ ووقت الطلب: ${adminCodeEscape(orderDateTime)}</div>${shippingPendingNote}${status === 'rejected_prohibited' && o.rejectionNote ? `<div style="margin:8px 0;padding:9px;border-radius:9px;background:#FEF2F2;color:#991B1B;font-size:.76rem">سبب الرفض: ${adminCodeEscape(o.rejectionNote)}</div>` : ''}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="form-control" style="flex:1;min-width:190px" onchange="updateOrderStatus('${o.fbKey}',this.value,this)">${statusOptions}</select>${['pending_admin','processing'].includes(status)?`<button type="button" class="admin-action-btn danger" onclick="rejectOrderForProhibited('${o.fbKey}',this)"><i class="fas fa-ban"></i> رفض مواد محظورة</button>`:''}<button type="button" class="admin-action-btn danger" onclick="deleteOrder('${o.fbKey}')"><i class="fas fa-trash"></i> حذف</button></div>${orderShipmentTrackingAdminHtml(o)}`;
-c.appendChild(el);attachProductImageFallback(el.querySelector('.admin-order-product-img'),adminOrderImageSource);attachOrderShipmentTrackingControls(el,o);
+	const statusClasses = {pending_admin:'status-processing',processing:'status-processing',arrived_china:'status-processing',shipped:'status-processing',arrived_company:'status-shipped',delivered:'status-delivered',cancelled:'status-cancelled',rejected_prohibited:'status-cancelled'};const firstItem = o.items?.[0] || {};const adminOrderImageSource=getAdminOrderImageSource(o.items,state.products);const orderDateTime=formatAdminOrderDateTime(o.createdAt);const statusLabel=legacyOrderStatuses.has(status)?'حالة تاريخية':(statusLabels[status]||'قيد المعالجة');
+	const shippingPendingNote=o.shippingEstimate?.status==='awaiting_measurement'?`<div style="font-size:.76rem;color:var(--warning);margin-bottom:8px">الشحن ${o.shippingMethod==='air'?'الجوي':'البحري'} بانتظار القياس وتأكيد الإدارة — غير مشمول في الإجمالي</div>`:'';
+	    const legacyStatusOption=legacyOrderStatuses.has(status)?`<option value="${status}" selected disabled>حالة تاريخية</option>`:'';const statusOptions=legacyStatusOption+Object.entries(statusLabels).filter(([value])=>value!=='rejected_prohibited').map(([value,label])=>`<option value="${value}" ${value===status?'selected':''}>${label}</option>`).join('');
+	const el = document.createElement('div');
+	el.className = 'admin-item';
+	el.style.flexDirection = 'column';
+	el.style.alignItems = 'stretch';
+	    const displayOrderId=adminCodeEscape(String(o.orderId||o.fbKey||'').substring(0,10).toUpperCase());
+	    const itemCount=Array.isArray(o.items)?o.items.length:(o.items&&typeof o.items==='object'?Object.keys(o.items).length:0);
+	    const totalLyd=adminCodeEscape(o.total?.lyd||'0');
+	    el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><strong style="font-size:.9rem">#${displayOrderId}</strong><span class="order-status ${statusClasses[status] || 'status-processing'}">${statusLabel}</span></div>
+	      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><img class="admin-order-product-img" alt="${adminCodeEscape(firstItem.name||'المنتج')}" style="width:58px;height:58px;border-radius:10px;object-fit:cover"><div><strong>${adminCodeEscape(firstItem.name||'منتج غير محدد')}</strong><p style="font-size:.75rem;color:var(--text-muted);margin-top:4px">${itemCount} منتج • ${o.shippingEstimate?.status==='awaiting_measurement'?'قيمة المنتجات قبل الشحن: ':''}${totalLyd}</p></div></div>
+	      <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-user"></i> ${adminCodeEscape(o.customer?.name||'—')} • <i class="fas fa-phone"></i> ${adminCodeEscape(o.customer?.phone||'—')}</div>
+	      <div style="font-size:.76rem;color:var(--text-muted);margin-bottom:8px"><i class="fas fa-clock"></i> تاريخ ووقت الطلب: ${adminCodeEscape(orderDateTime)}</div>${shippingPendingNote}${status==='rejected_prohibited'&&o.rejectionNote?`<div style="margin:8px 0;padding:9px;border-radius:9px;background:#FEF2F2;color:#991B1B;font-size:.76rem">سبب الرفض: ${adminCodeEscape(o.rejectionNote)}</div>`:''}
+	      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select class="form-control" style="flex:1;min-width:190px" data-order-action="status">${statusOptions}</select>${['pending_admin','processing'].includes(status)?'<button type="button" class="admin-action-btn danger" data-order-action="reject"><i class="fas fa-ban"></i> رفض مواد محظورة</button>':''}<button type="button" class="admin-action-btn danger" data-order-action="delete"><i class="fas fa-trash"></i> حذف</button></div>${orderShipmentTrackingAdminHtml(o)}`;
+	    el.querySelector('[data-order-action="status"]')?.addEventListener('change',event=>window.updateOrderStatus(String(o.fbKey||''),event.currentTarget.value,event.currentTarget));
+	    el.querySelector('[data-order-action="reject"]')?.addEventListener('click',event=>window.rejectOrderForProhibited(String(o.fbKey||''),event.currentTarget));
+	    el.querySelector('[data-order-action="delete"]')?.addEventListener('click',()=>window.deleteOrder(String(o.fbKey||'')));
+	c.appendChild(el);attachProductImageFallback(el.querySelector('.admin-order-product-img'),adminOrderImageSource);attachOrderShipmentTrackingControls(el,o);
 	});
 }
 window.filterAdminOrders=function(){if(!requireAdmin())return;renderAdminOrderCards()};

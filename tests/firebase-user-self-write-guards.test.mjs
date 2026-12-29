@@ -44,7 +44,11 @@ test('account, verification, admin, and shipping-code fields do not have custome
   }
 });
 
-test('customer ID can only be assigned from the authenticated user mapping and then remains immutable', () => {
-  assert.ok(userRules.customerId['.write'].includes('!data.exists()'));
-  assert.ok(userRules.customerId['.validate'].includes("root.child('customerIdByUid').child($uid).val()"));
+test('customer ID and allocation maps are server-owned, while the customer cannot write the counter', () => {
+	 assert.equal(userRules.customerId['.write'], false);
+	 assert.equal(rules.rules.customerIdSequence['.write'], false);
+	 assert.equal(rules.rules.customerIdSequence['.read'], false);
+	 assert.equal(rules.rules.customerIdByUid.$uid['.write'], false);
+	 assert.equal(rules.rules.customerIdByCode.$code['.write'], false);
+	 assert.ok(userRules.customerId['.validate'].includes("root.child('customerIdByUid').child($uid)"));
 });

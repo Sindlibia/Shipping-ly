@@ -3,17 +3,34 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const rules=JSON.parse(await readFile(new URL('../database.rules.json',import.meta.url),'utf8'));
-test('customer IDs are issued transactionally from 0152, idempotently, and independently of legacy shipping codes',()=>{
- assert.match(html,/runTransaction\(ref\(db,'customerIdSequence'\)/);
- assert.match(html,/Number\(current\|\|152\)\+1/);
- assert.match(html,/MM_MW\$\{String\(number\)\.padStart\(4,'0'\)\}/);
- assert.match(html,/customerId/);
- assert.match(html,/MMT_MW/);
- assert.match(rules.rules.users['$uid']['.write'],/customerId/);
- assert.match(rules.rules.users['$uid'].customerId['.validate'],/customerIdByUid/);
- assert.match(rules.rules.customerIdByUid['$uid']['.write'],/auth.uid === \$uid/);
- assert.match(rules.rules.customerIdByCode['$code']['.write'],/!data.exists\(\)/);
- assert.match(rules.rules.customerIdByUid['$uid']['.read'], /auth\.uid === \$uid/);
+const functions=await readFile(new URL('../functions/index.js',import.meta.url),'utf8');
+test('customer IDs are allocated idempotently by the trusted callable and independently of legacy shipping codes',()=>{
+	 assert.match(html,/httpsCallable\(functions, 'assignCustomerIdentificationCode'\)/);
+	 assert.match(html,/await assignCustomerIdentificationCodeCallable\(\{\}\)/);
+	 assert.doesNotMatch(html,/runTransaction\(ref\(db,'customerIdSequence'\)/);
+	 assert.match(html,/MM_MW\[0-9\]\{4\}/);
+	 assert.match(html,/customerId/);
+	 assert.match(html,/MMT_MW/);
+	 assert.match(rules.rules.users['$uid']['.write'],/customerId/);
+	 assert.equal(rules.rules.users['$uid'].customerId['.write'],false);
+	 assert.match(rules.rules.users['$uid'].customerId['.validate'],/customerIdByUid/);
+	 assert.equal(rules.rules.customerIdSequence['.read'],false);
+	 assert.equal(rules.rules.customerIdSequence['.write'],false);
+	 assert.equal(rules.rules.customerIdByUid['$uid']['.write'],false);
+	 assert.equal(rules.rules.customerIdByCode['$code']['.write'],false);
+	 assert.match(rules.rules.customerIdByUid['$uid']['.read'], /auth\.uid === \$uid/);
+});
+test('customer ID callable requires authentication and reserves the counter, code, and UID transactionally',()=>{
+	 const start=functions.indexOf("exports.assignCustomerIdentificationCode = onCall");
+	 const end=functions.indexOf('\nfunction requireAdmin',start);
+	 const source=functions.slice(start,end);
+	 assert.notEqual(start,-1);
+	 assert.match(source,/if \(!request\.auth/);
+	 assert.match(source,/counterRef\.transaction/);
+	 assert.match(source,/codeRef\.transaction/);
+	 assert.match(source,/uidRef\.transaction/);
+	 assert.match(source,/alreadyAssigned: true/);
+	 assert.match(source,/resource-exhausted/);
 });
 test('admin directory renders only name, phone and customer ID',()=>{
  assert.match(html,/دليل أرقام العملاء/);
