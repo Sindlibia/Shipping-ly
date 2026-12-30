@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const commerceCore = await readFile(new URL('../product-commerce-core.mjs', import.meta.url), 'utf8');
 const rules = JSON.parse(await readFile(new URL('../database.rules.json', import.meta.url), 'utf8')).rules;
 
 test('all authenticated storefront orders use the protected Realtime Database order path', () => {
@@ -11,6 +12,18 @@ test('all authenticated storefront orders use the protected Realtime Database or
   assert.match(html, /const newRef=push\(ref\(db,'orders'\)\);await set\(newRef,orderData\)/);
   assert.match(html, /orderId: 'SN-' \+ Date\.now\(\)\.toString\(36\)\.toUpperCase\(\)/);
   assert.match(html, /status: 'pending_admin'/);
+});
+
+test('checkout revalidates positive confirmed source prices, integer quantities and available stock before saving', () => {
+  const start=html.indexOf('window.confirmOrder = async function(){');
+  const end=html.indexOf('// ============ ORDERS ============',start);
+  const checkout=html.slice(start,end);
+  assert.match(checkout,/validateOrderItems\(cart\)/);
+  assert.ok(checkout.indexOf('validateOrderItems(cart)') < checkout.indexOf('const orderData ='), 'invalid cart must be rejected before order payload construction');
+  assert.match(html,/import \{[^}]*validateOrderItems[^}]*\} from "\.\/product-commerce-core\.mjs"/);
+  assert.match(commerceCore,/export function validateOrderItems\(items\)/);
+  assert.match(commerceCore,/reason: 'source_price'/);
+  assert.match(commerceCore,/reason: 'stock'/);
 });
 
 test('order rules continue restricting new orders to their authenticated owner', () => {

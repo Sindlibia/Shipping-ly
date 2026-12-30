@@ -5,14 +5,8 @@ const { getDatabase } = require('firebase-admin/database');
 const { getAuth } = require('firebase-admin/auth');
 const { createHash } = require('node:crypto');
 const { isAdminRecord } = require('./admin-permissions');
-const {
-  validateCustomerProfile,
-  getHighestExistingCodeNumber,
-  nextCounterValue,
-  formatShippingCode,
-  isValidShippingCode
-} = require('./shipping-code-core');
-const { STATUSES: SHIPMENT_STATUSES, createRecord: createShipmentRecord, applyUpdate: applyShipmentUpdate } = require('./shipment-record-core');
+const { validateCustomerProfile } = require('./shipping-code-core');
+const { STATUSES: SHIPMENT_STATUSES, applyUpdate: applyShipmentUpdate } = require('./shipment-record-core');
 const productSyncCore = require('./product-sync-core');
 const bulkImportScheduleCore = require('./bulk-import-scheduler-core');
 
@@ -37,85 +31,96 @@ exports.completeCustomerProfile = onCall({ region: 'europe-west1' }, async (requ
   const userRef = db.ref(`users/${uid}`);
   const userSnapshot = await userRef.once('value');
   const existing = userSnapshot.val() || {};
-
-  // Idempotent: never generate a new code for a customer who already has one.
-  if (existing.shippingCode) {
-    return { shippingCode: existing.shippingCode, fullName: existing.fullName || existing.displayName || profile.fullName, whatsapp: existing.whatsapp || profile.whatsapp, alreadyAssigned: true };
-  }
-
-  // Recover a previously assigned, non-retired code if a partial profile write
-  // removed only the current pointer. Explicitly unlinked/deleted codes carry
-  // retiredAt and must never be silently assigned again on login.
-  const historyEntries = Object.entries(existing.shippingCodeHistory || {})
-    .filter(([code, entry]) => isValidShippingCode(code) && entry && !entry.retiredAt)
-    .sort((a, b) => (b[1].assignedAt || 0) - (a[1].assignedAt || 0));
-  if (historyEntries.length) {
-    const recoveredCode = historyEntries[0][0];
-    const recoveredAt = historyEntries[0][1].assignedAt || Date.now();
-    const recoveredUser = { ...existing, fullName: existing.fullName || profile.fullName, displayName: existing.displayName || existing.fullName || profile.fullName, whatsapp: existing.whatsapp || profile.whatsapp, shippingCode: recoveredCode, shippingCodeAssignedAt: recoveredAt };
-    await userRef.set(recoveredUser);
-    await db.ref(`shippingCodes/${recoveredCode}`).update({ uid, code: recoveredCode, active: true, status: 'active', createdAt: recoveredAt, fullName: recoveredUser.fullName || '', whatsapp: recoveredUser.whatsapp || '', updatedAt: Date.now(), updatedBy: 'profile-recovery' });
-    return { shippingCode: recoveredCode, fullName: recoveredUser.fullName, whatsapp: recoveredUser.whatsapp, alreadyAssigned: true, recovered: true };
-  }
-
-  // Read current users once to protect initialization from inventing historical assignments.
-  const usersSnapshot = await db.ref('users').once('value');
-  const highestExisting = getHighestExistingCodeNumber(usersSnapshot.val() || {});
-  const counterRef = db.ref('shippingCodeSequence/nextNumber');
-  let reservedNumber = null;
-
-  const result = await counterRef.transaction((current) => {
-    const next = nextCounterValue(current, highestExisting);
-    reservedNumber = next;
-    return next + 1;
-  });
-  if (!result.committed || !Number.isInteger(reservedNumber)) {
-    throw new HttpsError('aborted', 'تعذر حجز كود الشحن، حاول مرة أخرى.');
-  }
-
-  const shippingCode = formatShippingCode(reservedNumber);
-  const now = Date.now();
-  const userUpdate = {
+  const patch = {
     fullName: profile.fullName,
     displayName: profile.fullName,
     whatsapp: profile.whatsapp,
-    whatsappVerified: false,
-    shippingCode,
-    shippingCodeAssignedAt: now,
-    shippingCodeHistory: {
-      [shippingCode]: { assignedAt: now, source: 'automatic-registration' }
-    }
+    profileCompletedAt: existing.profileCompletedAt || Date.now()
   };
-
-  try {
-    await userRef.transaction((current) => {
-      const value = current || {};
-      if (value.shippingCode) return; // another request won the race
-      return { ...value, ...userUpdate };
-    });
-    const finalSnapshot = await userRef.once('value');
-    const finalUser = finalSnapshot.val() || {};
-    // A concurrent request may have committed the code first. Treat that as
-    // a successful idempotent completion instead of surfacing an INTERNAL
-    // error to the customer.
-    if (finalUser.shippingCode && finalUser.shippingCode !== shippingCode) {
-      return { shippingCode: finalUser.shippingCode, fullName: finalUser.fullName || profile.fullName, whatsapp: finalUser.whatsapp || profile.whatsapp, alreadyAssigned: true };
-    }
-    if (!finalUser.shippingCode) throw new Error('Profile write was not committed');
-    await db.ref(`shippingCodes/${finalUser.shippingCode}`).set({
-      code: finalUser.shippingCode, uid, active: true, status: 'active',
-      createdAt: finalUser.shippingCodeAssignedAt || now, updatedAt: Date.now(),
-      updatedBy: 'automatic-registration', fullName: finalUser.fullName || '', whatsapp: finalUser.whatsapp || ''
-    });
-    return { shippingCode: finalUser.shippingCode, fullName: finalUser.fullName, whatsapp: finalUser.whatsapp, alreadyAssigned: finalUser.shippingCode !== shippingCode };
-  } catch (error) {
-    // The number remains reserved rather than being reused, preventing duplicates after a partial failure.
-    console.error('completeCustomerProfile failed after reservation', { uid, shippingCode, error });
-    throw new HttpsError('internal', 'تم حفظ البيانات جزئياً؛ تواصل مع الإدارة لإكمال تخصيص الكود.');
-  }
+  if (existing.whatsapp !== profile.whatsapp) patch.whatsappVerified = false;
+  // Preserve all legacy shippingCode fields and history; new profiles no longer receive one.
+  await userRef.update(patch);
+  return { fullName: profile.fullName, whatsapp: profile.whatsapp, alreadyCompleted: !!existing.profileCompletedAt };
 });
 
 
+const isCustomerIdentificationCode = (value) => typeof value === 'string' && /^MM_MW[0-9]{4}$/.test(value);
+
+exports.assignCustomerIdentificationCode = onCall({ region: 'europe-west1' }, async (request) => {
+  if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
+    throw new HttpsError('unauthenticated', 'يجب تسجيل الدخول بحساب عميل قبل تخصيص رقم العميل.');
+  }
+
+  const uid = request.auth.uid;
+  const uidRef = db.ref(`customerIdByUid/${uid}`);
+  const userRef = db.ref(`users/${uid}`);
+  const [uidSnapshot, userSnapshot] = await Promise.all([uidRef.once('value'), userRef.once('value')]);
+  const existingCode = uidSnapshot.val() || userSnapshot.child('customerId').val();
+
+  const persistMapping = async (code) => {
+    const codeRef = db.ref(`customerIdByCode/${code}`);
+    const codeReservation = await codeRef.transaction((current) => current === null || current === uid ? uid : undefined);
+    if (codeReservation.snapshot.val() !== uid) {
+      throw new HttpsError('failed-precondition', 'رقم العميل مرتبط بحساب آخر؛ تواصل مع الإدارة.');
+    }
+    await db.ref().update({
+      [`customerIdByUid/${uid}`]: code,
+      [`customerIdByCode/${code}`]: uid,
+      [`users/${uid}/customerId`]: code
+    });
+    return code;
+  };
+
+  if (existingCode) {
+    if (!isCustomerIdentificationCode(existingCode)) {
+      throw new HttpsError('failed-precondition', 'رقم العميل الحالي غير صالح؛ تواصل مع الإدارة.');
+    }
+    const uidReservation = await uidRef.transaction((current) => current === null ? existingCode : current);
+    const stableCode = uidReservation.snapshot.val();
+    if (!isCustomerIdentificationCode(stableCode)) {
+      throw new HttpsError('failed-precondition', 'تعذر التحقق من رقم العميل الحالي.');
+    }
+    await persistMapping(stableCode);
+    return { customerId: stableCode, alreadyAssigned: true };
+  }
+
+  const counterRef = db.ref('customerIdSequence');
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    let allocatedNumber = null;
+    const counterResult = await counterRef.transaction((current) => {
+      const last = current === null ? 152 : Number(current);
+      if (!Number.isSafeInteger(last) || last < 152 || last >= 9999) return;
+      allocatedNumber = last + 1;
+      return allocatedNumber;
+    });
+    if (!counterResult.committed || !Number.isInteger(allocatedNumber)) {
+      throw new HttpsError('resource-exhausted', 'تعذر تخصيص رقم عميل جديد؛ تواصل مع الإدارة.');
+    }
+
+    const code = `MM_MW${String(allocatedNumber).padStart(4, '0')}`;
+    const codeRef = db.ref(`customerIdByCode/${code}`);
+    const codeReservation = await codeRef.transaction((current) => current === null || current === uid ? uid : undefined);
+    if (codeReservation.snapshot.val() !== uid) continue;
+
+    const uidReservation = await uidRef.transaction((current) => current === null ? code : current);
+    const stableCode = uidReservation.snapshot.val();
+    if (!isCustomerIdentificationCode(stableCode)) {
+      throw new HttpsError('internal', 'تعذر حفظ رقم العميل.');
+    }
+    if (stableCode !== code) {
+      if (codeReservation.committed && codeReservation.snapshot.val() === uid) {
+        await codeRef.transaction((current) => current === uid ? null : current);
+      }
+      await persistMapping(stableCode);
+      return { customerId: stableCode, alreadyAssigned: true };
+    }
+
+    await persistMapping(stableCode);
+    return { customerId: stableCode, alreadyAssigned: false };
+  }
+
+  throw new HttpsError('aborted', 'تعذر حجز رقم عميل فريد، حاول مرة أخرى.');
+});
 
 function requireAdmin(request) {
   if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
@@ -179,211 +184,14 @@ exports.adminListCustomerAccounts = onCall({ region: 'europe-west1' }, async (re
   }
 });
 
-function cleanManualCode(value) {
-  const code = String(value ?? '').trim();
-  if (!isValidShippingCode(code)) throw new HttpsError('invalid-argument', 'أدخل كوداً من 1 إلى 64 حرفاً، من دون / أو . أو $ أو # أو الأقواس المربعة أو علامات الاقتباس أو الشرطة العكسية.');
-  return code;
-}
-
-async function ensureCodeAvailable(code, uid) {
-  const indexed = await db.ref(`shippingCodes/${code}`).once('value');
-  if (indexed.exists() && indexed.val()?.uid && indexed.val().uid !== uid) {
-    throw new HttpsError('already-exists', 'هذا الكود مرتبط بحساب آخر.');
-  }
-  const users = (await db.ref('users').once('value')).val() || {};
-  const owner = Object.entries(users).find(([id, user]) => id !== uid && user?.shippingCode === code);
-  if (owner) throw new HttpsError('already-exists', 'هذا الكود مرتبط بحساب آخر.');
-}
-
-async function assignCodeToCustomer({ uid, code, adminUid, reason = 'admin-assignment', source = 'manual' }) {
-  const userRef = db.ref(`users/${uid}`);
-  const userSnapshot = await userRef.once('value');
-  if (!userSnapshot.exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
-  const user = userSnapshot.val() || {};
-  await ensureCodeAvailable(code, uid);
-  const now = Date.now();
-  const codeRef = db.ref(`shippingCodes/${code}`);
-  const reservation = await codeRef.transaction((current) => {
-    if (current?.uid && current.uid !== uid) return;
-    return { ...(current || {}), code, uid, active: true, status: 'pending-assignment', reservedAt: now, reservedBy: adminUid };
-  });
-  if (!reservation.committed || reservation.snapshot.val()?.uid !== uid) {
-    throw new HttpsError('already-exists', 'هذا الكود مرتبط بحساب آخر.');
-  }
-  const oldCode = user.shippingCode || '';
-  const history = { ...(user.shippingCodeHistory || {}) };
-  if (oldCode && oldCode !== code) history[oldCode] = { ...(history[oldCode] || {}), retiredAt: now, retiredBy: adminUid, replacedBy: code };
-  history[code] = { ...(history[code] || {}), assignedAt: history[code]?.assignedAt || now, assignedBy: adminUid, source, reason };
-  const userResult = await userRef.transaction((current) => {
-    if (!current) return;
-    if (current.shippingCode && current.shippingCode !== oldCode) return;
-    return { ...current, shippingCode: code, shippingCodeAssignedAt: history[code].assignedAt, shippingCodeUpdatedAt: now, shippingCodeUpdatedBy: adminUid, shippingCodeHistory: history };
-  });
-  if (!userResult.committed) throw new HttpsError('aborted', 'تغير حساب العميل أثناء التعديل؛ أعد المحاولة.');
-  const updates = {};
-  if (oldCode && oldCode !== code) updates[`shippingCodes/${oldCode}`] = { code: oldCode, uid, active: false, updatedAt: now, updatedBy: adminUid, status: 'historical' };
-  updates[`shippingCodes/${code}`] = { uid, active: true, code, createdAt: history[code].assignedAt, updatedAt: now, updatedBy: adminUid, source, fullName: user.fullName || user.displayName || '', whatsapp: user.whatsapp || '' };
-  await db.ref().update(updates);
-  return { uid, code, previousCode: oldCode || null, updatedAt: now };
-}
-
 exports.adminManageShippingCode = onCall({ region: 'europe-west1' }, async (request) => {
-  const adminUid = await requireAdmin(request);
-  const data = request.data || {};
-  const action = String(data.action || '');
-  if (action === 'assign' || action === 'edit' || action === 'create') {
-    const code = cleanManualCode(data.code);
-    if (!data.uid) {
-      await ensureCodeAvailable(code, null);
-      const now = Date.now();
-      const existing = await db.ref(`shippingCodes/${code}`).once('value');
-      if (existing.exists() && existing.val()?.uid) throw new HttpsError('already-exists', 'هذا الكود مرتبط بحساب آخر.');
-      await db.ref(`shippingCodes/${code}`).transaction((current) => current || { code, active: false, status: 'historical-unlinked', createdAt: now, createdBy: adminUid, source: data.source || 'manual', label: String(data.label || '').slice(0, 160) });
-      return { code, unlinked: true };
-    }
-    return assignCodeToCustomer({ uid: String(data.uid), code, adminUid, source: data.source || 'manual', reason: data.reason || action });
-  }
-  if (action === 'unlink') {
-    const code = cleanManualCode(data.code);
-    const uid = String(data.uid || '');
-    if (!uid) throw new HttpsError('invalid-argument', 'معرّف المستخدم مطلوب لإزالة ارتباط الكود.');
-    const [userSnapshot, codeSnapshot] = await Promise.all([
-      db.ref(`users/${uid}`).once('value'),
-      db.ref(`shippingCodes/${code}`).once('value')
-    ]);
-    if (!userSnapshot.exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
-    const user = userSnapshot.val() || {};
-    if (user.shippingCode !== code) throw new HttpsError('failed-precondition', 'هذا الكود لم يعد مرتبطاً بحساب العميل؛ حدّث القائمة وحاول مجدداً.');
-    const now = Date.now();
-    const history = { ...(user.shippingCodeHistory || {}) };
-    history[code] = {
-      ...(history[code] || {}),
-      assignedAt: history[code]?.assignedAt || user.shippingCodeAssignedAt || now,
-      retiredAt: now,
-      retiredBy: adminUid,
-      retirementReason: 'admin-unlink'
-    };
-    const codeEntry = codeSnapshot.val() || {};
-    await db.ref().update({
-      [`users/${uid}/shippingCode`]: null,
-      [`users/${uid}/shippingCodeAssignedAt`]: null,
-      [`users/${uid}/shippingCodeUpdatedAt`]: now,
-      [`users/${uid}/shippingCodeUpdatedBy`]: adminUid,
-      [`users/${uid}/shippingCodeHistory`]: history,
-      [`shippingCodes/${code}`]: {
-        ...codeEntry,
-        code,
-        uid: null,
-        active: false,
-        status: 'historical-unlinked',
-        label: codeEntry.label || user.fullName || user.displayName || '',
-        whatsapp: codeEntry.whatsapp || user.whatsapp || user.phone || '',
-        updatedAt: now,
-        updatedBy: adminUid
-      }
-    });
-    return { uid, code, unlinked: true, historyPreserved: true, accountPreserved: true };
-  }
-  if (action === 'delete') {
-    const code = cleanManualCode(data.code);
-    const [codeSnapshot, usersSnapshot] = await Promise.all([
-      db.ref(`shippingCodes/${code}`).once('value'),
-      db.ref('users').once('value')
-    ]);
-    const users = usersSnapshot.val() || {};
-    const owners = Object.entries(users).filter(([, user]) => user?.shippingCode === code);
-    if (owners.length > 1) throw new HttpsError('failed-precondition', 'هذا الكود مرتبط بأكثر من حساب؛ راجع سجلات العملاء قبل الحذف.');
-    if (!codeSnapshot.exists() && owners.length === 0) throw new HttpsError('not-found', 'كود الشحن غير موجود.');
-
-    const updates = { [`shippingCodes/${code}`]: null };
-    if (owners.length === 1) {
-      const [uid, user] = owners[0];
-      const now = Date.now();
-      const history = { ...(user.shippingCodeHistory || {}) };
-      history[code] = {
-        ...(history[code] || {}),
-        assignedAt: history[code]?.assignedAt || user.shippingCodeAssignedAt || now,
-        retiredAt: now,
-        retiredBy: adminUid,
-        retirementReason: 'admin-delete'
-      };
-      updates[`users/${uid}/shippingCode`] = null;
-      updates[`users/${uid}/shippingCodeAssignedAt`] = null;
-      updates[`users/${uid}/shippingCodeUpdatedAt`] = now;
-      updates[`users/${uid}/shippingCodeUpdatedBy`] = adminUid;
-      updates[`users/${uid}/shippingCodeHistory`] = history;
-    }
-    await db.ref().update(updates);
-    return { code, deleted: true, uid: owners[0]?.[0] || null, historyPreserved: true };
-  }
-  if (action === 'import') {
-    if (!Array.isArray(data.records) || data.records.length > 500) throw new HttpsError('invalid-argument', 'ملف الاستيراد غير صالح أو يتجاوز 500 سجلاً.');
-    const results = [];
-    for (const record of data.records) {
-      const code = cleanManualCode(record.code);
-      if (record.uid) results.push(await assignCodeToCustomer({ uid: String(record.uid), code, adminUid, source: 'historical-import', reason: 'historical-import' }));
-      else {
-        await ensureCodeAvailable(code, null);
-        const now = Date.now();
-        await db.ref(`shippingCodes/${code}`).transaction((current) => current || { code, active: false, status: 'historical-unlinked', createdAt: now, createdBy: adminUid, source: 'historical-import', label: String(record.fullName || record.label || '').slice(0, 160), whatsapp: String(record.whatsapp || '').slice(0, 30) });
-        results.push({ code, unlinked: true });
-      }
-    }
-    return { imported: results.length, results };
-  }
-  throw new HttpsError('invalid-argument', 'عملية إدارة غير معروفة.');
+  await requireAdmin(request);
+  throw new HttpsError('failed-precondition', 'تم إيقاف إنشاء وتعديل أكواد الشحن الشخصية. السجلات التاريخية محفوظة دون حذف.');
 });
 
 exports.adminDeleteCustomerWithoutCode = onCall({ region: 'europe-west1' }, async (request) => {
-  const adminUid = await requireAdmin(request);
-  const uid = String(request.data?.uid || '').trim();
-  if (!uid || uid.length > 128) throw new HttpsError('invalid-argument', 'معرّف حساب العميل غير صالح.');
-  if (uid === adminUid) throw new HttpsError('permission-denied', 'لا يمكن حذف حساب المدير الذي يستخدم لوحة الإدارة.');
-
-  const [adminSnapshot, userSnapshot, linkedCodesSnapshot] = await Promise.all([
-    db.ref(`admins/${uid}`).once('value'),
-    db.ref(`users/${uid}`).once('value'),
-    db.ref('shippingCodes').orderByChild('uid').equalTo(uid).once('value')
-  ]);
-  if (isAdminRecord(adminSnapshot.val())) throw new HttpsError('permission-denied', 'حساب المدير محمي ولا يمكن حذفه من هذه القائمة.');
-  if (!userSnapshot.exists()) throw new HttpsError('not-found', 'ملف العميل غير موجود أو حُذف مسبقاً.');
-  const user = userSnapshot.val() || {};
-  if (String(user.email || '').trim().toLowerCase() === PROTECTED_ADMIN_EMAIL) {
-    throw new HttpsError('permission-denied', 'حساب الإدارة المحمي لا يمكن حذفه أو أرشفته.');
-  }
-  const activeLinkedCode = Object.values(linkedCodesSnapshot.val() || {}).some((record) => record && record.active !== false && record.status !== 'historical-unlinked');
-  if (user.shippingCode || user.personalShippingCode || activeLinkedCode) {
-    throw new HttpsError('failed-precondition', 'لدى هذا الحساب كود شحن مرتبط؛ حدّث القائمة ولا يمكن حذفه من فئة بلا كود.');
-  }
-
-  try {
-    await getAuth().deleteUser(uid);
-  } catch (error) {
-    if (error.code !== 'auth/user-not-found') {
-      console.error('adminDeleteCustomerWithoutCode auth deletion failed', { uid, error });
-      throw new HttpsError('internal', 'تعذر حذف حساب تسجيل الدخول. لم يُحذف ملف العميل.');
-    }
-  }
-
-  const deletedAt = Date.now();
-  const archive = {
-    uid,
-    deletedAt,
-    deletedBy: adminUid,
-    reason: 'customer-account-without-active-shipping-code',
-    shippingCodeHistory: user.shippingCodeHistory || {},
-    ordersAndTrackingPreserved: true
-  };
-  try {
-    await db.ref().update({
-      [`users/${uid}`]: null,
-      [`adminDeletedCustomerAccounts/${uid}`]: archive
-    });
-  } catch (error) {
-    console.error('adminDeleteCustomerWithoutCode profile deletion failed after Auth deletion', { uid, error });
-    throw new HttpsError('internal', 'حُذف تسجيل الدخول، لكن تعذر أرشفة الملف؛ أعد المحاولة لإكمال التنظيف.');
-  }
-  return { uid, deleted: true, shippingCodeHistoryArchived: true, ordersAndTrackingPreserved: true };
+  await requireAdmin(request);
+  throw new HttpsError('failed-precondition', 'تم إيقاف حذف الحسابات من مسار أكواد الشحن. لم يتم حذف أي حساب أو بيانات.');
 });
 
 exports.adminManageShipmentRecord = onCall({ region: 'europe-west1' }, async (request) => {
@@ -392,24 +200,9 @@ exports.adminManageShipmentRecord = onCall({ region: 'europe-west1' }, async (re
   const action = String(data.action || '');
 
   if (action === 'create') {
-    const uid = String(data.uid || '').trim();
-    const personalCode = String(data.personalCode || '').trim();
-    if (!uid || !personalCode) throw new HttpsError('invalid-argument', 'معرّف العميل والكود الشخصي مطلوبان.');
-    const userSnapshot = await db.ref(`users/${uid}`).once('value');
-    if (!userSnapshot.exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
-    if (userSnapshot.val()?.shippingCode !== personalCode) throw new HttpsError('failed-precondition', 'الكود الشخصي لا يطابق كود حساب العميل.');
-    const recordRef = db.ref('shipmentRecords').push();
-    const eventId = db.ref(`shipmentRecords/${recordRef.key}/history`).push().key;
-    const now = Date.now();
-    let record;
-    try {
-      record = createShipmentRecord({ shipmentId: recordRef.key, uid, personalCode, reference: data.reference, adminUid, now, eventId });
-    } catch (error) {
-      throw new HttpsError('invalid-argument', error.message);
-    }
-    await recordRef.set(record);
-    return record;
+    throw new HttpsError('failed-precondition', 'إنشاء سجلات شحن بالكود الشخصي متوقف. أضف رقم التتبع من تفاصيل الطلب ليرتبط بمالكه تلقائياً.');
   }
+
 
   if (action === 'updateStatus') {
     const shipmentId = String(data.shipmentId || '').trim();
@@ -449,6 +242,15 @@ exports.adminManageShipmentRecord = onCall({ region: 'europe-west1' }, async (re
 });
 
 const TRACKING_STATUSES = [
+  'بانتظار الشراء',
+  'تم شراء المنتج',
+  'تم إصدار رقم التتبع',
+  'في طريقه إلى مستودع الصين',
+  'وصل إلى مستودع الصين',
+  'تم شحنه إلى ليبيا',
+  'وصل إلى ليبيا',
+  'جاهز للاستلام',
+  // Accept historical values so existing records can still be edited safely.
   'تم تجهيز الطلب لدى المورد.',
   'تم شحن الطلب من المورد.',
   'الشحنة في الطريق إلى مخازن الصين.',
@@ -468,63 +270,17 @@ function cleanShippingMethod(value) {
   return method;
 }
 
-async function validateTrackingOwner(uid, shippingCode) {
-  const userSnapshot = await db.ref(`users/${uid}`).once('value');
-  if (!userSnapshot.exists()) throw new HttpsError('not-found', 'حساب العميل غير موجود.');
-  const user = userSnapshot.val() || {};
-  if (!user.shippingCode || user.shippingCode !== shippingCode) throw new HttpsError('failed-precondition', 'كود الشحن لا يطابق حساب العميل.');
-  return user;
-}
-
 async function ensureTrackingNumberUnique(trackingNumber, packageId = '') {
   const snapshot = await db.ref('trackingPackages').once('value');
   const duplicate = Object.entries(snapshot.val() || {}).find(([id, record]) => id !== packageId && String(record?.trackingNumber || '').toLowerCase() === trackingNumber.toLowerCase());
   if (duplicate) throw new HttpsError('already-exists', 'رقم التتبع مستخدم في سجل آخر.');
 }
 
-async function createTrackingRecord(record, adminUid) {
-  const uid = String(record.uid || '').trim();
-  const trackingNumber = String(record.trackingNumber || '').trim();
-  if (!uid || !trackingNumber || trackingNumber.length > 120) throw new HttpsError('invalid-argument', 'UID ورقم التتبع مطلوبان.');
-  const shippingCode = String(record.shippingCode || '').trim();
-  const user = await validateTrackingOwner(uid, shippingCode);
-  await ensureTrackingNumberUnique(trackingNumber);
-  const status = cleanTrackingStatus(record.status);
-  const shippingMethod = cleanShippingMethod(record.shippingMethod);
-  const now = Date.now();
-  const packageRef = db.ref('trackingPackages').push();
-  const historyRef = db.ref('trackingPackagesStatusHistory').push();
-  const tracking = {
-    packageId: packageRef.key,
-    uid,
-    shippingCode,
-    supplierName: String(record.supplierName || '').trim().slice(0, 160),
-    trackingNumber,
-    shippingMethod,
-    createdAt: now,
-    updatedAt: now,
-    status,
-    customerNote: String(record.customerNote || '').trim().slice(0, 1000),
-    administratorNotes: String(record.administratorNotes || '').trim().slice(0, 2000),
-    createdBy: adminUid,
-    updatedBy: adminUid,
-    statusHistory: { [historyRef.key]: { status, changedAt: now, changedBy: adminUid } }
-  };
-  await packageRef.set(tracking);
-  return { ...tracking, customerName: user.fullName || user.displayName || '' };
-}
-
 exports.adminManageTracking = onCall({ region: 'europe-west1' }, async (request) => {
   const adminUid = await requireAdmin(request);
   const data = request.data || {};
   const action = String(data.action || '');
-  if (action === 'add') return createTrackingRecord(data, adminUid);
-  if (action === 'addMultiple') {
-    if (!Array.isArray(data.records) || data.records.length < 1 || data.records.length > 100) throw new HttpsError('invalid-argument', 'قائمة أرقام التتبع غير صالحة.');
-    const records = [];
-    for (const record of data.records) records.push(await createTrackingRecord(record, adminUid));
-    return { records, added: records.length };
-  }
+  if (action === 'add' || action === 'addMultiple') throw new HttpsError('failed-precondition', 'إضافة أرقام تتبع جديدة تتم من تفاصيل الطلب حتى تُحفظ في سجل الطلب نفسه.');
   if (action === 'update') {
     const packageId = String(data.packageId || '').trim();
     if (!packageId) throw new HttpsError('invalid-argument', 'معرف سجل التتبع مطلوب.');

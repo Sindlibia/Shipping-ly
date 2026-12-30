@@ -13,12 +13,12 @@ test('customer shipment timeline is query-limited to the authenticated UID and r
   assert.match(html, /SHIPMENT_STAGES/);
 });
 
-test('admin shipment editor uses the protected callable and supports create, correction, notes and history', () => {
+test('new shipment records are disabled while historical records remain editable by administrators', async () => {
+  const backend = await import('node:fs/promises').then(({ readFile }) => readFile(new URL('../functions/index.js', import.meta.url), 'utf8'));
   assert.match(html, /httpsCallable\(functions, 'adminManageShipmentRecord'\)/);
-  assert.match(html, /action:'create',uid,personalCode,reference/);
-  assert.match(html, /const created=createdResult\.data/);
-  assert.match(html, /correction\}\)/);
-  assert.match(html, /customerNote:note/);
+  assert.match(backend, /if \(action === 'create'\)[\s\S]*?throw new HttpsError\('failed-precondition'/);
+  assert.match(html, /window\.saveShipmentRecord=async function/);
+  assert.match(html, /action:'updateStatus'/);
   assert.match(html, /viewShipmentRecordHistory/);
   assert.match(html, /admin-panel-shipments/);
 });

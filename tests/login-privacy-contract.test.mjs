@@ -61,8 +61,8 @@ test('service-worker updates refresh a stale page once after a new controller ta
 });
 
 test('service worker version changes to deliver the fix to installed phones', () => {
-  assert.match(html, /service-worker\.js\?v=38/);
-  assert.match(worker, /sanad-pwa-v38/);
+  assert.match(html, /service-worker\.js\?v=39/);
+  assert.match(worker, /sanad-pwa-v39/);
 });
 
 test('admin order search is scoped to the dashboard orders panel', () => {

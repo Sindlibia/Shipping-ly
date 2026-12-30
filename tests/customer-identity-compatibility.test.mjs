@@ -62,11 +62,12 @@ test('admin dashboard enriches missing database profiles from Firebase Auth', ()
   assert.doesNotMatch(html, /httpsCallable\(functions, 'adminListCustomerAccounts'\)/);
   assert.match(html, /enrichAdminUsersFromAuth/);
   assert.match(html, /authAccountsResult/);
-  assert.match(html, /authPayload\.authUnavailable/);
+  assert.match(html, /authAccountsResult\.data\?\.accounts/);
 });
 
-test('old account identity is used in tracking and shipment records', () => {
+test('historical account identity remains available to admin tools without showing personal codes', () => {
   assert.match(html, /trackingUid=item\.uid\|\|item\.userId\|\|item\.customerUid\|\|item\.customerId/);
   assert.match(html, /customerPhone:customer\.phone/);
-  assert.match(html, /personalCode:item\.personalCode\|\|item\.shippingCode\|\|item\.personalShippingCode\|\|customer\.shippingCode/);
+  assert.doesNotMatch(html, /personalCode:item\.personalCode/);
+  assert.doesNotMatch(html, /MMT_MW/);
 });
