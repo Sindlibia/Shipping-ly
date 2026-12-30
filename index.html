@@ -853,9 +853,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="header-logo" id="logo-hold"><img class="header-emblem" src="./assets/sanad-emblem.webp" alt="شعار سند" width="52" height="42"><div><h1>سـنـد<span>.</span></h1><small>تسوّق • شحن جوي وبحري</small></div></div>
 <div class="header-actions">
 <div class="sync-dot" id="sync-dot"></div>
-<button type="button" class="header-icon hidden" id="admin-header-entry" aria-label="فتح لوحة الإدارة" title="لوحة الإدارة" onclick="requestAdminAccess()"><i class="fas fa-shield-alt"></i></button>
-<div class="header-icon" onclick="openNotifications()"><i class="fas fa-bell"></i><span class="header-badge"></span></div>
-<div class="header-icon" onclick="showScreen('screen-account')"><i class="fas fa-user-circle" style="font-size:1.3rem"></i></div>
+<button type="button" class="header-icon hidden" id="admin-header-entry" aria-label="فتح لوحة الإدارة" title="لوحة الإدارة" onclick="requestAdminAccess()"><i class="fas fa-shield-alt" style="font-size:1.2rem"></i></button>
+<div class="header-icon" onclick="openNotifications()"><i class="fas fa-bell" style="font-size:1.2rem"></i><span class="header-badge"></span></div>
+<div class="header-icon" onclick="showScreen('screen-account')"><i class="fas fa-user-circle" style="font-size:1.2rem"></i></div>
 </div>
 </header>
 
@@ -863,11 +863,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <section id="screen-home" class="screen active">
 <section class="home-main-search" aria-labelledby="home-main-search-title"><div class="home-search-kicker"><i class="fas fa-sparkles" aria-hidden="true"></i><span>تسوّق من الصين مع سند</span></div><h2 id="home-main-search-title">شن تبي تطلب اليوم؟</h2><p>ابحث باسم المنتج أو الصق رابطه من 1688 أو Taobao، وتقدر كذلك تختار صورة.</p>
 <div class="search-container">
-<button type="button" class="image-search-btn" aria-label="البحث بالصورة" title="البحث بالصورة" onclick="openImageSearchPicker()"><i class="fas fa-camera"></i></button>
+<button type="button" class="image-search-btn" aria-label="البحث بالصورة" title="البحث بالصورة" onclick="openImageSearchPicker()"><i class="fas fa-camera" style="font-size:1.2rem"></i></button>
 <input type="file" id="image-search-input" class="image-search-input" accept="image/jpeg,image/png,image/webp" onchange="handleImageSearchChange(event)">
 <input type="text" id="home-search" placeholder="اسم المنتج أو رابط 1688 / Taobao" enterkeyhint="search" maxlength="2000" oninput="onSearchInput()" onkeydown="handleHomeSearchKeydown(event)" onpaste="handleHomeSearchPaste(event)">
 
-<div class="image-search-preview" id="image-search-preview"><img id="image-search-preview-image" alt="الصورة المختارة للبحث"><span id="image-search-file-name"></span><button type="button" aria-label="إزالة الصورة" title="إزالة الصورة" onclick="clearImageSearch()"><i class="fas fa-times"></i></button></div>
+<div class="image-search-preview" id="image-search-preview"><img id="image-search-preview-image" alt="الصورة المختارة للبحث"><span id="image-search-file-name"></span><button type="button" aria-label="إزالة الصورة" title="إزالة الصورة" onclick="clearImageSearch()"><i class="fas fa-times" style="font-size:1rem;color:red"></i></button></div>
 </div>
 <button type="button" class="home-search-submit" onclick="searchHomeCatalog()"><i class="fas fa-magnifying-glass" aria-hidden="true"></i><span>ابحث عن المنتج</span><i class="fas fa-arrow-left" aria-hidden="true"></i></button><div class="home-search-hints" aria-label="طرق البحث"><span><i class="fas fa-font" aria-hidden="true"></i> بالاسم</span><span><i class="fas fa-link" aria-hidden="true"></i> بالرابط</span><span><i class="fas fa-camera" aria-hidden="true"></i> بالصورة</span></div><div class="home-search-markets" role="group" aria-label="اختيار المتجر للبحث"><span>ابحث في:</span><button type="button" id="home-search-market-1688" class="home-search-market active" aria-pressed="true" onclick="setHomeSearchStore('1688')">1688</button><button type="button" id="home-search-market-taobao" class="home-search-market" aria-pressed="false" onclick="setHomeSearchStore('taobao')">Taobao</button></div><div id="home-search-status" class="home-search-status" role="status" aria-live="polite"></div><div id="home-search-pagination" style="display:none;justify-content:center;align-items:center;gap:12px;margin:10px 0 14px"><button type="button" class="btn-outline" onclick="changeStoreSearchPage(-1)">السابق</button><span id="home-search-page-label"></span><button type="button" class="btn-outline" onclick="changeStoreSearchPage(1)">التالي</button></div><div class="product-grid" id="home-search-results" aria-live="polite" hidden></div>
 </section>
@@ -904,12 +904,12 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <button type="button" class="shipping-choice" onclick="openShippingInfo('air')">
 <span class="shipping-choice-icon" aria-hidden="true"><i class="fas fa-plane"></i></span>
 <span><strong>الشحن الجوي ✈️</strong><small>معلومات وحاسبة الشحن الجوي</small></span>
-<i class="fas fa-chevron-left shipping-choice-arrow" aria-hidden="true"></i>
+<i class="fas fa-chevron-left shipping-choice-arrow" aria-hidden="true" style="font-size:1rem"></i>
 </button>
 <button type="button" class="shipping-choice" onclick="openShippingInfo('sea')">
 <span class="shipping-choice-icon" aria-hidden="true"><i class="fas fa-ship"></i></span>
 <span><strong>الشحن البحري 🚢</strong><small>معلومات وحاسبة الشحن البحري</small></span>
-<i class="fas fa-chevron-left shipping-choice-arrow" aria-hidden="true"></i>
+<i class="fas fa-chevron-left shipping-choice-arrow" aria-hidden="true" style="font-size:1rem"></i>
 </button>
 </div>
 
@@ -919,21 +919,21 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="warehouse-address">
 <i class="fas fa-location-dot" aria-hidden="true"></i>
 <span class="warehouse-address-value" id="warehouse-address-value" dir="ltr">佛山市南海区里水镇里和路得胜段99号 B1号仓库</span>
-<button type="button" class="warehouse-copy-btn" data-warehouse-copy="address" onclick="copyWarehouseValue(this)"><i class="far fa-copy" aria-hidden="true"></i> نسخ</button>
+<button type="button" class="warehouse-copy-btn" data-warehouse-copy="address" onclick="copyWarehouseValue(this)"><i class="fas fa-copy" aria-hidden="true"></i> نسخ</button>
 </div>
 <div class="warehouse-phones">
-<div class="warehouse-phone-row"><i class="fas fa-phone" aria-hidden="true"></i><span class="warehouse-phone-value" id="warehouse-phone-1" dir="ltr">+8617620978040</span><button type="button" class="warehouse-copy-btn" data-warehouse-copy="phone1" onclick="copyWarehouseValue(this)"><i class="far fa-copy" aria-hidden="true"></i> نسخ</button></div>
-<div class="warehouse-phone-row"><i class="fas fa-phone" aria-hidden="true"></i><span class="warehouse-phone-value" id="warehouse-phone-2" dir="ltr">+8613268383710</span><button type="button" class="warehouse-copy-btn" data-warehouse-copy="phone2" onclick="copyWarehouseValue(this)"><i class="far fa-copy" aria-hidden="true"></i> نسخ</button></div>
+<div class="warehouse-phone-row"><i class="fas fa-phone" aria-hidden="true"></i><span class="warehouse-phone-value" id="warehouse-phone-1" dir="ltr">+8617620978040</span><button type="button" class="warehouse-copy-btn" data-warehouse-copy="phone1" onclick="copyWarehouseValue(this)"><i class="fas fa-copy" aria-hidden="true"></i> نسخ</button></div>
+<div class="warehouse-phone-row"><i class="fas fa-phone" aria-hidden="true"></i><span class="warehouse-phone-value" id="warehouse-phone-2" dir="ltr">+8613268383710</span><button type="button" class="warehouse-copy-btn" data-warehouse-copy="phone2" onclick="copyWarehouseValue(this)"><i class="fas fa-copy" aria-hidden="true"></i> نسخ</button></div>
 </div>
 </section>
 
 <section class="shipping-code-card" id="customer-shipping-code-card" aria-labelledby="customer-shipping-code-title">
 <h3 id="customer-shipping-code-title"><i class="fas fa-barcode" aria-hidden="true"></i> كود الشحن الخاص بك</h3>
 <p>أهلاً وسهلاً زبوننا الكريم<br>الكود الخاص بك مع شركة سند للشحن الجوي والبحري هو:</p>
-<div class="shipping-code-row"><span id="personal-shipping-code" class="shipping-code-value">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="code" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
+<div class="shipping-code-row"><span id="personal-shipping-code" class="shipping-code-value">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="code" onclick="copyShippingCodeValue(this)"><i class="fas fa-copy"></i> نسخ</button></div>
 <p style="margin:10px 0 0;color:var(--text-muted)">يرجى كتابة هذا الكود على جميع صناديق الشحنة عند إرسال البضائع إلى مخازن الشركة في الصين.</p>
-<div class="shipping-code-row"><b>AIR FREIGHT:</b><span id="personal-air-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="air" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
-<div class="shipping-code-row"><b>SEA FREIGHT:</b><span id="personal-sea-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="sea" onclick="copyShippingCodeValue(this)"><i class="far fa-copy"></i> نسخ</button></div>
+<div class="shipping-code-row"><b>AIR FREIGHT:</b><span id="personal-air-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="air" onclick="copyShippingCodeValue(this)"><i class="fas fa-copy"></i> نسخ</button></div>
+<div class="shipping-code-row"><b>SEA FREIGHT:</b><span id="personal-sea-code">—</span><button type="button" class="warehouse-copy-btn" data-shipping-copy="sea" onclick="copyShippingCodeValue(this)"><i class="fas fa-copy"></i> نسخ</button></div>
 </section>
 
 <div class="section-title"><h3>التصنيفات</h3></div>
@@ -981,9 +981,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
 <section id="screen-product-details" class="screen">
 <div class="back-header">
-<div class="back-btn" onclick="showScreen('screen-home')"><i class="fas fa-arrow-right"></i></div>
+<div class="back-btn" onclick="showScreen('screen-home')"><i class="fas fa-arrow-right" style="font-size:1.2rem"></i></div>
 <h3 id="detail-store-name" style="font-size:1rem;font-weight:800">تفاصيل المنتج</h3>
-<div class="header-icon" onclick="toggleWishlistDetail()" id="detail-wishlist-btn" style="color:var(--text-main)"><i class="far fa-heart"></i></div>
+<div class="header-icon" onclick="toggleWishlistDetail()" id="detail-wishlist-btn" style="color:var(--text-main)"><i class="fas fa-heart"></i></div>
 </div>
 <div class="gallery-wrapper"><div class="gallery" id="detail-gallery" onscroll="updateGalleryDots()"></div><div class="gallery-dots" id="gallery-dots"></div></div>
 <h2 class="details-title" id="detail-title">اسم المنتج</h2>
@@ -1018,11 +1018,11 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="add-review-box">
 <p style="font-size:.8rem;font-weight:800;margin-bottom:10px;text-align:center">أضف تقييمك</p>
 <div class="review-stars-input" id="review-stars-input">
-<i class="far fa-star" onclick="setReviewRating(1)"></i>
-<i class="far fa-star" onclick="setReviewRating(2)"></i>
-<i class="far fa-star" onclick="setReviewRating(3)"></i>
-<i class="far fa-star" onclick="setReviewRating(4)"></i>
-<i class="far fa-star" onclick="setReviewRating(5)"></i>
+<i class="fas fa-star" onclick="setReviewRating(1)"></i>
+<i class="fas fa-star" onclick="setReviewRating(2)"></i>
+<i class="fas fa-star" onclick="setReviewRating(3)"></i>
+<i class="fas fa-star" onclick="setReviewRating(4)"></i>
+<i class="fas fa-star" onclick="setReviewRating(5)"></i>
 </div>
 <textarea id="review-text-input" class="review-text-input" rows="3" placeholder="اكتب تجربتك..."></textarea>
 <button class="review-submit-btn" onclick="submitReview()"><i class="fas fa-paper-plane"></i> إرسال</button>
@@ -1048,7 +1048,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </div>
 <div class="shipping-condition" style="margin-top:15px"><div class="form-group"><label for="home-shipping-method">طريقة الشحن</label><select id="home-shipping-method" class="form-control" onchange="toggleShippingInputs()"><option value="air">الشحن الجوي ✈️</option><option value="sea">الشحن البحري 🚢</option></select></div></div>
 <div class="form-group" style="margin-top:15px"><label for="payment-method">طريقة الدفع</label><select id="payment-method" class="form-control" onchange="togglePaymentMethod()"><option value="bank_transfer">حوالة بنكية</option><option value="office_payment">الدفع في مقر الشركة</option></select></div>
-<div class="payment-details" id="cart-bank-payment-details" data-bank-payment="true" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
+<div class="payment-details" id="cart-bank-payment-details" data-bank-payment="true" style="text-align:right"><strong><i class="fas fa-wallet"></i> الدفع بالحوالة البنكية</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="fas fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="fas fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اضغط إتمام الطلب واختر صورة وصل الحوالة لإرسالها عبر WhatsApp.</span></div>
 <div class="checkout-policy-card" id="checkout-policy-card">
 <div class="checkout-policy-heading"><i class="fas fa-file-signature"></i><strong>اقرأ البنود والمواد المحظورة قبل الطلب</strong></div>
 <p class="checkout-policy-intro">حتى لا يُلغى طلبك، راجع البنود التالية وتأكد أن مشترياتك لا تحتوي على مواد ممنوعة في الشحن الجوي أو البحري.</p>
@@ -1141,7 +1141,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="shipping-price-list"><div><b>عادية</b><span>220$</span></div><div><b>كوبي</b><span>225$</span></div><div><b>مستحضرات تجميل</b><span>225$</span></div><div><b>بضائع ثقيلة</b><span>230$</span></div></div>
 <p style="font-size:.75rem;color:var(--accent);font-weight:800;margin-top:8px">عرض خاص للطلبات الكبيرة</p>
 </div>
-<div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> بيانات الدفع بالحوالة</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اختر صورة الوصل عند إتمام الطلب وأرسلها في WhatsApp للتأكيد.</span></div>
+<div class="payment-details" style="text-align:right"><strong><i class="fas fa-wallet"></i> بيانات الدفع بالحوالة</strong><br>مصرف شمال أفريقيا — وليد عبدالله ابودية / قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="fas fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="fas fa-copy"></i> نسخ</button></div><span style="color:var(--text-muted);display:block;margin-top:8px">بعد التحويل، اختر صورة الوصل عند إتمام الطلب وأرسلها في WhatsApp للتأكيد.</span></div>
 <div style="background:var(--bg-alt);padding:15px;border-radius:var(--radius-sm);margin-bottom:12px;text-align:right;border:1px solid var(--border)">
 <p style="font-size:.85rem;margin-bottom:8px"><i class="fas fa-phone" style="color:var(--accent);width:20px"></i> <strong>المشتريات:</strong> 0914114181</p>
 <p style="font-size:.85rem;margin-bottom:8px"><i class="fas fa-phone" style="color:var(--accent);width:20px"></i> <strong>الإدارة:</strong> 0928573343</p>
@@ -1158,17 +1158,17 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <section id="screen-wishlist" class="screen">
 <div class="back-header"><div class="back-btn" onclick="showScreen('screen-account')"><i class="fas fa-arrow-right"></i></div><h3 style="font-size:1rem;font-weight:800">المفضلة</h3><div style="width:40px"></div></div>
 <div id="wishlist-container" class="product-grid"></div>
-<div id="empty-wishlist" class="empty-state" style="display:none"><i class="far fa-heart"></i><h3>لا توجد منتجات</h3></div>
+<div id="empty-wishlist" class="empty-state" style="display:none"><i class="fas fa-heart"></i><h3>لا توجد منتجات</h3></div>
 </section>
 </main>
 
 <nav class="bottom-nav">
-<div class="nav-item active" id="nav-home" onclick="showScreen('screen-home')"><i class="fas fa-home"></i><span>الرئيسية</span></div>
-<div class="nav-item" id="nav-stores" onclick="showScreen('screen-stores')"><i class="fas fa-store"></i><span>تصفح</span></div>
-<div class="nav-item" id="nav-calculators" onclick="showScreen('screen-calculators')"><i class="fas fa-calculator"></i><span>احسبها</span></div>
-<div class="nav-item" id="nav-cart" onclick="showScreen('screen-cart')"><i class="fas fa-shopping-cart"></i><span>السلة</span><div class="cart-badge" id="cart-badge" style="display:none">0</div></div>
-<div class="nav-item" id="nav-orders" onclick="showScreen('screen-orders')"><i class="fas fa-box"></i><span>طلباتي</span></div>
-<div class="nav-item" id="nav-account" onclick="showScreen('screen-account')"><i class="fas fa-user"></i><span>حسابي</span></div>
+<div class="nav-item active" id="nav-home" onclick="showScreen('screen-home')"><i class="fas fa-home" style="font-size:1.2rem;"></i><span>الرئيسية</span></div>
+<div class="nav-item" id="nav-stores" onclick="showScreen('screen-stores')"><i class="fas fa-store" style="font-size:1.2rem;"></i><span>تصفح</span></div>
+<div class="nav-item" id="nav-calculators" onclick="showScreen('screen-calculators')"><i class="fas fa-calculator" style="font-size:1.2rem;"></i><span>احسبها</span></div>
+<div class="nav-item" id="nav-cart" onclick="showScreen('screen-cart')"><i class="fas fa-shopping-cart" style="font-size:1.2rem;"></i><span>السلة</span><div class="cart-badge" id="cart-badge" style="display:none">0</div></div>
+<div class="nav-item" id="nav-orders" onclick="showScreen('screen-orders')"><i class="fas fa-box" style="font-size:1.2rem;"></i><span>طلباتي</span></div>
+<div class="nav-item" id="nav-account" onclick="showScreen('screen-account')"><i class="fas fa-user" style="font-size:1.2rem;"></i><span>حسابي</span></div>
 </nav>
 </div>
 
@@ -1194,9 +1194,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
 <div class="admin-navigation" aria-label="تنقل لوحة الإدارة">
 <div class="admin-category-tabs" role="group" aria-label="تصنيف أقسام الإدارة">
-<button type="button" class="admin-category-tab active" data-admin-group="operations" aria-pressed="true" onclick="filterAdminCategory('operations')"><i class="fas fa-truck-fast"></i><span>الطلبات والشحن</span></button>
-<button type="button" class="admin-category-tab" data-admin-group="store" aria-pressed="false" onclick="filterAdminCategory('store')"><i class="fas fa-store"></i><span>المتجر والمنتجات</span></button>
-<button type="button" class="admin-category-tab" data-admin-group="settings" aria-pressed="false" onclick="filterAdminCategory('settings')"><i class="fas fa-sliders"></i><span>الإعدادات</span></button>
+<button type="button" class="admin-category-tab active" data-admin-group="operations" aria-pressed="true" onclick="filterAdminCategory('operations')"><i class="fas fa-truck-fast" style="font-size:1.1rem"></i><span>الطلبات والشحن</span></button>
+<button type="button" class="admin-category-tab" data-admin-group="store" aria-pressed="false" onclick="filterAdminCategory('store')"><i class="fas fa-store" style="font-size:1.1rem"></i><span>المتجر والمنتجات</span></button>
+<button type="button" class="admin-category-tab" data-admin-group="settings" aria-pressed="false" onclick="filterAdminCategory('settings')"><i class="fas fa-sliders" style="font-size:1.1rem"></i><span>الإعدادات</span></button>
 </div>
 <p id="admin-navigation-hint" class="admin-navigation-hint">إدارة الطلبات والفواتير والتتبع من تبويبات هذا القسم.</p>
 <div class="admin-tabs" role="tablist" aria-label="أقسام الإدارة">
@@ -1458,7 +1458,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="form-group"><label for="ship-notes">ملاحظات</label><input type="text" id="ship-notes" class="form-control"></div>
 <div id="checkout-shipping-warning" class="shipping-condition" style="display:none"></div>
 <div class="checkout-total-highlight"><span><i class="fas fa-wallet"></i> إجمالي الدفع الآن</span><strong id="checkout-total-value">0.00 د.ل</strong><small>لا يشمل تكلفة الشحن التي تعتمدها الإدارة بعد القياس.</small></div>
-<div class="payment-details" id="modal-bank-payment-details" data-bank-payment="true"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="far fa-copy"></i> نسخ</button></div></div>
+<div class="payment-details" id="modal-bank-payment-details" data-bank-payment="true"><strong><i class="fas fa-money-check-alt"></i> الدفع بالحوالة — مصرف شمال أفريقيا</strong><br>وليد عبدالله ابودية – قسم المشتريات<div class="payment-account-row"><span><b>OnePay</b><code dir="ltr">027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="027010645985021" data-copy-label="OnePay" aria-label="نسخ رقم OnePay" onclick="copyPaymentValue(this)"><i class="fas fa-copy"></i> نسخ</button></div><div class="payment-account-row"><span><b>LYPay</b><code dir="ltr">LY40007027027010645985021</code></span><button type="button" class="copy-account-btn" data-copy-value="LY40007027027010645985021" data-copy-label="LYPay" aria-label="نسخ رقم LYPay" onclick="copyPaymentValue(this)"><i class="fas fa-copy"></i> نسخ</button></div></div>
 <div class="form-group" id="receipt-form-group"><label for="receipt-image">صورة وصل الحوالة</label><input id="receipt-image" class="file-input" type="file" accept="image/*" onchange="handleReceiptChange(event)"><div id="receipt-preview" class="receipt-preview"><img id="receipt-preview-image" alt="معاينة الوصل"><span id="receipt-file-name"></span></div></div>
 <div id="modal-office-payment-note" style="display:none;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0;border-radius:12px;padding:12px;font-size:.8rem;line-height:1.6;text-align:center"><i class="fas fa-building"></i> ستدفع قيمة المنتجات عند استلامها في مقر شركة سند، وتُحدد تكلفة الشحن لاحقاً بعد القياس.</div>
 <div class="company-location-card" id="modal-company-location" style="display:none" data-location-card>
@@ -1483,7 +1483,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="whatsapp-fallback-actions">
 <button type="button" id="whatsapp-fallback-open-button" class="whatsapp-fallback-open" onclick="openWhatsAppFallback()"><i class="fab fa-whatsapp"></i> فتح المحادثة في واتساب</button>
 <button type="button" id="whatsapp-receipt-download" class="whatsapp-fallback-copy" hidden onclick="downloadWhatsAppReceipt()"><i class="fas fa-download"></i> حفظ صورة الوصل لإرفاقها يدوياً</button>
-<button type="button" class="whatsapp-fallback-copy" onclick="copyWhatsAppFallbackMessage()"><i class="far fa-copy"></i> نسخ الرسالة</button>
+<button type="button" class="whatsapp-fallback-copy" onclick="copyWhatsAppFallbackMessage()"><i class="fas fa-copy"></i> نسخ الرسالة</button>
 </div>
 <button type="button" class="whatsapp-fallback-close" onclick="closeWhatsAppFallback()">المتابعة إلى طلباتي</button>
 </div>
@@ -2108,7 +2108,7 @@ return 0.03;
 }
 
 function formatCurrency(cny){const usd=cny/state.rateCNY;const lyd=usd*state.rateLYD;return{cny:`${cny.toFixed(2)} CNY`,usd:`$${usd.toFixed(2)}`,lyd:`${lyd.toFixed(2)} د.ل`,rawLyd:lyd}}
-function starsHTML(r){let h='';for(let i=1;i<=5;i++){if(i<=Math.floor(r))h+='<i class="fas fa-star"></i>';else if(i-r<=0.5)h+='<i class="fas fa-star-half-alt"></i>';else h+='<i class="far fa-star"></i>'}return h}
+function starsHTML(r){let h='';for(let i=1;i<=5;i++){if(i<=Math.floor(r))h+='<i class="fas fa-star"></i>';else if(i-r<=0.5)h+='<i class="fas fa-star-half-alt"></i>';else h+='<i class="fas fa-star"></i>'}return h}
 
 const toastQueue=[];let toastProcessing=false;
 function humanizeSanadError(value,fallback='صار خلل مؤقت أثناء تنفيذ العملية؛ حدّث الصفحة وحاول مرة ثانية.'){
@@ -2506,7 +2506,7 @@ else{avatar.innerHTML = `<span style="font-weight:900;font-size:1.3rem">${name.c
 }
 function updateAdminUI(){const badge=$('admin-badge'),adminMenu=$('admin-access-menu-list'),headerEntry=$('admin-header-entry'),verified=state.user&&state.adminPermissionResolved&&state.isAdmin===true,retryAvailable=!!state.user&&(!state.adminPermissionResolved||!!state.adminPermissionError);badge?.classList.toggle('hidden',!verified);adminMenu?.classList.toggle('hidden',!verified);headerEntry?.classList.toggle('hidden',!verified&&!retryAvailable);if(headerEntry){headerEntry.title=verified?'لوحة الإدارة':state.adminPermissionError?'إعادة التحقق من صلاحية المدير':'جاري التحقق من صلاحية المدير';headerEntry.setAttribute('aria-label',headerEntry.title)}if(state.adminPermissionResolved&&!state.isAdmin&&!state.adminPermissionError&&$('admin-screen')?.classList.contains('show'))$('admin-screen').classList.remove('show')}
 function trackingMethodLabel(method){return method==='air'?'جوي':method==='sea'?'بحري':'غير محددة'}
-function renderCustomerTracking(records=state.customerTracking||[]){const list=$('customer-tracking-list'),count=$('customer-tracking-count');if(!list)return;const items=Array.isArray(records)?records:[];if(count)count.textContent=items.length?`${items.length} رقم تتبع`:'';if(!items.length){list.innerHTML='<div class="empty-state" style="padding:16px"><i class="fas fa-box-open"></i><h3>لا توجد أرقام تتبع حالياً</h3></div>';return}list.innerHTML='';items.forEach(item=>{const card=document.createElement('div');card.style.cssText='background:var(--bg-alt);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:9px';const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';const number=document.createElement('strong');number.dir='ltr';number.textContent=item.trackingNumber||'—';const copy=document.createElement('button');copy.className='admin-action-btn secondary';copy.type='button';copy.innerHTML='<i class="far fa-copy"></i> نسخ';copy.onclick=()=>copyText(item.trackingNumber||'', 'تم نسخ رقم التتبع ✓');head.append(number,copy);card.appendChild(head);const meta=document.createElement('p');meta.style.cssText='font-size:.76rem;color:var(--text-muted);line-height:1.8;margin:7px 0';meta.textContent=`المورد: ${item.supplierName||'غير متوفر'} • الشحن: ${trackingMethodLabel(item.shippingMethod)} • آخر تحديث: ${item.updatedAt?new Date(item.updatedAt).toLocaleString('ar-LY'):'—'}`;card.appendChild(meta);const status=document.createElement('div');status.style.cssText='font-weight:800;color:var(--accent);font-size:.8rem';status.textContent=item.status||'—';card.appendChild(status);if(item.customerNote){const note=document.createElement('p');note.style.cssText='font-size:.78rem;margin:8px 0 0;line-height:1.7';note.textContent=item.customerNote;card.appendChild(note)}list.appendChild(card)})}
+function renderCustomerTracking(records=state.customerTracking||[]){const list=$('customer-tracking-list'),count=$('customer-tracking-count');if(!list)return;const items=Array.isArray(records)?records:[];if(count)count.textContent=items.length?`${items.length} رقم تتبع`:'';if(!items.length){list.innerHTML='<div class="empty-state" style="padding:16px"><i class="fas fa-box-open"></i><h3>لا توجد أرقام تتبع حالياً</h3></div>';return}list.innerHTML='';items.forEach(item=>{const card=document.createElement('div');card.style.cssText='background:var(--bg-alt);border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:9px';const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px';const number=document.createElement('strong');number.dir='ltr';number.textContent=item.trackingNumber||'—';const copy=document.createElement('button');copy.className='admin-action-btn secondary';copy.type='button';copy.innerHTML='<i class="fas fa-copy"></i> نسخ';copy.onclick=()=>copyText(item.trackingNumber||'', 'تم نسخ رقم التتبع ✓');head.append(number,copy);card.appendChild(head);const meta=document.createElement('p');meta.style.cssText='font-size:.76rem;color:var(--text-muted);line-height:1.8;margin:7px 0';meta.textContent=`المورد: ${item.supplierName||'غير متوفر'} • الشحن: ${trackingMethodLabel(item.shippingMethod)} • آخر تحديث: ${item.updatedAt?new Date(item.updatedAt).toLocaleString('ar-LY'):'—'}`;card.appendChild(meta);const status=document.createElement('div');status.style.cssText='font-weight:800;color:var(--accent);font-size:.8rem';status.textContent=item.status||'—';card.appendChild(status);if(item.customerNote){const note=document.createElement('p');note.style.cssText='font-size:.78rem;margin:8px 0 0;line-height:1.7';note.textContent=item.customerNote;card.appendChild(note)}list.appendChild(card)})}
 function shipmentDate(value){return value?new Date(value).toLocaleString('ar-LY',{dateStyle:'medium',timeStyle:'short'}):'—'}
 function renderOrdersShipmentTracking(records=state.customerShipmentRecords||[]){const list=$('orders-shipment-tracking-list'),count=$('orders-shipment-count');if(!list)return;const items=Array.isArray(records)?records:[];if(count)count.textContent=items.length?`${items.length} شحنات`:'';if(!items.length){list.innerHTML='<div class="empty-state" style="padding:12px">لا توجد بيانات تتبع حالياً</div>';return}list.innerHTML=items.map(r=>`<div style="padding:10px 0;border-top:1px solid var(--border);font-size:.82rem"><strong>${shipmentEscape(r.reference||'شحنة')}</strong><div style="margin-top:5px;color:var(--text-muted)">Shipment Tracking: <b dir="ltr">${shipmentEscape(r.trackingCode||'لم يُدخل بعد')}</b></div></div>`).join('')}
 function renderCustomerShipmentRecords(records=state.customerShipmentRecords||[]){const list=$('customer-shipment-list'),count=$('customer-shipment-count');if(!list)return;const items=Array.isArray(records)?records:[];renderOrdersShipmentTracking(items);if(count)count.textContent=items.length?`${items.length} شحنات`:'';if(!items.length){list.innerHTML='<div class="empty-state" style="padding:16px"><i class="fas fa-box-open"></i><h3>لا توجد سجلات شحن حالياً</h3></div>';return}list.innerHTML='';items.forEach(record=>{const card=document.createElement('article');card.style.cssText='background:var(--bg-alt);border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:10px';const title=document.createElement('div');title.style.cssText='display:flex;justify-content:space-between;gap:10px;align-items:start';const name=document.createElement('strong');name.textContent=record.reference||`شحنة ${String(record.shipmentId||'').slice(-6)}`;const code=document.createElement('small');code.dir='ltr';code.textContent=customerShippingCode(record.personalCode||'');title.append(name,code);card.append(title);if(record.trackingCode){const tracking=document.createElement('p');tracking.style.cssText='margin:8px 0;padding:8px 10px;border-radius:9px;background:var(--accent-light);font-size:.8rem';const label=document.createElement('strong');label.textContent='Shipment Tracking: ';const value=document.createElement('span');value.dir='ltr';value.textContent=record.trackingCode;tracking.append(label,value);card.append(tracking)}const currentIndex=Math.max(0,SHIPMENT_STAGES.indexOf(record.status));const current=document.createElement('p');current.style.cssText='color:var(--accent);font-weight:900;margin:10px 0';current.textContent=`الحالة الحالية: ${record.status||SHIPMENT_STAGES[0]}`;card.append(current);const history=Object.values(record.history||{}).sort((a,b)=>(a.updatedAt||0)-(b.updatedAt||0));const statusTimes=new Map();history.forEach(event=>{if(event.status)statusTimes.set(event.status,event.updatedAt)});const timeline=document.createElement('ol');timeline.style.cssText='list-style:none;margin:0;padding:0 18px 0 0;border-right:2px solid var(--border)';SHIPMENT_STAGES.forEach((stage,index)=>{const step=document.createElement('li');step.style.cssText=`position:relative;padding:0 0 12px 0;color:${index<currentIndex?'var(--text-main)':index===currentIndex?'var(--accent)':'var(--text-muted)'};font-size:.78rem;line-height:1.55`;step.textContent=`${index<currentIndex?'✓ ':index===currentIndex?'● ':'○ '}${stage}`;if(statusTimes.has(stage)){const date=document.createElement('small');date.style.cssText='display:block;color:var(--text-muted);font-size:.69rem';date.textContent=shipmentDate(statusTimes.get(stage));step.append(date)}timeline.append(step)});card.append(timeline);const historyTitle=document.createElement('strong');historyTitle.style.cssText='display:block;margin-top:10px;font-size:.8rem';historyTitle.textContent='سجل التغييرات (من الأقدم إلى الأحدث)';card.append(historyTitle);const historyList=document.createElement('ol');historyList.style.cssText='padding-right:20px;margin:6px 0 0';history.forEach(event=>{const row=document.createElement('li');row.style.cssText='font-size:.75rem;line-height:1.65;margin:5px 0;color:var(--text-muted)';row.textContent=`${shipmentDate(event.updatedAt)} — ${event.status||'تحديث'}${event.note?` — ${event.note}`:''}`;historyList.append(row)});card.append(historyList);list.append(card)})}
@@ -2987,8 +2987,8 @@ list.appendChild(el);
 }catch(e){console.error(e);list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted);font-size:.85rem">تعذر تحميل المراجعات</div>'}
 }
 
-window.setReviewRating = function(rating){state.reviewRating = rating;document.querySelectorAll('#review-stars-input i').forEach((star, i) => {if(i+1 <= rating){star.className = 'fas fa-star active'}else{star.className = 'far fa-star'}})};
-function resetReviewStars(){state.reviewRating = 0;document.querySelectorAll('#review-stars-input i').forEach(star => {star.className = 'far fa-star'})}
+window.setReviewRating = function(rating){state.reviewRating = rating;document.querySelectorAll('#review-stars-input i').forEach((star, i) => {if(i+1 <= rating){star.className = 'fas fa-star active'}else{star.className = 'fas fa-star'}})};
+function resetReviewStars(){state.reviewRating = 0;document.querySelectorAll('#review-stars-input i').forEach(star => {star.className = 'fas fa-star'})}
 
 window.submitReview = async function(){
 if(!currentProduct) return;
@@ -3024,11 +3024,11 @@ else{state.wishlist.push(id);showToast('أُضيف للمفضلة ❤️','succe
 localStorage.setItem('wishlist', JSON.stringify(state.wishlist));
 saveUserField('wishlist', state.wishlist);
 updateWishlistCount();
-if(btn){btn.classList.toggle('active');btn.querySelector('i').className = state.wishlist.includes(id) ? 'fas fa-heart' : 'far fa-heart'}
+if(btn){btn.classList.toggle('active');btn.querySelector('i').className = state.wishlist.includes(id) ? 'fas fa-heart' : 'fas fa-heart'}
 if(currentProduct) updateDetailWishlistBtn();
 };
 window.toggleWishlistDetail = function(){if(currentProduct) toggleWishlist(currentProduct.id)};
-function updateDetailWishlistBtn(){const b = $('detail-wishlist-btn');if(!b || !currentProduct) return;const isFav = state.wishlist.includes(currentProduct.id);b.innerHTML = isFav ? '<i class="fas fa-heart" style="color:var(--red)"></i>' : '<i class="far fa-heart"></i>'}
+function updateDetailWishlistBtn(){const b = $('detail-wishlist-btn');if(!b || !currentProduct) return;const isFav = state.wishlist.includes(currentProduct.id);b.innerHTML = isFav ? '<i class="fas fa-heart" style="color:var(--red)"></i>' : '<i class="fas fa-heart"></i>'}
 function updateWishlistCount(){const el = $('wishlist-count');if(el) el.textContent = state.wishlist.length}
 window.renderWishlist = function(){const c = $('wishlist-container');const e = $('empty-wishlist');if(!c || !e) return;const items = state.products.filter(p => state.wishlist.includes(p.id));if(items.length === 0){c.innerHTML = '';e.style.display = 'block';return}e.style.display = 'none';renderProducts(items, 'wishlist-container')};
 
@@ -3452,7 +3452,7 @@ function buildCustomerOrderShipmentTracking(order){
       const number=document.createElement('strong');number.dir='ltr';number.textContent=record.trackingNumber;
       const added=document.createElement('small');added.style.cssText='display:block;color:var(--text-muted);margin-top:4px';added.textContent=`أضيف بتاريخ ${orderTrackingDate(record.createdAt)}`;
       info.append(number,added);
-      const copy=document.createElement('button');copy.type='button';copy.className='admin-action-btn secondary';copy.innerHTML='<i class="far fa-copy"></i> نسخ الرقم';copy.addEventListener('click',()=>copyText(record.trackingNumber,'تم نسخ رقم التتبع ✓'));
+      const copy=document.createElement('button');copy.type='button';copy.className='admin-action-btn secondary';copy.innerHTML='<i class="fas fa-copy"></i> نسخ الرقم';copy.addEventListener('click',()=>copyText(record.trackingNumber,'تم نسخ رقم التتبع ✓'));
       row.append(info,copy);list.append(row);
     });section.append(list);
   }
