@@ -803,3 +803,37 @@ body.dark-mode #admin-screen .admin-item { background: var(--card-bg); }
 @media (max-width: 759px) {
   #screen-home { --home-banner-gutter: 14px; }
 }
+
+/* ==========================================================================
+   v4 polish: navigation, tap feedback, screen/modal motion, skeletons.
+   Opacity/transform only (cheap on phones); honours prefers-reduced-motion.
+   ========================================================================== */
+.bottom-nav { gap: 4px; }
+.nav-item { gap: 3px; }
+.nav-item i { font-size: 1.32rem; line-height: 1; transition: transform .2s ease; }
+.nav-item span { font-size: .72rem; line-height: 1.2; letter-spacing: .1px; }
+.nav-item.active i { transform: translateY(-1px) scale(1.08); }
+.nav-item.active span { font-weight: 800; }
+.nav-item:active { transform: scale(.96); }
+.nav-item, .menu-item, .qa-card, .category-item, .header-icon, .calc-service-card, .product-card, .btn-primary, .btn-outline, .auth-btn {
+  transition: transform .16s ease, background-color .2s ease, color .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.menu-item:active, .qa-card:active, .category-item:active, .header-icon:active, .calc-service-card:active { transform: scale(.97); }
+.product-card:active { transform: scale(.985); }
+.btn-primary:active, .btn-outline:active, .auth-btn:active { transform: scale(.98); }
+
+@keyframes sanadFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sanadModalIn { from { opacity: 0; transform: translateY(14px) scale(.975); } to { opacity: 1; transform: none; } }
+@keyframes sanadSkeleton { 0% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+.modal-overlay.active { animation: sanadFadeIn .2s ease-out both; }
+.modal-overlay.active .modal-content, .modal-overlay.active .modal-card { animation: sanadModalIn .26s cubic-bezier(.2,.8,.2,1) both; }
+.skeleton, [data-skeleton] {
+  background: linear-gradient(100deg, var(--bg-alt) 25%, var(--card-bg) 45%, var(--bg-alt) 65%);
+  background-size: 220% 100%; animation: sanadSkeleton 1.3s ease-in-out infinite; border-radius: var(--radius-xs); color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay.active, .modal-overlay.active .modal-content, .modal-overlay.active .modal-card, .skeleton, [data-skeleton] { animation: none !important; }
+  .nav-item:active, .menu-item:active, .qa-card:active, .category-item:active, .header-icon:active,
+  .calc-service-card:active, .product-card:active, .btn-primary:active, .btn-outline:active, .auth-btn:active,
+  .nav-item.active i { transform: none; }
+}
