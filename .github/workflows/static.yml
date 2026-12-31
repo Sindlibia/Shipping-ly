@@ -52,7 +52,7 @@ jobs:
           mkdir -p _site/.well-known
           cp .well-known/assetlinks.json _site/.well-known/assetlinks.json
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5.0.1
         with:
           # Include only the required hidden Digital Asset Links directory.
           path: '_site'
