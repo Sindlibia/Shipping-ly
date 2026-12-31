@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ly.sindlibia.sanad",
+      "sha256_cert_fingerprints": [
+        "85:B0:D6:29:DA:B3:73:6A:62:C1:74:81:7A:2F:9F:26:12:4B:D6:70:C8:7B:38:B3:1A:41:92:EA:64:48:D8:FF"
+      ]
+    }
+  }
+]
