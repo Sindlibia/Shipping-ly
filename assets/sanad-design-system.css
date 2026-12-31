@@ -282,9 +282,8 @@ textarea:focus-visible, [tabindex]:focus-visible {
   border: 0;
   border-top: 1px solid var(--border);
   border-radius: 0;
-  background: color-mix(in srgb,var(--card-bg) 94%,transparent);
+  background: var(--card-bg);
   box-shadow: 0 -7px 24px rgba(35,20,24,.045);
-  backdrop-filter: blur(16px);
 }
 .nav-item { min-height: 52px; border-radius: 13px; color: var(--text-muted); transition: background var(--transition),color var(--transition); }
 .nav-item.active { background: var(--accent-light); color: var(--accent); }
