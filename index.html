@@ -1,3 +1,4 @@
+<<<<<<< LOCAL (Your changes)
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -283,12 +284,12 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .product-load-error p{font-size:.78rem;line-height:1.6;margin-bottom:12px}
 .product-load-error button{border:0;border-radius:10px;background:var(--accent);color:#fff;padding:9px 16px;font:inherit;font-weight:800;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.skeleton-img,.skeleton-line,.product-image-wrap.image-loading::after{animation:none}}
-.bottom-nav{position:absolute;bottom:0;left:0;right:0;width:100%;min-height:72px;background:var(--card-bg);display:flex;align-items:center;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(0,0,0,.08);border-top:1px solid var(--border);z-index:100;border-radius:24px 24px 0 0}
-.nav-item{display:flex;flex:1;min-width:0;min-height:56px;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 2px 8px;border-radius:14px;color:var(--text-muted);cursor:pointer;position:relative;line-height:1;text-align:center}
-.nav-item.active{color:var(--accent);background:var(--accent-light)}
-.nav-item.active::after{content:'';position:absolute;bottom:2px;width:18px;height:3px;background:var(--accent);border-radius:3px}
-.nav-item i{display:block;font-size:1.2rem;line-height:1.1}
-.nav-item span{display:block;font-size:.7rem;font-weight:700;line-height:1.15;white-space:nowrap}
+.bottom-nav{position:absolute;bottom:0;width:100%;background:var(--card-bg);display:flex;justify-content:space-around;padding:10px 5px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px rgba(0,0,0,.08);border-top:1px solid var(--border);z-index:100;border-radius:24px 24px 0 0}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--text-muted);cursor:pointer;flex:1;position:relative}
+.nav-item.active{color:var(--accent)}
+.nav-item.active::after{content:'';position:absolute;bottom:-8px;width:18px;height:3px;background:var(--accent);border-radius:3px}
+.nav-item i{font-size:1.2rem}
+.nav-item span{font-size:.7rem;font-weight:700}
 .cart-badge{position:absolute;top:-6px;right:50%;transform:translateX(50%);background:var(--red);color:#fff;font-size:.6rem;font-weight:800;width:18px;height:18px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid var(--card-bg)}
 .back-header{display:flex;align-items:center;margin-bottom:20px;gap:15px;justify-content:space-between}
 .back-btn{width:40px;height:40px;border-radius:12px;background:var(--card-bg);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);border:1px solid var(--border);cursor:pointer;color:var(--text-main)}
@@ -369,22 +370,6 @@ main{flex:1;overflow-y:auto;padding-bottom:90px;position:relative}
 .empty-state p{color:var(--text-muted);font-size:.9rem;margin-bottom:20px}
 .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);display:none;justify-content:center;align-items:center;z-index:1000;backdrop-filter:blur(6px)}
 .modal-overlay.active{display:flex}
-#sanad-bot-modal{inset:0;width:100vw;height:100vh;height:100dvh;padding:0;align-items:stretch;justify-content:stretch;z-index:1500}
-#sanad-bot-modal .modal-card{display:flex!important;flex-direction:column;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:100vh!important;max-height:100dvh!important;min-height:0;margin:0;padding:0!important;border:0;border-radius:0!important;overflow:hidden;background:var(--bg);box-shadow:none}
-#sanad-bot-modal .modal-header{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid rgba(255,255,255,.18);background:linear-gradient(115deg,#971326,#C8102E 72%,#E74759);color:#fff}
-#sanad-bot-modal .modal-header h3{display:flex;align-items:center;gap:9px;margin:0;color:#fff;font-size:1.05rem;font-weight:900}
-#sanad-bot-modal .modal-close{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:82px;min-height:44px;padding:8px 12px;border:1px solid rgba(255,255,255,.35);border-radius:13px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-weight:900;cursor:pointer}
-#sanad-bot-modal .modal-close:hover,#sanad-bot-modal .modal-close:focus-visible{background:rgba(255,255,255,.22);outline:2px solid #fff;outline-offset:2px}
-#sanad-bot-modal .modal-card>p{flex:0 0 auto;margin:12px 14px 0;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--card-bg);color:var(--text-muted);font-size:.8rem;line-height:1.65}
-#sanad-bot-messages{flex:1 1 0;min-height:0!important;max-height:none!important;margin:12px 14px;padding:12px;border:1px solid var(--border);border-radius:18px;background:var(--card-bg);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#sanad-bot-messages>div>div{max-width:min(88%,640px)!important;padding:12px 14px!important;border-radius:18px!important;font-size:.9rem!important;line-height:1.8!important;overflow-wrap:anywhere;box-shadow:0 4px 14px rgba(15,23,42,.05)}
-#sanad-bot-messages+div{flex:0 0 auto;align-items:center;padding:0 14px;margin-top:0!important}
-#sanad-bot-messages+div .form-control{flex:1;min-width:0;min-height:50px;border-radius:15px}
-#sanad-bot-messages+div .admin-action-btn{flex:0 0 50px;width:50px;min-height:50px;display:grid;place-items:center;border-radius:15px}
-#sanad-bot-messages+div+div{flex:0 0 auto;flex-wrap:nowrap!important;max-height:78px;overflow-x:auto;overflow-y:hidden;gap:8px!important;margin-top:10px!important;padding:9px 14px calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--card-bg);scrollbar-width:none}
-#sanad-bot-messages+div+div::-webkit-scrollbar{display:none}
-#sanad-bot-messages+div+div>.admin-action-btn{flex:0 0 auto;min-height:40px;padding:8px 12px;border-radius:999px;white-space:nowrap;font-size:.78rem}
-#sanad-bot-messages+div+div>button[onclick*="clearSanadBotConversation"]{border-color:var(--border);color:var(--accent)}
 .modal-content{background:var(--card-bg);width:90%;max-width:400px;border-radius:var(--radius);padding:25px;box-shadow:var(--shadow-hover);max-height:85vh;overflow-y:auto}
 .admin-modal-overlay{position:absolute;inset:0;z-index:1200;background:rgba(15,23,42,.68);border-radius:inherit;padding:20px;overflow-y:auto}
 .admin-modal-overlay .modal-content{width:min(100%,560px);max-height:calc(100% - 20px);margin:auto}
@@ -758,7 +743,7 @@ body.dark-mode .file-input{background:var(--bg-alt);color:var(--text-main)}
  #screen-home .product-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
  #screen-home .product-image{height:190px}
  .categories-scroll{justify-content:flex-start}
- .bottom-nav{left:0;right:0;margin:auto;max-width:1160px;min-height:72px;border-radius:22px 22px 0 0;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+ .bottom-nav{left:0;right:0;margin:auto;max-width:1160px;border-radius:22px 22px 0 0;padding-top:12px}
  #admin-screen{max-width:1180px;border-left:1px solid var(--border);border-right:1px solid var(--border);box-shadow:0 0 70px rgba(0,0,0,.16)}
  .admin-header{padding:20px 34px}
  .admin-body{width:100%;max-width:1180px;margin:0 auto;padding:28px 34px 100px}
@@ -827,7 +812,7 @@ body.dark-mode .variant-btn.active,body.dark-mode .variant-btn[aria-pressed="tru
 .admin-category-tab:focus-visible,.admin-tab:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 @media(max-width:380px){.admin-navigation-hint{font-size:.68rem;margin-bottom:6px}}
 </style>
-<link rel="stylesheet" href="./assets/sanad-design-system.css?v=4">
+<link rel="stylesheet" href="./assets/sanad-design-system.css?v=3">
 <style>
 .china-service-card{cursor:pointer;background:linear-gradient(140deg,#fff,#fff7f7);border:1px solid rgba(200,16,46,.2)}.china-service-card .calc-service-icon{background:#c8102e;color:#fff}.china-service-card p{line-height:1.65}
 #china-order-modal{align-items:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}
@@ -1142,12 +1127,12 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="profile-card">
 <div class="profile-avatar" id="profile-avatar"><i class="fas fa-user"></i></div>
 <div class="profile-info">
-<h3 id="account-name">مستخدم سند</h3>
-<p id="account-email">—</p>
-<div class="points-badge"><i class="fas fa-star"></i> 0 نقطة</div>
+<h3 id="account-name" style="margin-bottom:4px;color:var(--text-main)">مستخدم سند</h3>
+<p id="account-email" style="margin-bottom:4px;color:var(--text-muted);font-size:.9rem">—</p>
+<div class="points-badge" style="margin-top:2px"><i class="fas fa-star"></i> 0 نقطة</div>
 <div class="admin-badge hidden" id="admin-badge"><i class="fas fa-shield-alt"></i> مدير</div>
 </div>
-</div>
+<div class="profile-divider" style="height:1px;background:var(--divider);margin:12px 0"></div>
 <div class="company-info-card" id="customer-tracking-section" style="text-align:right;margin-top:14px">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h4><i class="fas fa-location-dot"></i> تتبع شحناتي</h4><span id="customer-tracking-count" style="font-size:.72rem;color:var(--text-muted)"></span></div>
 <p style="font-size:.78rem;color:var(--text-muted);line-height:1.7;margin-bottom:10px">تابع أرقام التتبع وحالة كل شحنة مرتبطة بحسابك أو بأحد طلباتك.</p>
@@ -1224,7 +1209,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </nav>
 </div>
 
-<div id="sanad-bot-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="محادثة SANAD BOT"><div class="modal-card" style="max-width:680px;width:min(94vw,680px);max-height:88vh;display:flex;flex-direction:column"><div class="modal-header"><h3><i class="fas fa-robot" style="color:var(--accent)"></i> SANAD BOT</h3><button type="button" class="modal-close" aria-label="إغلاق المحادثة والعودة للتطبيق" title="رجوع للتطبيق" onclick="closeSanadBot()"><i class="fas fa-times" aria-hidden="true"></i><span>رجوع</span></button></div><p style="font-size:.78rem;color:var(--text-muted);line-height:1.7">مرحباً بك في سند، أنا بوت سند. أجيبك من المعلومات الرسمية المحفوظة داخل التطبيق.</p><div id="sanad-bot-messages" style="flex:1;overflow:auto;min-height:220px;max-height:48vh;padding:8px 2px"></div><div style="display:flex;gap:8px;margin-top:10px"><input id="sanad-bot-input" class="form-control" placeholder="اكتب سؤالك هنا…" maxlength="1000" onkeydown="if(event.key==='Enter')sendSanadBotMessage()"><button class="admin-action-btn" onclick="sendSanadBotMessage()"><i class="fas fa-paper-plane"></i></button></div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نستخدم تطبيق سند؟')">دليل الاستخدام</button><button class="admin-action-btn secondary" onclick="askSanadBot('من نحن؟')">من نحن؟</button><button class="admin-action-btn secondary" onclick="askSanadBot('ما هي خدمات سند؟')">خدمات سند</button><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نستخدم السلة؟')">السلة</button><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نستخدم قسم احسبها؟')">احسبها</button><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نتابع شحنتي؟')">تتبع شحنتي</button><button class="admin-action-btn secondary" onclick="askSanadBot('ما مدة الشحن الجوي والبحري؟')">مدد الشحن</button><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نطلب من 1688 وتاوباو؟')">طريقة الطلب</button><button class="admin-action-btn secondary" onclick="askSanadBot('ما هي المواد الممنوعة؟')">الممنوعات</button><button class="admin-action-btn secondary" onclick="clearSanadBotConversation()">مسح المحادثة</button></div></div></div>
+<div id="sanad-bot-modal" class="modal-overlay" role="dialog" aria-modal="true"><div class="modal-card" style="max-width:680px;width:min(94vw,680px);max-height:88vh;display:flex;flex-direction:column"><div class="modal-header"><h3><i class="fas fa-robot" style="color:var(--accent)"></i> SANAD BOT</h3><button class="modal-close" onclick="closeSanadBot()"><i class="fas fa-times"></i></button></div><p style="font-size:.78rem;color:var(--text-muted);line-height:1.7">مرحباً بك في سند، أنا بوت سند. أجيبك من المعلومات الرسمية المحفوظة داخل التطبيق.</p><div id="sanad-bot-messages" style="flex:1;overflow:auto;min-height:220px;max-height:48vh;padding:8px 2px"></div><div style="display:flex;gap:8px;margin-top:10px"><input id="sanad-bot-input" class="form-control" placeholder="اكتب سؤالك هنا…" maxlength="1000" onkeydown="if(event.key==='Enter')sendSanadBotMessage()"><button class="admin-action-btn" onclick="sendSanadBotMessage()"><i class="fas fa-paper-plane"></i></button></div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نستخدم تطبيق سند؟')">دليل الاستخدام</button><button class="admin-action-btn secondary" onclick="askSanadBot('من نحن؟')">من نحن؟</button><button class="admin-action-btn secondary" onclick="askSanadBot('ما هي خدمات سند؟')">خدمات سند</button><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نستخدم السلة؟')">السلة</button><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نستخدم قسم احسبها؟')">احسبها</button><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نتابع شحنتي؟')">تتبع شحنتي</button><button class="admin-action-btn secondary" onclick="askSanadBot('ما مدة الشحن الجوي والبحري؟')">مدد الشحن</button><button class="admin-action-btn secondary" onclick="askSanadBot('كيف نطلب من 1688 وتاوباو؟')">طريقة الطلب</button><button class="admin-action-btn secondary" onclick="askSanadBot('ما هي المواد الممنوعة؟')">الممنوعات</button><button class="admin-action-btn secondary" onclick="clearSanadBotConversation()">مسح المحادثة</button></div></div></div>
 <div id="admin-screen">
 <div class="admin-header">
 <div><h2><i class="fas fa-shield-alt"></i> لوحة الإدارة</h2><p>مركز متابعة وتشغيل سند</p></div>
@@ -4869,3 +4854,4 @@ window.setAccountingRole=async function(){if(!requireAdmin())return;const uid=$(
 </script>
 </body>
 </html>
+
