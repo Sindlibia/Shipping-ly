@@ -57,7 +57,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
   let lastItemUrl = '';
   let lastItemChannel = null;
   let lastItemGoodsId = '';
-  let qrReads = 0, shareQrReads = 0, mobileFallbackDesktop = 0, mobileFallbackMobile = 0, taobaoShortReads = 0, taobaoReaderFallbackReads = 0;
+  let qrReads = 0, shareQrReads = 0, mobileFallbackDesktop = 0, mobileFallbackMobile = 0, taobaoShortReads = 0, taobaoReaderFallbackFetches = 0;
   let mismatchNextItem = false, missingIdentityNextItem = false;
   let failPrimaryTranslation = false;
   let failAllTranslation = false;
@@ -72,11 +72,16 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     }
     if (url === 'https://e.tb.cn/h.reader1') {
       const fallbackHtml = "<script>var url = 'https://item.taobao.com/item.htm?id=654321987013';</script>";
+      taobaoReaderFallbackFetches++;
+      if (taobaoReaderFallbackFetches > 1) {
+        assert.equal(init.redirect, 'manual', 'the independent Taobao retry must preserve redirect validation');
+        assert.equal(init.headers['accept-encoding'], 'identity', 'the retry requests an uncompressed response body');
+        return new Response(fallbackHtml, { status: 200, headers: { 'content-length': String(new TextEncoder().encode(fallbackHtml).byteLength) } });
+      }
       const headers = new Headers({ 'content-length': String(new TextEncoder().encode(fallbackHtml).byteLength) });
       return {
         status: 200, ok: true, headers,
-        body: { getReader() { return { read: async () => { throw new TypeError('simulated stream failure'); } }; } },
-        clone() { taobaoReaderFallbackReads++; return { headers, text: async () => fallbackHtml }; }
+        body: { getReader() { return { read: async () => { throw new TypeError('simulated stream failure'); } }; } }
       };
     }
     if (url === 'https://e.tb.cn/h.login01') return new Response(null, { status: 302, headers: { location: 'https://login.taobao.com/member/login.jhtml?redirectURL=https%3A%2F%2Fitem.taobao.com%2Fitem.htm%3Fid%3D654321987012' } });
@@ -325,7 +330,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(taobaoShare.body.product.id, '654321987012');
     const taobaoReaderFallback = await call('item', 'taobao-reader-fallback-user', { url: 'https://e.tb.cn/h.reader1', channel: 2 });
     assert.equal(taobaoReaderFallback.status, 200, JSON.stringify(taobaoReaderFallback.body));
-    assert.equal(taobaoReaderFallbackReads, 1, 'a readable response clone must recover when the original stream fails');
+    assert.equal(taobaoReaderFallbackFetches, 2, 'a fresh uncompressed fetch must recover when the original response stream fails');
     assert.equal(lastItemUrl, 'https://item.taobao.com/item.htm?id=654321987013');
     assert.equal(taobaoReaderFallback.body.product.id, '654321987013');
     const beforeTaobaoAuth = calls.item;

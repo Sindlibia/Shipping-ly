@@ -296,20 +296,37 @@ async function resolveTaobaoShortUrl(value) {
     if (response.status === 401 || response.status === 403) throw itemLinkError('product_requires_authentication', 'رابط Taobao يتطلب تسجيل الدخول أو التحقق داخل التطبيق؛ افتحه في Taobao ثم أعد المحاولة.', 403);
     if (response.status === 404) throw itemLinkError('product_unavailable', 'رابط Taobao المختصر أو المنتج لم يعد متاحاً.', 404);
     let body;
-    let fallbackResponse = null;
-    try { fallbackResponse = response.clone(); } catch (_) {}
     try { body = decode1688ShareResponse(await readBoundedText(response, 256 * 1024)); }
     catch (error) {
-      if (error.code) throw error;
+      if (error.code) {
+        if (error.code === 'qr_response_too_large') throw itemLinkError('taobao_response_too_large', 'صفحة تحويل Taobao أكبر من الحد الآمن للقراءة.', 502);
+        throw error;
+      }
+      let retryResponse;
       try {
-        if (!fallbackResponse) throw error;
-        const declaredLength = Number(fallbackResponse.headers.get('content-length'));
-        if (Number.isFinite(declaredLength) && declaredLength > 256 * 1024) throw itemLinkError('taobao_response_too_large', 'صفحة تحويل Taobao أكبر من الحد الآمن للقراءة.', 502);
-        const fallbackBody = await fallbackResponse.text();
-        if (new TextEncoder().encode(fallbackBody).byteLength > 256 * 1024) throw itemLinkError('taobao_response_too_large', 'صفحة تحويل Taobao أكبر من الحد الآمن للقراءة.', 502);
-        body = decode1688ShareResponse(fallbackBody);
-      } catch (fallbackError) {
-        if (fallbackError.code) throw fallbackError;
+        retryResponse = await fetch(current.href, { method: 'GET', redirect: 'manual', headers: { ...headers, 'accept-encoding': 'identity', 'cache-control': 'no-cache' }, signal: AbortSignal.timeout(8000) });
+      } catch (_) {
+        throw itemLinkError('taobao_short_resolution_failed', 'تعذر قراءة صفحة تحويل Taobao بأمان.', 502);
+      }
+      if (retryResponse.status === 401 || retryResponse.status === 403) throw itemLinkError('product_requires_authentication', 'رابط Taobao يتطلب تسجيل الدخول أو التحقق داخل التطبيق؛ افتحه في Taobao ثم أعد المحاولة.', 403);
+      if (retryResponse.status === 404) throw itemLinkError('product_unavailable', 'رابط Taobao المختصر أو المنتج لم يعد متاحاً.', 404);
+      if (retryResponse.status >= 300 && retryResponse.status < 400) {
+        const location = retryResponse.headers.get('location') || '';
+        let target; try { target = new URL(location, current); } catch (_) {}
+        if (!target || target.protocol !== 'https:' || target.username || target.password) throw itemLinkError('taobao_short_resolution_failed', 'تعذر حل رابط Taobao المختصر إلى وجهة آمنة.', 502);
+        const host = target.hostname.toLowerCase();
+        if (/^(?:login|passport|auth)\./i.test(host)) throw itemLinkError('product_requires_authentication', 'رابط Taobao يحوّل إلى صفحة تسجيل دخول أو تحقق؛ افتحه في تطبيق Taobao ثم أعد المحاولة.', 403);
+        const canonical = canonicalTaobaoUrl(target);
+        if (canonical) return canonical;
+        if (trustedTaobaoShortHost(host) && /^\/h\.[A-Za-z0-9_-]{6,100}\/?$/.test(target.pathname)) { current = new URL(`https://${host}${target.pathname}${target.search}`); continue; }
+        if (!trustedTaobaoProductHost(host)) throw itemLinkError('taobao_short_resolution_failed', 'رفضنا رابط Taobao لأن وجهة التحويل ليست من نطاقات المنتج الموثوقة.', 502);
+        current = target;
+        continue;
+      }
+      if (!retryResponse.ok) throw itemLinkError('taobao_short_resolution_failed', 'تعذر فتح رابط Taobao المختصر؛ أعد المحاولة أو افتح الرابط في التطبيق.', 502);
+      try { body = decode1688ShareResponse(await readBoundedText(retryResponse, 256 * 1024)); }
+      catch (retryError) {
+        if (retryError.code === 'qr_response_too_large') throw itemLinkError('taobao_response_too_large', 'صفحة تحويل Taobao أكبر من الحد الآمن للقراءة.', 502);
         throw itemLinkError('taobao_short_resolution_failed', 'تعذر قراءة صفحة تحويل Taobao بأمان.', 502);
       }
     }
