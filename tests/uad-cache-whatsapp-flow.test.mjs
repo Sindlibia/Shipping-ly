@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { extractTaobaoShortUrlFromText, normalizeTaobaoShortUrl } from '../taobao-short-link-core.mjs';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -196,7 +197,7 @@ test('pasting a full Chinese 1688 share payload extracts its QR URL and starts o
   const payload = '【极速退款、七天无理由退货...\n我在阿里巴巴发现了一个不错的商品，赶快来看看吧～】复制￥zNpK0s7800Aan￥，打开【手机阿里】或【支付宝-点首页进行搜索】查看：https://qr.1688.com/s/dOGXwqFp CZ6569';
   const start = html.indexOf('function extractUadProductUrl(value)');
   const end = html.indexOf('window.searchHomeCatalog=', start);
-  const helpers = new Function(`${html.slice(start, end)}; return { extractUadProductUrl, normalizeUadProductUrl }`)();
+  const helpers = new Function('extractTaobaoShortUrlFromText', 'normalizeTaobaoShortUrl', `${html.slice(start, end)}; return { extractUadProductUrl, normalizeUadProductUrl }`)(extractTaobaoShortUrlFromText, normalizeTaobaoShortUrl);
   assert.equal(helpers.extractUadProductUrl(payload), 'https://qr.1688.com/s/dOGXwqFp');
   assert.equal(helpers.normalizeUadProductUrl(payload).url, 'https://qr.1688.com/s/dOGXwqFp');
   assert.equal(helpers.normalizeUadProductUrl('https://detail.1688.com/offer/123456.html)').url, 'https://detail.1688.com/offer/123456.html');
@@ -214,7 +215,7 @@ test('pasting a full Chinese 1688 share payload extracts its QR URL and starts o
 test('mobile marketplace links auto-route to their detected store and clearing search invalidates in-flight results', () => {
   const start = html.indexOf('function extractUad1688ShareCode(value)');
   const end = html.indexOf('window.searchHomeCatalog=', start);
-  const helpers = new Function(`${html.slice(start, end)}; return { normalizeUadProductUrl }`)();
+  const helpers = new Function('extractTaobaoShortUrlFromText', 'normalizeTaobaoShortUrl', `${html.slice(start, end)}; return { normalizeUadProductUrl }`)(extractTaobaoShortUrlFromText, normalizeTaobaoShortUrl);
   assert.equal(helpers.normalizeUadProductUrl('https://m.1688.com/offer/1102001089888.html?share_token=PnSy').channel, 1);
   assert.equal(helpers.normalizeUadProductUrl('https://item.taobao.com/item.htm?id=778899').channel, 2);
   const homeSearch = section('window.searchHomeCatalog=async function(forceFresh=false)', 'window.openImageSearchPicker =');
@@ -234,12 +235,24 @@ test('mobile marketplace links auto-route to their detected store and clearing s
   assert.match(html, /overflow-wrap:anywhere/);
 });
 
+test('full Taobao e.tb.cn share messages normalize to Taobao and automatically select channel 2', () => {
+  const start = html.indexOf('function extractUad1688ShareCode(value)');
+  const end = html.indexOf('window.searchHomeCatalog=', start);
+  const helpers = new Function('extractTaobaoShortUrlFromText', 'normalizeTaobaoShortUrl', `${html.slice(start, end)}; return { extractUadProductUrl, normalizeUadProductUrl }`)(extractTaobaoShortUrlFromText, normalizeTaobaoShortUrl);
+  const payload = '【淘宝】7天无理由退货 https://e.tb.cn/h.QZFrS6Bo0xaKeAP?tk=M2mm6tRGJQN HU006 「男女防水男士棉拖鞋冬季棉鞋男新款加绒加厚包跟厚底防滑保暖外穿」 点击链接直接打开 或者 淘宝搜索直接打开';
+  assert.equal(helpers.extractUadProductUrl(payload), 'https://e.tb.cn/h.QZFrS6Bo0xaKeAP?tk=M2mm6tRGJQN');
+  assert.deepEqual(helpers.normalizeUadProductUrl(payload), { valid: true, url: 'https://e.tb.cn/h.QZFrS6Bo0xaKeAP?tk=M2mm6tRGJQN', platform: 'taobao', channel: 2 });
+  const homeSearch = section('window.searchHomeCatalog=async function(forceFresh=false)', 'window.openImageSearchPicker =');
+  assert.match(homeSearch, /const detectedStore=parsed\.platform==='1688'\?'1688':'taobao'/);
+  assert.match(homeSearch, /window\.searchProductByUrl\(forceFresh,parsed\.url,'home'\)/);
+});
+
 test('1688 copy codes alone show app-verification guidance and never fall through to keyword search', async () => {
   const start = html.indexOf('function extractUad1688ShareCode(value)');
   const end = html.indexOf('window.openImageSearchPicker =', start);
   const source = html.slice(start, end);
   const status = { textContent: '' };
-  const env = new Function('query', 'status', `
+  const env = new Function('extractTaobaoShortUrlFromText', 'normalizeTaobaoShortUrl', 'query', 'status', `
     const homeInput = { value: query };
     const window = { imageSearchFile: null };
     let keywordSearches = 0;
@@ -248,7 +261,7 @@ test('1688 copy codes alone show app-verification guidance and never fall throug
     ${source}
     window.search1688Store = () => { keywordSearches++; };
     return { window, extractUad1688ShareCode, keywordSearches: () => keywordSearches };
-  `)('复制￥FYXKthZ00l9af￥', status);
+  `)(extractTaobaoShortUrlFromText, normalizeTaobaoShortUrl, '复制￥FYXKthZ00l9af￥', status);
   assert.equal(env.extractUad1688ShareCode('复制￥FYXKthZ00l9af￥'), 'FYXKthZ00l9af');
   assert.equal(await env.window.searchHomeCatalog(), status.textContent);
   assert.match(status.textContent, /يحتاج التحقق داخل تطبيق 1688/);
@@ -258,7 +271,7 @@ test('1688 copy codes alone show app-verification guidance and never fall throug
 test('full mobile-share text with emoji and brackets extracts only the verified QR link', () => {
   const start = html.indexOf('function extractUad1688ShareCode(value)');
   const end = html.indexOf('window.searchHomeCatalog=', start);
-  const helpers = new Function(`${html.slice(start, end)}; return { extractUad1688ShareCode, extractUadProductUrl, normalizeUadProductUrl }`)();
+  const helpers = new Function('extractTaobaoShortUrlFromText', 'normalizeTaobaoShortUrl', `${html.slice(start, end)}; return { extractUad1688ShareCode, extractUadProductUrl, normalizeUadProductUrl }`)(extractTaobaoShortUrlFromText, normalizeTaobaoShortUrl);
   const payload = '【极速退款、七天无理由退货…】复制￥FYXKthZ00l9af￥，打开【手机阿里】查看：（📦 https://qr.1688.com/s/ia7DjytP）✨ CZ0817';
   assert.equal(helpers.extractUad1688ShareCode(payload), 'FYXKthZ00l9af');
   assert.equal(helpers.extractUadProductUrl(payload), 'https://qr.1688.com/s/ia7DjytP');

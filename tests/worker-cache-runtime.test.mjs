@@ -57,7 +57,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
   let lastItemUrl = '';
   let lastItemChannel = null;
   let lastItemGoodsId = '';
-  let qrReads = 0, shareQrReads = 0, mobileFallbackDesktop = 0, mobileFallbackMobile = 0;
+  let qrReads = 0, shareQrReads = 0, mobileFallbackDesktop = 0, mobileFallbackMobile = 0, taobaoShortReads = 0;
   let mismatchNextItem = false, missingIdentityNextItem = false;
   let failPrimaryTranslation = false;
   let failAllTranslation = false;
@@ -65,6 +65,13 @@ test('Worker status checks KV without UAD and search/item/image results are shar
   const translationCalls = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
+    if (url.startsWith('https://e.tb.cn/h.QZFrS6Bo0xaKeAP?tk=')) {
+      taobaoShortReads++;
+      assert.equal(init.redirect, 'manual', 'Taobao short links must never be automatically followed');
+      return new Response(null, { status: 302, headers: { location: 'https://item.taobao.com/item.htm?id=654321987012' } });
+    }
+    if (url === 'https://e.tb.cn/h.login01') return new Response(null, { status: 302, headers: { location: 'https://login.taobao.com/member/login.jhtml?redirectURL=https%3A%2F%2Fitem.taobao.com%2Fitem.htm%3Fid%3D654321987012' } });
+    if (url === 'https://e.tb.cn/h.unsafe1') return new Response(null, { status: 302, headers: { location: 'https://evil.example/item.htm?id=654321987012' } });
     if (url === 'https://qr.1688.com/s/dOGXwqFp') {
       qrReads++;
       assert.equal(init.method, 'GET');
@@ -301,6 +308,22 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(shareQrReads, 1, 'a complete Chinese share payload should resolve its embedded QR URL');
     assert.equal(lastItemUrl, 'https://detail.1688.com/offer/1109075459003.html');
     assert.equal(fullShare.body.product.id, '1109075459003');
+    const taobaoShare = await call('item', 'taobao-share-user', { url: '【淘宝】7天无理由退货 https://e.tb.cn/h.QZFrS6Bo0xaKeAP?tk=M2mm6tRGJQN HU006 「男女防水男士棉拖鞋」 点击链接直接打开', channel: 1 });
+    assert.equal(taobaoShare.status, 200, JSON.stringify(taobaoShare.body));
+    assert.equal(taobaoShortReads, 1);
+    assert.equal(lastItemUrl, 'https://item.taobao.com/item.htm?id=654321987012', 'only the verified canonical product URL should reach UAD');
+    assert.equal(lastItemChannel, 2, 'Taobao must auto-select channel 2 even if the client supplied 1688');
+    assert.equal(taobaoShare.body.product.id, '654321987012');
+    const beforeTaobaoAuth = calls.item;
+    const taobaoAuth = await call('item', 'taobao-auth-user', { url: 'https://e.tb.cn/h.login01', channel: 2 });
+    assert.equal(taobaoAuth.status, 403);
+    assert.equal(taobaoAuth.body.error, 'product_requires_authentication');
+    assert.equal(taobaoAuth.body.usage.units, 0);
+    const taobaoUnsafe = await call('item', 'taobao-unsafe-user', { url: 'https://e.tb.cn/h.unsafe1', channel: 2 });
+    assert.equal(taobaoUnsafe.status, 502);
+    assert.equal(taobaoUnsafe.body.error, 'taobao_short_resolution_failed');
+    assert.equal(taobaoUnsafe.body.usage.units, 0);
+    assert.equal(calls.item, beforeTaobaoAuth, 'authentication and untrusted redirects must not consume UAD calls');
     const mobileFallback = await call('item', 'mobile-fallback-user', { url: 'https://qr.1688.com/s/mobile-only', channel: 1 });
     assert.equal(mobileFallback.status, 200, JSON.stringify(mobileFallback.body));
     assert.equal(mobileFallbackDesktop, 1);
@@ -433,7 +456,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(calls.search, callsBeforePrefill + 1);
     const cachedPreview = await call('prefill', 'prefill-admin', { keywords: ['desk organizer'], channels: [2], pages: [1], pageSize: 10 });
     assert.equal(cachedPreview.body.estimateUnits, 0);
-    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '48');
+    assert.equal(kv.values.get(`uad:daily:${new Date().toISOString().slice(0, 10)}`), '49');
   } finally {
     globalThis.fetch = originalFetch;
   }
