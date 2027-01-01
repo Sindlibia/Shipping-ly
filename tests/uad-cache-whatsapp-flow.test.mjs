@@ -54,7 +54,12 @@ test('same UAD 502 query is held for five minutes and manual retry does not reve
   const productLookup = section('window.searchProductByUrl=async function(forceFresh=false,overrideUrl=', 'const uadItemDetailsInFlight=new Map();');
   assert.match(productLookup, /uadFailureCooldownUntil\(cacheKey\)/);
   assert.match(productLookup, /if\(isUad502\(error\)\)/);
+  assert.match(productLookup, /taobao_short_resolution_failed/);
+  assert.match(productLookup, /taobao_product_not_found/);
   assert.match(productLookup, /window\.searchProductByUrl\(true,url,source\)/);
+  const linkFailure = section('function showUadItemLinkFailure', 'window.searchProductByUrl=');
+  assert.match(linkFailure, /taobao_short_resolution_failed/);
+  assert.match(linkFailure, /تعذر حل رابط Taobao المختصر/);
 });
 
 test('opening a source tab does not trigger a paid search and remote results are not locally filtered', () => {

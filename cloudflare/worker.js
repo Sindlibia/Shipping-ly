@@ -296,8 +296,23 @@ async function resolveTaobaoShortUrl(value) {
     if (response.status === 401 || response.status === 403) throw itemLinkError('product_requires_authentication', 'رابط Taobao يتطلب تسجيل الدخول أو التحقق داخل التطبيق؛ افتحه في Taobao ثم أعد المحاولة.', 403);
     if (response.status === 404) throw itemLinkError('product_unavailable', 'رابط Taobao المختصر أو المنتج لم يعد متاحاً.', 404);
     let body;
+    let fallbackResponse = null;
+    try { fallbackResponse = response.clone(); } catch (_) {}
     try { body = decode1688ShareResponse(await readBoundedText(response, 256 * 1024)); }
-    catch (error) { if (error.code) throw error; throw itemLinkError('taobao_short_resolution_failed', 'تعذر قراءة صفحة تحويل Taobao بأمان.', 502); }
+    catch (error) {
+      if (error.code) throw error;
+      try {
+        if (!fallbackResponse) throw error;
+        const declaredLength = Number(fallbackResponse.headers.get('content-length'));
+        if (Number.isFinite(declaredLength) && declaredLength > 256 * 1024) throw itemLinkError('taobao_response_too_large', 'صفحة تحويل Taobao أكبر من الحد الآمن للقراءة.', 502);
+        const fallbackBody = await fallbackResponse.text();
+        if (new TextEncoder().encode(fallbackBody).byteLength > 256 * 1024) throw itemLinkError('taobao_response_too_large', 'صفحة تحويل Taobao أكبر من الحد الآمن للقراءة.', 502);
+        body = decode1688ShareResponse(fallbackBody);
+      } catch (fallbackError) {
+        if (fallbackError.code) throw fallbackError;
+        throw itemLinkError('taobao_short_resolution_failed', 'تعذر قراءة صفحة تحويل Taobao بأمان.', 502);
+      }
+    }
     if (loginRequiredPage(body, current.hostname)) throw itemLinkError('product_requires_authentication', 'رابط Taobao يتطلب تسجيل الدخول أو التحقق داخل التطبيق؛ افتحه في Taobao ثم أعد المحاولة.', 403);
     if (/验证码|人机验证|访问过于频繁|captcha|verify you are human/i.test(body)) throw itemLinkError('taobao_access_blocked', 'Taobao طلب تحققاً داخل التطبيق؛ افتح الرابط هناك ثم أعد المحاولة.', 403);
     const candidates = [];
