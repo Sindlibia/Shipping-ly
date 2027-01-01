@@ -74,9 +74,15 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       const fallbackHtml = "<script>var url = 'https://item.taobao.com/item.htm?id=654321987013';</script>";
       taobaoReaderFallbackFetches++;
       if (taobaoReaderFallbackFetches > 1) {
-        assert.equal(init.redirect, 'manual', 'the independent Taobao retry must preserve redirect validation');
-        assert.equal(init.headers['accept-encoding'], 'identity', 'the retry requests an uncompressed response body');
-        return new Response(fallbackHtml, { status: 200, headers: { 'content-length': String(new TextEncoder().encode(fallbackHtml).byteLength) } });
+      assert.equal(init.redirect, 'manual', 'the independent Taobao retry must preserve redirect validation');
+      assert.equal(init.headers['accept-encoding'], 'identity', 'the retry requests an uncompressed response body');
+      if (taobaoReaderFallbackFetches < 4) {
+        return {
+          status: 200, ok: true, headers: new Headers({ 'content-length': String(new TextEncoder().encode(fallbackHtml).byteLength) }),
+          body: { getReader() { return { read: async () => { throw new TypeError('simulated transient stream failure'); } }; } }
+        };
+      }
+      return new Response(fallbackHtml, { status: 200, headers: { 'content-length': String(new TextEncoder().encode(fallbackHtml).byteLength) } });
       }
       const headers = new Headers({ 'content-length': String(new TextEncoder().encode(fallbackHtml).byteLength) });
       return {
@@ -330,7 +336,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
     assert.equal(taobaoShare.body.product.id, '654321987012');
     const taobaoReaderFallback = await call('item', 'taobao-reader-fallback-user', { url: 'https://e.tb.cn/h.reader1', channel: 2 });
     assert.equal(taobaoReaderFallback.status, 200, JSON.stringify(taobaoReaderFallback.body));
-    assert.equal(taobaoReaderFallbackFetches, 2, 'a fresh uncompressed fetch must recover when the original response stream fails');
+    assert.equal(taobaoReaderFallbackFetches, 4, 'multiple fresh uncompressed fetches must recover after transient response-stream failures');
     assert.equal(lastItemUrl, 'https://item.taobao.com/item.htm?id=654321987013');
     assert.equal(taobaoReaderFallback.body.product.id, '654321987013');
     const beforeTaobaoAuth = calls.item;
