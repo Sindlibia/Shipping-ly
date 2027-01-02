@@ -18,7 +18,7 @@ test('WhatsApp order text shows the saved final product total without commission
 });
 
 test('WhatsApp message includes shipping, payment and order metadata without exposing commission', () => {
-  assert.match(messageBuilder, /رمز الشحن الشخصي/);
+  assert.doesNotMatch(messageBuilder, /رمز الشحن الشخصي/);
   assert.doesNotMatch(messageBuilder, /عمولة|commission/i);
   assert.match(messageBuilder, /السعر النهائي للمنتجات/);
   assert.match(messageBuilder, /order\.paymentReceiptName/);
