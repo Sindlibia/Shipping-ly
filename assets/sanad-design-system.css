@@ -971,3 +971,10 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 @keyframes sanadBounce{50%{transform:translateY(-2px)}}
 @keyframes sanadRoad{to{stroke-dashoffset:-28}}
 @media (prefers-reduced-motion:reduce){.empty-state>i,.catalog-empty-icon,.motion-cart *,.truck-loader *{animation:none!important}}
+
+.ship-scene{height:96px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
+.truck-loader{width:180px;height:77px}
+.motion-cart{width:170px;height:125px}
+.truck-loader .speed{animation:sanadSpeed .5s linear infinite}
+@keyframes sanadSpeed{from{transform:translateX(6px);opacity:1}to{transform:translateX(-6px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.truck-loader .speed{animation:none}}
