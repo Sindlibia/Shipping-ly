@@ -80,3 +80,15 @@ export function closestVariant(candidates,current){
   const common=variant=>list(variant.valueIds).filter(id=>ids.has(String(id))).length;
   return list(candidates).reduce((best,variant)=>!best||common(variant)>common(best)?variant:best,null);
 }
+
+// Text for a size chip: only the option values that differ between variants sharing one photo.
+export function sizeLabel(variant,siblings,product){
+  const common=id=>siblings.every(item=>list(item.valueIds).map(String).includes(id));
+  const names=[];
+  for(const id of list(variant?.valueIds).map(String)){
+    if(common(id))continue;
+    for(const property of propertiesOf(product))for(const value of list(property.valuesList||property.valueList))
+      if(`${property.propId}:${value?.valueId??value?.id}`===id)names.push(value.valueNameEn||value.valueName||value.name||'');
+  }
+  return names.filter(Boolean).join(' / ');
+}
