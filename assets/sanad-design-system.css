@@ -991,3 +991,10 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 @keyframes sanadRoute{to{stroke-dashoffset:-20}}
 @keyframes sanadLight{to{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.journey .route,.journey .lit,.journey .boat{animation:none}.journey .flight{display:none}.journey .layer{transform:none}}
+
+.journey .trail path{animation:sanadTrail .5s linear infinite}
+.journey .beacon{animation:sanadBeacon 1.2s steps(1) infinite}
+.journey .beacon.late{animation-delay:-.6s}
+@keyframes sanadTrail{to{stroke-dashoffset:-16}}
+@keyframes sanadBeacon{50%{opacity:.15}}
+@media (prefers-reduced-motion:reduce){.journey .trail path,.journey .beacon{animation:none}}
