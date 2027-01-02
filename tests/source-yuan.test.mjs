@@ -18,3 +18,9 @@ test('size chips show only what differs under one photo', () => {
   const variants = [{ valueIds: ['c:1', 's:S'] }, { valueIds: ['c:1', 's:M'] }];
   assert.equal(sizeLabel(variants[1], variants, product), 'M');
 });
+
+test('lists and cart also show the source yuan price', () => {
+  assert.match(html, /class="price-source">سعر الموقع: \$\{Number\(sourceYuan\)/);
+  assert.match(html, /cartSourceText\(\[item\]\)/);
+  assert.match(html, /summary-total-sub'\)\.textContent = cartSourceText\(/);
+});

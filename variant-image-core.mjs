@@ -52,15 +52,17 @@ export async function showGalleryImage(gallery,dots,url,{onZoom}={}){
 
 const propertiesOf=product=>[product?.skuDetails?.properties,product?.originalProduct?.properties,product?.properties].map(list).find(items=>items.length)||[];
 
-// One card per distinct photo, so colours can be compared side by side. Sizes that share a photo are merged.
+// One card per distinct photo (or per colour when the source sent no photo), so colours can be compared side by side.
 export function colorChoices(variants,product){
   const choices=new Map();
-  for(const variant of list(variants)){
+  const colour=propertiesOf(product).find(property=>/color|colour|颜色|顏色|لون/i.test(`${property.propName||''} ${property.propNameEn||''}`));
+  list(variants).forEach((variant,index)=>{
     const url=variantImageUrl(variant,product);
-    if(!url)continue;
-    if(!choices.has(url))choices.set(url,{url,name:'',variants:[]});
-    choices.get(url).variants.push(variant);
-  }
+    const colourId=colour&&list(variant.valueIds).map(String).find(id=>id.startsWith(`${colour.propId}:`));
+    const key=url||colourId||`variant-${index}`;
+    if(!choices.has(key))choices.set(key,{url,name:'',variants:[]});
+    choices.get(key).variants.push(variant);
+  });
   for(const choice of choices.values()){
     // The name is the property value that every variant with this photo has in common.
     const shared=list(choice.variants[0].valueIds).map(String).filter(id=>choice.variants.every(variant=>list(variant.valueIds).map(String).includes(id)));
