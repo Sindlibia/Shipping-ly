@@ -6,7 +6,7 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
 test('admin navigation adds concise context without removing current sections or actions', () => {
   assert.match(html, /id="admin-navigation-hint"/);
-  for (const tab of ['orders','invoices','accounting','shipping-codes','tracking','shipments','products','bulk-import','banners','notifications','sanad-bot','calculators','remittance-calculator','shipping-profit','china-warehouse','settings']) {
+  for (const tab of ['orders','invoices','accounting','tracking','shipments','products','bulk-import','banners','notifications','sanad-bot','calculators','remittance-calculator','shipping-profit','china-warehouse','settings']) {
     assert.match(html, new RegExp(`data-admin-tab="${tab}"`));
   }
   assert.match(html, /filterAdminCategory\('operations'\)/);

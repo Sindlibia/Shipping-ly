@@ -19,7 +19,7 @@ test('file reading maps multilingual headers, limits size and requires administr
 });
 
 test('Firebase import keeps the existing products schema and generates a new key without overwriting', () => {
-  for (const key of ['name:String(p.name||p.nameAr||p.originalName)','priceCNY:Number(p.priceCNY)','costPriceCNY:','image:String(p.image)','url:p.url||null','sourceProductId:p.sourceProductId||null','store:[\'1688\',\'taobao\']','category:p.category||\'\'','stock:p.stock===null||p.stock===undefined?null:Number(p.stock)','images:']) assert.ok(html.includes(key), `missing schema field ${key}`);
+  for (const key of ['name:String(p.name||p.nameAr||p.originalName)','priceCNY:Number(p.priceCNY)','costPriceCNY:','image:String(p.image)','url:p.url||p.sourceUrl||null','sourceProductId:p.sourceProductId||null','store:[\'1688\',\'taobao\']','category:p.category||\'\'','stock:p.stock===null||p.stock===undefined?null:Number(p.stock)','images:']) assert.ok(html.includes(key), `missing schema field ${key}`);
   assert.match(html, /\['sourceProductId','معرّف المنتج بالمصدر'\]/);
   assert.match(html, /saveFileProductToDatabase\(product,\{database:db,ref,push,set\}\)/);
   assert.match(html, /saveFileProductToDatabase/);

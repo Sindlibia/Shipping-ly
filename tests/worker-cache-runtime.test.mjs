@@ -70,7 +70,7 @@ test('Worker status checks KV without UAD and search/item/image results are shar
       assert.equal(init.redirect, 'manual', 'Taobao short links must never be automatically followed');
       return new Response(null, { status: 302, headers: { location: 'https://item.taobao.com/item.htm?id=654321987012' } });
     }
-    if (url === 'https://e.tb.cn/h.reader1') {
+    if (url === 'https://e.tb.cn/h.reader1' || url === 'https://m.tb.cn/h.reader1') {
       const fallbackHtml = "<script>var url = 'https://item.taobao.com/item.htm?id=654321987013';</script>";
       taobaoReaderFallbackFetches++;
       if (taobaoReaderFallbackFetches > 1) {

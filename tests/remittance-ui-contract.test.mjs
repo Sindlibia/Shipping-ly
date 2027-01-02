@@ -69,5 +69,5 @@ test('the existing shipping calculator panel and newer admin features remain pre
   assert.match(html, /id="calc-shipping-method"/);
   assert.match(html, /window\.calculateSanadShipping=function\(\)/);
   assert.match(html, /loadAdminShipmentRecords/);
-  assert.match(html, /buildAdminShippingCodeRows/);
+  assert.doesNotMatch(html, /buildAdminShippingCodeRows/);
 });

@@ -18,12 +18,12 @@ test('WhatsApp order text shows the saved final product total without commission
 });
 
 test('WhatsApp message includes shipping, payment and order metadata without exposing commission', () => {
-  assert.match(messageBuilder, /رمز الشحن الشخصي/);
+  assert.doesNotMatch(messageBuilder, /رمز الشحن الشخصي/);
   assert.doesNotMatch(messageBuilder, /عمولة|commission/i);
   assert.match(messageBuilder, /السعر النهائي للمنتجات/);
   assert.match(messageBuilder, /order\.paymentReceiptName/);
   assert.match(messageBuilder, /order\.createdAt/);
-  assert.match(html, /commission: \{rate: commRate, amount: formatCurrency\(commCNY\)\}/, 'internal order accounting remains stored');
+  assert.match(html, /commission: \{rate: commRate, amount: formatCurrency\(orderCommCNY\)\}/, 'internal order accounting remains stored');
 });
 
 test('WhatsApp product details include only the selected color and requested quantity, not every available color', () => {
