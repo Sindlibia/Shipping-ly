@@ -916,3 +916,9 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 
 .color-card-empty{display:flex;align-items:center;justify-content:center;width:100%;height:108px;border-radius:8px;background:var(--bg-main,#f1f2f4);color:var(--text-muted);font-style:normal}
 .price-source{font-size:.74rem;font-weight:700;color:var(--text-muted);line-height:1.6}
+
+.detail-thumbs{display:flex;gap:8px;overflow-x:auto;padding:0 2px 12px}
+.detail-thumbs[hidden]{display:none}
+.detail-thumb{flex:0 0 66px;height:66px;padding:2px;border:2px solid var(--border);border-radius:10px;background:#fff;cursor:pointer}
+.detail-thumb img{width:100%;height:100%;object-fit:contain;border-radius:7px}
+.detail-thumb.active{border-color:var(--accent)}
