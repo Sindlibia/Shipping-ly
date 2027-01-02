@@ -811,7 +811,8 @@ body.dark-mode .variant-btn.active,body.dark-mode .variant-btn[aria-pressed="tru
 .admin-category-tab:focus-visible,.admin-tab:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 @media(max-width:380px){.admin-navigation-hint{font-size:.68rem;margin-bottom:6px}}
 </style>
-<link rel="stylesheet" href="./assets/sanad-design-system.css?v=14">
+<link rel="stylesheet" href="./assets/sanad-design-system.css?v=15">
+<script src="./assets/sanad-motion.js" defer></script>
 <style>
 .china-service-card{cursor:pointer;background:linear-gradient(140deg,#fff,#fff7f7);border:1px solid rgba(200,16,46,.2)}.china-service-card .calc-service-icon{background:#c8102e;color:#fff}.china-service-card p{line-height:1.65}
 #china-order-modal{align-items:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}
@@ -907,7 +908,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
 <main>
 <section id="screen-home" class="screen active">
-<section class="home-main-search" aria-labelledby="home-main-search-title"><div class="home-search-kicker"><i class="fas fa-sparkles" aria-hidden="true"></i><span>تسوّق من الصين مع سند</span></div><h2 id="home-main-search-title">شن تبي تطلب اليوم؟</h2><p>ابحث باسم المنتج أو الصق رابطه من 1688 أو Taobao، وتقدر كذلك تختار صورة.</p>
+<section class="home-main-search" aria-labelledby="home-main-search-title"><div class="home-search-kicker"><i class="fas fa-sparkles" aria-hidden="true"></i><span>تسوّق من الصين مع سند</span></div><svg class="ship-scene" viewBox="0 0 360 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="cloud" fill="#fff"><ellipse cx="30" cy="18" rx="18" ry="7"/><ellipse cx="44" cy="14" rx="13" ry="8"/></g><g class="plane"><path d="M0 8h30c6 0 10 2 10 4s-4 4-10 4H0z" fill="#fff"/><path d="M14 12 4 0h7l14 12zM14 13 6 24h6l13-11zM2 8l-4-8h5l6 8z" fill="#fff"/></g><path class="wave back" d="M0 66 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 V84 H0Z" fill="#ffb3bd"/><g class="boat"><g class="bob"><path d="M4 56h66l-9 15H14z" fill="#2b0d12"/><rect x="14" y="45" width="13" height="11" fill="#ffd166"/><rect x="28" y="45" width="13" height="11" fill="#fff"/><rect x="42" y="45" width="13" height="11" fill="#6ec6ff"/><rect x="28" y="34" width="13" height="11" fill="#ff7a85"/></g></g><path class="wave" d="M0 72 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 q15 -7 30 0 t30 0 V84 H0Z" fill="#fff"/></svg>
+<h2 id="home-main-search-title">شن تبي تطلب اليوم؟</h2><p>ابحث باسم المنتج أو الصق رابطه من 1688 أو Taobao، وتقدر كذلك تختار صورة.</p>
 <div class="search-container">
 <button type="button" class="image-search-btn" aria-label="البحث بالصورة" title="البحث بالصورة" onclick="openImageSearchPicker()"><i class="fas fa-camera" style="font-size:1.2rem"></i></button>
 <input type="file" id="image-search-input" class="image-search-input" accept="image/jpeg,image/png,image/webp" onchange="handleImageSearchChange(event)">
@@ -2809,7 +2811,7 @@ function sourcePriceText(product,base){
  const from=low+delivery.value,to=high+delivery.value;
  const lines=[`سعر الموقع: ${range(from,to,value=>value.toFixed(2))} يوان`];
  if(state.rateCNY>0)lines.push(`بالدولار: ${range(from,to,value=>(value/state.rateCNY).toFixed(2))} $`);
- lines.push(delivery.value>0?`شامل توصيل داخلي ${delivery.value.toFixed(2)} يوان${delivery.estimated?' (تقديري)':''}`:'التوصيل الداخلي غير محسوب');
+ lines.push(delivery.value>0?`شامل توصيل داخلي ${delivery.value.toFixed(2)} يوان${delivery.estimated?' (تقديري)':''}`:'التوصيل الداخلي يحدده البائع عند الطلب');
  return lines.join('\n');
 }
 // Cart lines and totals; empty when any line has no confirmed source price.
@@ -3150,7 +3152,7 @@ const axes=get1688VariantAxes(selectedVariant),color=axes.find(a=>/color|colour|
 const originalProduct=currentProduct.originalProduct?{...currentProduct.originalProduct}:null;
 const finalPrice=storeSellPrice(basePrice);if(!Number.isFinite(finalPrice)||finalPrice<=0)return showToast('تعذر اعتماد سعر موجب وصالح لهذا الخيار؛ لم تُضف السلعة إلى السلة','error');
 cart.push({...currentProduct,skuDetails:undefined,variantAxes:undefined,skuList:undefined,originalProduct,cartId:Date.now(),sourcePriceCNY:basePrice,priceCNY:finalPrice,skuVariant:selectedVariant||null,skuId:String(selectedVariant?.skuId||selectedVariant?.sku||''),image:safeProductImageUrl(skuImage)||currentProduct.image,color,size,qty:detailQty,commissionPercent:store1688CommissionPercent,domesticDeliveryCNY:storeDomesticCNY});
-persistCart();updateBadge();showToast('أُضيف للسلة ✓','success','cart');setTimeout(()=>showScreen('screen-cart'),600);
+persistCart();updateBadge();showToast('أُضيف للسلة ✓','success','cart');window.sanadFlyToCart?.();setTimeout(()=>showScreen('screen-cart'),650);
 };
 window.quickAdd = function(id){
 const p = [...state.products,...remote1688Products,...remoteUrlProducts].find(x => String(x.id) === String(id));

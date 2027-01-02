@@ -925,3 +925,20 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 
 #detail-price-sub,.price-source{white-space:pre-line}
 .color-card small{display:block;font-size:.62rem;color:var(--text-muted);line-height:1.5}
+
+.fly-ghost{position:fixed;z-index:9999;width:96px;height:96px;object-fit:cover;border-radius:18px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none}
+.cart-bump i{animation:sanadCartBump .5s ease}
+@keyframes sanadCartBump{30%{transform:scale(1.45) rotate(-8deg)}60%{transform:scale(.9) rotate(5deg)}}
+.ship-scene{display:block;width:100%;height:84px;margin:6px 0 2px;overflow:hidden;direction:ltr}
+.ship-scene .plane{animation:sanadPlane 7s linear infinite}
+.ship-scene .boat{animation:sanadBoat 11s linear infinite}
+.ship-scene .bob{animation:sanadBob 2.2s ease-in-out infinite}
+.ship-scene .wave{animation:sanadWave 3s linear infinite}
+.ship-scene .wave.back{animation-duration:5s;opacity:.4}
+.ship-scene .cloud{animation:sanadCloud 16s linear infinite;opacity:.35}
+@keyframes sanadPlane{from{transform:translate(-50px,26px)}50%{transform:translate(180px,6px)}to{transform:translate(420px,20px)}}
+@keyframes sanadBoat{from{transform:translateX(-80px)}to{transform:translateX(380px)}}
+@keyframes sanadBob{50%{transform:translateY(3px) rotate(-2deg)}}
+@keyframes sanadWave{to{transform:translateX(-60px)}}
+@keyframes sanadCloud{from{transform:translateX(380px)}to{transform:translateX(-80px)}}
+@media (prefers-reduced-motion:reduce){.ship-scene *{animation:none!important}.ship-scene .plane{transform:translate(70px,12px)}.ship-scene .boat{transform:translateX(200px)}}

@@ -19,7 +19,7 @@ test('source price adds domestic delivery from the source, else the admin estima
   assert.match(sourcePriceText(real, 25), /^سعر الموقع: 30\.00 يوان[\s\S]*توصيل داخلي 5\.00 يوان$/);
   assert.match(cartSourceText([{ ...real, sourcePriceCNY: 25, qty: 2 }]), /55\.00 يوان/);
   assert.match(cartSourceText([{ sourcePriceCNY: 580, qty: 2 }]), /1180\.00 يوان • 196\.67 \$/);
-  assert.match(helpers(6, 0).sourcePriceText({}, 580), /التوصيل الداخلي غير محسوب/);
+  assert.match(helpers(6, 0).sourcePriceText({}, 580), /التوصيل الداخلي يحدده البائع/);
 });
 
 test('lists, product page and cart all use the source price helpers', () => {
