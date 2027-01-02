@@ -21,3 +21,14 @@ test('look-alike hosts stay rejected', () => {
   assert.equal(taobaoItemIdFromUrl('https://a.m.taobao.com.example.com/i654321987012.htm'), '');
   assert.equal(taobaoItemIdFromUrl('http://a.m.taobao.com/i654321987012.htm'), '');
 });
+
+test('a truncated page yields the item only when its link arrived whole', () => {
+  const from = source.indexOf('function decode1688ShareResponse');
+  const decode = source.slice(from, source.indexOf('\n}', from) + 2);
+  const helperStart = source.indexOf('function taobaoUrlFromPartialBody');
+  const helper = source.slice(helperStart, source.indexOf('async function resolveTaobaoShortUrl'));
+  const find = new Function(`${source.slice(start, end)}; ${decode}; ${helper}; return taobaoUrlFromPartialBody;`)();
+  assert.equal(find("<script>var url = 'https://item.taobao.com/item.htm?id=654321987012'; var x"), 'https://item.taobao.com/item.htm?id=654321987012');
+  assert.equal(find("<script>var url = 'https://item.taobao.com/item.htm?id=6543219"), '');
+  assert.equal(find(undefined), '');
+});

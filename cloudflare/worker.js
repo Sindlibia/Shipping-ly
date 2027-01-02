@@ -163,7 +163,10 @@ async function readBoundedText(response, limit = MAX_1688_QR_BODY_BYTES) {
   const reader = response.body.getReader(), decoder = new TextDecoder();
   let total = 0, text = '';
   while (true) {
-    const { value, done } = await reader.read();
+    let chunk;
+    try { chunk = await reader.read(); }
+    catch (readError) { readError.partialText = text; throw readError; }
+    const { value, done } = chunk;
     if (done) break;
     total += value.byteLength;
     if (total > limit) { try { await reader.cancel(); } catch (_) {} throw itemLinkError('qr_response_too_large', 'صفحة المشاركة أكبر من الحد الآمن للقراءة.', 502); }
@@ -271,6 +274,15 @@ async function resolve1688QrUrl(value) {
   }
   throw itemLinkError('qr_product_not_found', 'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.', 404);
 }
+// A stream that breaks mid-page may already hold the product link. Drop the unterminated tail so a cut-off item id is never accepted.
+function taobaoUrlFromPartialBody(partialText) {
+  const body = decode1688ShareResponse(partialText).replace(/[^\s"'<>]*$/, '');
+  for (const match of body.matchAll(/https?:\/\/[^\s"'<>]+/gi)) {
+    const canonical = canonicalTaobaoUrl(match[0]);
+    if (canonical) return canonical;
+  }
+  return '';
+}
 async function resolveTaobaoShortUrl(value) {
   let shortUrl;
   try { shortUrl = new URL(value); } catch (_) { throw itemLinkError('invalid_taobao_short_url', 'رابط Taobao المختصر غير صالح.', 400); }
@@ -303,6 +315,8 @@ async function resolveTaobaoShortUrl(value) {
         if (error.code === 'qr_response_too_large') throw itemLinkError('taobao_response_too_large', 'صفحة تحويل Taobao أكبر من الحد الآمن للقراءة.', 502);
         throw error;
       }
+      const partialHit = taobaoUrlFromPartialBody(error.partialText);
+      if (partialHit) return partialHit;
       let retryResponse;
       let recoveredBody = false, redirected = false, lastRetryError = null;
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -328,6 +342,8 @@ async function resolveTaobaoShortUrl(value) {
         try { body = decode1688ShareResponse(await readBoundedText(retryResponse, 256 * 1024)); recoveredBody = true; break; }
         catch (retryReadError) {
           if (retryReadError.code === 'qr_response_too_large') throw itemLinkError('taobao_response_too_large', 'صفحة تحويل Taobao أكبر من الحد الآمن للقراءة.', 502);
+          const retryHit = taobaoUrlFromPartialBody(retryReadError.partialText);
+          if (retryHit) return retryHit;
           lastRetryError = retryReadError;
         }
       }
