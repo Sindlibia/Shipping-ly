@@ -209,6 +209,7 @@ async function resolve1688QrUrl(value) {
     { accept: 'text/html,application/xhtml+xml,application/json,text/plain,*/*', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' },
     { accept: 'text/html,application/xhtml+xml,application/json,text/plain,*/*', 'user-agent': 'Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', 'accept-language': 'zh-CN,zh;q=0.9,en;q=0.7', referer: 'https://m.1688.com/' }
   ];
+  let lastBodyLength = 0;
   for (let hop = 0; hop < 5; hop++) {
     let next = null, lastStatus = 0;
     for (const headers of profiles) {
@@ -231,21 +232,13 @@ async function resolve1688QrUrl(value) {
       let body = '';
       try { body = await readBoundedText(response); }
       catch (error) { if (headers === profiles[0] && error.code === 'qr_response_too_large') continue; throw error; }
-      body = body.replace(/\\\//g, '/').replace(/&amp;/gi, '&').replace(/\\u0026/gi, '&')
-        .replace(/https?%3a(?:%2f){2}[^\s"'<>]{1,1200}/gi, encoded => { try { return decodeURIComponent(encoded); } catch (_) { return encoded; } });
+      lastBodyLength = body.length;
+      body = decode1688ShareResponse(body);
       if (loginRequiredPage(body, current.hostname)) throw itemLinkError('product_requires_authentication', 'صفحة المنتج تتطلب تسجيل الدخول إلى 1688؛ افتح الرابط في التطبيق أو سجّل الدخول ثم أعد المحاولة.', 403);
       if (/验证码|人机验证|访问过于频繁|captcha|verify you are human/i.test(body)) throw itemLinkError('qr_access_blocked', 'منع 1688 فتح صفحة المشاركة آلياً؛ افتح الرابط من تطبيق 1688 ثم أعد المحاولة.', 502);
       if (!response.ok) { if (headers === profiles[0]) continue; break; }
-      for (const appLink of body.match(/wireless1688:\/\/[^\s"'<>]+/gi) || []) {
-        try {
-          const appUrl = new URL(appLink), embedded = appUrl.searchParams.get('url') || appUrl.searchParams.get('target');
-          if (embedded) { const canonical = canonical1688Url(embedded); if (canonical) return canonical; }
-        } catch (_) {}
-      }
-      const candidate = extract1688UrlFromText(body);
-      if (candidate) { const canonical = canonical1688Url(candidate); if (canonical) return canonical; }
-      const relativeOffer = body.match(/(\/offer\/\d{6,30}(?:\.html?)?)(?=[?#"'\s<]|$)/i)?.[1];
-      if (relativeOffer) { const canonical = canonical1688Url(new URL(relativeOffer, current)); if (canonical) return canonical; }
+      const canonical = canonical1688TargetInShareResponse(body, current.href);
+      if (canonical) return canonical;
       if (headers === profiles[0]) continue;
       break;
     }
@@ -256,7 +249,8 @@ async function resolve1688QrUrl(value) {
     if (lastStatus >= 500) throw itemLinkError('qr_resolution_failed', 'تعذر حل رابط 1688 القصير الآن؛ أعد المحاولة بعد قليل.', 502);
     break;
   }
-  throw itemLinkError('qr_product_not_found', 'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.', 404);
+  // Logged for diagnosis only: where the resolver stopped, without the link or the page content.
+  throw Object.assign(itemLinkError('qr_product_not_found', 'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.', 404), { internalReason: ('no_offer_' + current.hostname.replace(/[^a-z0-9]/gi, '_') + '_' + lastBodyLength).slice(0, 80) });
 }
 function decode1688ShareResponse(value) {
   return String(value || '')
@@ -273,6 +267,38 @@ function decode1688ShareResponse(value) {
       return Number.isInteger(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : '';
     })
     .replace(/\\u0026/gi, '&');
+}
+function canonical1688TargetInShareResponse(value, currentUrl) {
+  const text = decode1688ShareResponse(value);
+  const candidates = [];
+  for (const match of text.matchAll(/https?%3a(?:%2f){2}[^\s"'<>]{1,1200}/gi)) {
+    try { candidates.push(decodeURIComponent(match[0])); } catch (_) {}
+  }
+  for (const appLink of text.match(/wireless1688:\/\/[^\s"'<>]+/gi) || []) {
+    try {
+      const appUrl = new URL(appLink);
+      for (const [key, target] of appUrl.searchParams) {
+        if (/^(?:url|target|targeturl|redirecturl|itemurl)$/i.test(key)) candidates.push(target);
+      }
+    } catch (_) {}
+  }
+  const literal = extract1688UrlFromText(text);
+  if (literal) candidates.push(literal);
+  for (const candidate of candidates) {
+    for (const variant of [candidate, (() => { try { return decodeURIComponent(candidate); } catch (_) { return ''; } })()]) {
+      if (!variant) continue;
+      const canonical = canonical1688Url(variant);
+      if (canonical) return canonical;
+    }
+  }
+  const relativeOffer = text.match(/(\/offer\/\d{6,30}(?:\.html?)?)(?=[?#"'\s<]|$)/i)?.[1];
+  if (relativeOffer) {
+    try {
+      const base = new URL(currentUrl);
+      if (trusted1688Host(base.hostname.toLowerCase())) return canonical1688Url(new URL(relativeOffer, base));
+    } catch (_) {}
+  }
+  return '';
 }
 // A stream that breaks mid-page may already hold the product link. Drop the unterminated tail so a cut-off item id is never accepted.
 function taobaoUrlFromPartialBody(partialText) {
