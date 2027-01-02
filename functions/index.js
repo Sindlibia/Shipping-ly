@@ -1,5 +1,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onValueCreated } = require('firebase-functions/v2/database');
+const { checkOrderPrice } = require('./order-pricing-core');
 const { initializeApp } = require('firebase-admin/app');
 const { getDatabase } = require('firebase-admin/database');
 const { getAuth } = require('firebase-admin/auth');
@@ -747,3 +749,11 @@ exports.adminManageBulkImportSchedule = onCall({ region: 'europe-west1', timeout
 exports.scheduledBulkImportLinks = onSchedule({
   schedule: 'every 60 minutes', timeZone: 'Africa/Tripoli', region: 'europe-west1', timeoutSeconds: 540
 }, async () => processScheduledBulkImports({ trigger: 'scheduled' }));
+
+// يعيد حساب سعر كل طلب جديد في السيرفر ويعلّم النتيجة للإدارة.
+exports.verifyOrderPrice = onValueCreated({ ref: '/orders/{orderId}', region: 'asia-southeast1' }, async (event) => {
+  const [products, pricing, rates] = await Promise.all(['products', 'settings/store1688', 'settings/rates']
+    .map(async (node) => (await db.ref(node).once('value')).val()));
+  const result = checkOrderPrice(event.data.val(), { products, pricing, rates });
+  await event.data.ref.child('priceCheck').set({ ...result, checkedAt: Date.now() });
+});
