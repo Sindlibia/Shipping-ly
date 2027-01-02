@@ -85,115 +85,66 @@ window.sanadCelebrate = function () {
   setTimeout(() => layer.remove(), 2100);
 };
 
-// The home journey scene leans a little toward the finger.
+// Shipment journey on the home screen: pick air or sea, then drag the parcel from China to Libya.
 (function () {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  function lean(event) {
-    const scene = event.target.closest && event.target.closest('.journey');
-    if (!scene) return;
-    const box = scene.getBoundingClientRect();
-    scene.style.setProperty('--tilt', (((event.clientX - box.left) / box.width) * 2 - 1).toFixed(2));
-  }
-  document.addEventListener('pointerdown', lean, { passive: true });
-  document.addEventListener('pointermove', lean, { passive: true });
-})();
+  const stages = [
+    ['🛒', 'تطلب من المتجر', 'الصق رابط المنتج من تاوباو أو 1688 واطلبه.'],
+    ['📦', 'يوصل مخزننا في الصين', 'نستلم طلبك ونجهزه للشحن.'],
+    { air: ['✈️', 'في الطريق جوًا', 'شحنتك طايرة لليبيا.'], sea: ['🚢', 'في الطريق بحرًا', 'شحنتك تبحر لليبيا.'] },
+    ['✅', 'وصلت ليبيا', 'تستلم طلبك.']
+  ];
+  let demo = null;
 
-// Touching the journey scene: the plane flies to the finger, the sea splashes and the ship hops.
-(function () {
-  const NS = 'http://www.w3.org/2000/svg';
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let state = null;
-
-  function toScene(svg, event) {
-    const point = svg.createSVGPoint();
-    point.x = event.clientX;
-    point.y = event.clientY;
-    return point.matrixTransform(svg.getScreenCTM().inverse());
-  }
-
-  function splash(svg, x, y) {
-    for (let index = 0; index < 10; index++) {
-      const drop = document.createElementNS(NS, 'circle');
-      drop.setAttribute('cx', x);
-      drop.setAttribute('cy', y);
-      drop.setAttribute('r', 1.5 + Math.random() * 2);
-      drop.setAttribute('fill', '#fff');
-      drop.setAttribute('class', 'splash-drop');
-      svg.appendChild(drop);
-      const dx = (Math.random() - 0.5) * 60, up = 14 + Math.random() * 26;
-      drop.animate([
-        { transform: 'translate(0,0)', opacity: 1 },
-        { transform: `translate(${dx * 0.6}px,${-up}px)`, opacity: 1, offset: 0.5 },
-        { transform: `translate(${dx}px,8px)`, opacity: 0 }
-      ], { duration: 650, easing: 'ease-out', fill: 'forwards' });
-      setTimeout(() => drop.remove(), 700);
+  function draw(trip) {
+    const value = Number(trip.querySelector('.trip-range').value);
+    const mode = trip.dataset.mode;
+    const stage = Math.round(value / 100 * 3);
+    trip.style.setProperty('--at', value / 100);
+    trip.querySelector('.trip-mover').textContent = stage === 2 ? (mode === 'air' ? '✈️' : '🚢') : '📦';
+    trip.querySelectorAll('.trip-dot').forEach((dot, index) => dot.classList.toggle('done', index <= stage));
+    if (trip.dataset.shown === mode + stage) return;
+    trip.dataset.shown = mode + stage;
+    const entry = Array.isArray(stages[stage]) ? stages[stage] : stages[stage][mode];
+    trip.querySelector('.trip-icon').textContent = entry[0];
+    trip.querySelector('.trip-title').textContent = entry[1];
+    trip.querySelector('.trip-text').textContent = entry[2];
+    const info = trip.querySelector('.trip-info');
+    if (info.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      info.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
     }
   }
 
-  function step() {
-    const s = state;
-    if (!s || !s.svg.isConnected) return;
-    const goal = s.released ? s.home : s.goal;
-    const dx = goal.x - s.x, dy = goal.y - s.y;
-    s.x += dx * 0.14;
-    s.y += dy * 0.14;
-    if (Math.abs(dx) > 2) s.side = dx < 0 ? 1 : -1;
-    const pitch = Math.max(-22, Math.min(22, dy * 0.6)) * -s.side;
-    s.jet.setAttribute('transform', `translate(${s.x} ${s.y}) rotate(${pitch}) scale(${s.side} 1)`);
-    if (s.released && Math.hypot(dx, dy) < 4) return land();
-    s.frame = requestAnimationFrame(step);
+  // Moves smoothly to a value: settling on a stage, or previewing the chosen shipping method.
+  function glide(trip, target, duration) {
+    cancelAnimationFrame(demo);
+    const range = trip.querySelector('.trip-range'), from = Number(range.value), began = performance.now();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 0;
+    (function frame(now) {
+      const part = duration ? Math.min(1, (now - began) / duration) : 1;
+      range.value = from + (target - from) * (1 - Math.pow(1 - part, 3));
+      draw(trip);
+      if (part < 1) demo = requestAnimationFrame(frame);
+    })(began);
   }
 
-  function land() {
-    if (!state) return;
-    cancelAnimationFrame(state.frame);
-    state.jet.remove();
-    state.flight.style.display = '';
-    state = null;
-  }
-
-  function aim(event) {
-    const point = toScene(state.svg, event);
-    state.goal = { x: Math.max(20, Math.min(340, point.x)), y: Math.max(22, Math.min(112, point.y)) };
-  }
-
-  document.addEventListener('pointerdown', (event) => {
-    const svg = event.target.closest && event.target.closest('svg.journey');
-    if (!svg || calm.matches) return;
-    const point = toScene(svg, event);
-    if (navigator.vibrate) navigator.vibrate(8);
-    if (event.target.closest('.boat')) {
-      event.target.closest('.boat').firstElementChild.animate(
-        [{ transform: 'translateY(0)' }, { transform: 'translateY(-16px) rotate(-6deg)' }, { transform: 'translateY(0)' }],
-        { duration: 600, easing: 'cubic-bezier(.3,1.5,.5,1)' });
-    }
-    if (point.y > 118) return splash(svg, point.x, point.y);
-    const flight = svg.querySelector('.flight'), source = flight && flight.querySelector('.jet');
-    if (!source) return;
-    if (!state) {
-      const box = source.getBoundingClientRect();
-      const start = toScene(svg, { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 });
-      const jet = source.cloneNode(true);
-      jet.classList.add('jet-free');
-      svg.appendChild(jet);
-      flight.style.display = 'none';
-      state = { svg, flight, jet, x: start.x, y: start.y, side: 1 };
-      state.frame = requestAnimationFrame(step);
-    }
-    state.released = false;
-    state.home = { x: 180, y: 30 };
-    aim(event);
-  }, { passive: true });
-
-  document.addEventListener('pointermove', (event) => {
-    if (state && !state.released) aim(event);
-  }, { passive: true });
-
-  function release() {
-    if (!state || state.released) return;
-    const current = state;
-    setTimeout(() => { if (state === current) current.released = true; }, 900);
-  }
-  document.addEventListener('pointerup', release, { passive: true });
-  document.addEventListener('pointercancel', release, { passive: true });
+  document.addEventListener('input', (event) => {
+    if (!event.target.matches('.trip-range')) return;
+    cancelAnimationFrame(demo);
+    draw(event.target.closest('.trip'));
+  });
+  document.addEventListener('change', (event) => {
+    if (!event.target.matches('.trip-range')) return;
+    const trip = event.target.closest('.trip');
+    glide(trip, Math.round(event.target.value / 100 * 3) * 100 / 3, 220);
+    if (navigator.vibrate) navigator.vibrate(10);
+  });
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('.trip-mode');
+    if (!button) return;
+    const trip = button.closest('.trip');
+    trip.dataset.mode = button.dataset.mode;
+    trip.querySelectorAll('.trip-mode').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+    trip.querySelector('.trip-range').value = 0;
+    glide(trip, 200 / 3, 900);
+  });
 })();
