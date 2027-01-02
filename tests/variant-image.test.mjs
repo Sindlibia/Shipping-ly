@@ -28,3 +28,9 @@ test('builds one comparable card per colour from the real source shape and keeps
   assert.deepEqual(cards.map(card => card.name), ['khaki', 'brown']);
   assert.equal(closestVariant(cards[1].variants, variants[1]), variants[3]);
 });
+
+test('colours without a source photo still become one named card each', () => {
+  const product = { originalProduct: { properties: [{ propId: 'c', propNameEn: 'Color', valuesList: [{ valueId: '1', valueName: 'red' }, { valueId: '2', valueName: 'blue' }] }] } };
+  const variants = ['1', '1', '2'].map(id => ({ valueIds: [`c:${id}`] }));
+  assert.deepEqual(colorChoices(variants, product).map(card => [card.name, card.variants.length]), [['red', 2], ['blue', 1]]);
+});

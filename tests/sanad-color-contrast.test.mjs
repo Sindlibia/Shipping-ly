@@ -62,5 +62,5 @@ test('homepage search surfaces use shared border and focus tokens in both themes
 });
 
 test('HTML references the refreshed design-system stylesheet version', () => {
-  assert.match(html, /href="\.\/assets\/sanad-design-system\.css\?v=11"/);
+  assert.match(html, /href="\.\/assets\/sanad-design-system\.css\?v=12"/);
 });
