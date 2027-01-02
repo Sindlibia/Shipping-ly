@@ -20,6 +20,7 @@ const PRECACHE_URLS = [
   new URL('./sanad-bot-core.mjs', APP_ROOT).href,
   new URL('./sanad-bot-skills.mjs', APP_ROOT).href,
   new URL('./variant-image-core.mjs', APP_ROOT).href,
+  new URL('./assets/sanad-motion.js', APP_ROOT).href,
   new URL('./ui-sound-core.mjs', APP_ROOT).href,
   new URL('./notification-core.mjs', APP_ROOT).href,
   new URL('./order-shipment-tracking-core.mjs', APP_ROOT).href,
