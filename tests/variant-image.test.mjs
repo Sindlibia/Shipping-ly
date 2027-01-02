@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { variantImageUrl } from '../variant-image-core.mjs';
+import { variantImageUrl, colorChoices, closestVariant } from '../variant-image-core.mjs';
 
 const product = { originalProduct: { properties: [{ propId: 1, valuesList: [{ valueId: 10, valueName: 'أحمر', imageUrl: 'https://img.example/red.jpg' }, { valueId: 11, valueName: 'أزرق', imageUrl: 'https://img.example/blue.jpg' }] }] } };
 
@@ -15,4 +15,16 @@ test('uses the SKU picture, otherwise the colour picture from the source propert
 test('the app and offline cache use the module', () => {
   assert.match(fs.readFileSync('index.html', 'utf8'), /showGalleryImage\(\$\('detail-gallery'\)/);
   assert.match(fs.readFileSync('service-worker.js', 'utf8'), /variant-image-core\.mjs/);
+});
+
+test('builds one comparable card per colour from the real source shape and keeps the chosen size', () => {
+  const real = { originalProduct: { properties: [
+    { propId: '1627207', valuesList: [{ valueId: '1', valueName: '卡其色', valueNameEn: 'khaki', picUrl: null }, { valueId: '2', valueName: '棕色', valueNameEn: 'brown', picUrl: null }] },
+    { propId: '20509', valuesList: [{ valueId: 'S', valueName: 'S' }, { valueId: 'M', valueName: 'M' }] }
+  ] } };
+  const sku = (color, size, img) => ({ valueIds: [`1627207:${color}`, `20509:${size}`], imgUrl: img });
+  const variants = [sku(1, 'S', 'https://i.example/k.jpg'), sku(1, 'M', 'https://i.example/k.jpg'), sku(2, 'S', 'https://i.example/b.jpg'), sku(2, 'M', 'https://i.example/b.jpg')];
+  const cards = colorChoices(variants, real);
+  assert.deepEqual(cards.map(card => card.name), ['khaki', 'brown']);
+  assert.equal(closestVariant(cards[1].variants, variants[1]), variants[3]);
 });

@@ -49,3 +49,34 @@ export async function showGalleryImage(gallery,dots,url,{onZoom}={}){
   gallery.scrollBy({left:image.getBoundingClientRect().left-gallery.getBoundingClientRect().left,behavior:'instant'});
   return true;
 }
+
+const propertiesOf=product=>[product?.skuDetails?.properties,product?.originalProduct?.properties,product?.properties].map(list).find(items=>items.length)||[];
+
+// One card per distinct photo, so colours can be compared side by side. Sizes that share a photo are merged.
+export function colorChoices(variants,product){
+  const choices=new Map();
+  for(const variant of list(variants)){
+    const url=variantImageUrl(variant,product);
+    if(!url)continue;
+    if(!choices.has(url))choices.set(url,{url,name:'',variants:[]});
+    choices.get(url).variants.push(variant);
+  }
+  for(const choice of choices.values()){
+    // The name is the property value that every variant with this photo has in common.
+    const shared=list(choice.variants[0].valueIds).map(String).filter(id=>choice.variants.every(variant=>list(variant.valueIds).map(String).includes(id)));
+    const names=[];
+    for(const property of propertiesOf(product))for(const value of list(property.valuesList||property.valueList)){
+      const id=String(value?.valueId??value?.id??'');
+      if(shared.includes(`${property.propId}:${id}`))names.push({name:value.valueNameEn||value.valueName||value.name||'',photo:Boolean(direct(value))});
+    }
+    choice.name=(names.find(item=>item.photo)||names[0])?.name||'';
+  }
+  return [...choices.values()];
+}
+
+// Keeps the chosen size when switching colour: the variant sharing the most option values with the current one.
+export function closestVariant(candidates,current){
+  const ids=new Set(list(current?.valueIds).map(String));
+  const common=variant=>list(variant.valueIds).filter(id=>ids.has(String(id))).length;
+  return list(candidates).reduce((best,variant)=>!best||common(variant)>common(best)?variant:best,null);
+}
