@@ -95,7 +95,7 @@ test('uploaded banner video is never cropped and its slide adopts the exact intr
   assert.equal(slide.style.height, 'auto');
   assert.equal(applyBannerVideoAspect({ videoWidth: 0, videoHeight: 1080 }, { style: {} }), false);
   assert.match(styles, /#screen-home \.featured-slide-video\s*\{[^}]*object-fit:\s*contain/);
-  assert.match(html, /href="\.\/assets\/sanad-design-system\.css\?v=16"/);
+  assert.match(html, /href="\.\/assets\/sanad-design-system\.css\?v=17"/);
   assert.match(html, /slide\.style\.aspectRatio='16 \/ 9';slide\.style\.height='auto';/);
   assert.match(html, /video\.addEventListener\('loadedmetadata',\(\)=>applyBannerVideoAspect\(video,slide\),\{once:true\}\)/);
   assert.match(html, /service-worker\.js\?v=39/);

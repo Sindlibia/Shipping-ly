@@ -811,8 +811,8 @@ body.dark-mode .variant-btn.active,body.dark-mode .variant-btn[aria-pressed="tru
 .admin-category-tab:focus-visible,.admin-tab:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
 @media(max-width:380px){.admin-navigation-hint{font-size:.68rem;margin-bottom:6px}}
 </style>
-<link rel="stylesheet" href="./assets/sanad-design-system.css?v=16">
-<script src="./assets/sanad-motion.js?v=2" defer></script>
+<link rel="stylesheet" href="./assets/sanad-design-system.css?v=17">
+<script src="./assets/sanad-motion.js?v=3" defer></script>
 <style>
 .china-service-card{cursor:pointer;background:linear-gradient(140deg,#fff,#fff7f7);border:1px solid rgba(200,16,46,.2)}.china-service-card .calc-service-icon{background:#c8102e;color:#fff}.china-service-card p{line-height:1.65}
 #china-order-modal{align-items:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}
@@ -844,7 +844,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
 
 
-<div id="splash"><img class="splash-brand" src="./assets/sanad-brand.webp" alt="سند للشحن الجوي والبحري"><div class="splash-tagline">تسوّق من الصين • شحن جوي وبحري إلى ليبيا</div><div class="splash-status" id="splash-status"><i class="fas fa-circle-notch fa-spin"></i><span>جاري التحميل...</span></div></div>
+<div id="splash"><img class="splash-brand" src="./assets/sanad-brand.webp" alt="سند للشحن الجوي والبحري"><div class="splash-tagline">تسوّق من الصين • شحن جوي وبحري إلى ليبيا</div><div class="splash-status" id="splash-status"><i class="fas fa-circle-notch fa-spin"></i><span>جاري التحميل...</span></div><svg class="truck-loader" viewBox="0 0 150 64" aria-hidden="true"><g class="truck"><rect x="28" y="10" width="62" height="34" rx="4" fill="#fff"/><path d="M92 20h20l14 14v10H92z" fill="#ffd166"/><rect x="104" y="24" width="10" height="9" rx="2" fill="#7a0b1c"/><g class="wheel"><circle cx="46" cy="48" r="8" fill="#2b0d12"/><path d="M40 48h12M46 42v12" stroke="#fff" stroke-width="2"/></g><g class="wheel"><circle cx="110" cy="48" r="8" fill="#2b0d12"/><path d="M104 48h12M110 42v12" stroke="#fff" stroke-width="2"/></g></g><line class="road" x1="0" y1="60" x2="150" y2="60" stroke="#fff" stroke-width="3" stroke-dasharray="16 12"/></svg></div>
 
 <div id="login-screen" class="hidden">
 <div class="login-card">
@@ -1081,7 +1081,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="section-title"><h3>سلة المشتريات</h3><span id="cart-count-text" style="font-size:.9rem;color:var(--text-muted);font-weight:700">0 منتجات</span></div>
 <div id="cart-items-container"></div>
 <div id="empty-cart-msg" class="empty-state" style="display:none">
-<i class="fas fa-shopping-basket"></i><h3>السلة فارغة</h3><p>تصفح المتاجر وأضف منتجاتك</p>
+<svg class="motion-cart" viewBox="0 0 150 110" aria-hidden="true"><g class="roll"><rect class="box" x="55" y="30" width="26" height="24" rx="3" fill="#ffd166"/><rect class="box two" x="84" y="38" width="20" height="16" rx="3" fill="#6ec6ff"/><path d="M20 22h16l14 52h58l14-40H42" fill="none" stroke="#c8102e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g class="wheel"><circle cx="58" cy="90" r="9" fill="#c8102e"/><path d="M51 90h14M58 83v14" stroke="#fff" stroke-width="2"/></g><g class="wheel"><circle cx="104" cy="90" r="9" fill="#c8102e"/><path d="M97 90h14M104 83v14" stroke="#fff" stroke-width="2"/></g></g></svg><h3>السلة فارغة</h3><p>تصفح المتاجر وأضف منتجاتك</p>
 <button class="btn-outline" style="width:fit-content;margin:0 auto" onclick="showScreen('screen-stores')">تصفح</button>
 </div>
 <div id="cart-summary-section" style="display:none">
@@ -3368,6 +3368,7 @@ paymentReceiptFile = null;
 if(confirmButton){confirmButton.disabled = false;confirmButton.innerHTML = '<i class="fab fa-whatsapp"></i> حفظ الطلب وإرسال التفاصيل'}
 const receiptForWhatsApp=paymentMethod==='bank_transfer'?receiptFile:null;
 const whatsappOpened = await shareOrderToWhatsApp(orderData, whatsappWindow);
+window.sanadCelebrate?.();
 if(receiptForWhatsApp){
 showWhatsAppFallback(orderData,receiptForWhatsApp);
 showToast(whatsappOpened?'تم حفظ الطلب وفتح محادثة المشتريات. أرفق صورة الوصل يدويًا قبل إرسال الرسالة.':'تم حفظ الطلب. افتح محادثة المشتريات وأرفق صورة الوصل يدويًا قبل الإرسال.','info');

@@ -61,3 +61,26 @@ window.sanadFlyToCart = function () {
     }
   }, { passive: true });
 })();
+
+// Confetti and a drawn check mark once an order is saved.
+window.sanadCelebrate = function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate) return;
+  const layer = document.createElement('div');
+  layer.className = 'celebrate';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.innerHTML = '<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><path d="M36 62l17 17 33-36"/></svg>';
+  const colors = ['#c8102e', '#ffd166', '#2ecc71', '#6ec6ff', '#ff7a85'];
+  for (let index = 0; index < 42; index++) {
+    const piece = document.createElement('i');
+    piece.style.background = colors[index % colors.length];
+    layer.appendChild(piece);
+    const angle = Math.random() * Math.PI * 2, reach = 90 + Math.random() * 170;
+    piece.animate([
+      { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${Math.cos(angle) * reach}px,${Math.sin(angle) * reach}px) rotate(${Math.random() * 540}deg)`, opacity: 1, offset: 0.6 },
+      { transform: `translate(${Math.cos(angle) * reach * 1.1}px,${Math.sin(angle) * reach + 220}px) rotate(720deg)`, opacity: 0 }
+    ], { duration: 1500 + Math.random() * 500, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'forwards' });
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 2100);
+};
