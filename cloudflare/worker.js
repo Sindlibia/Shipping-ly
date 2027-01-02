@@ -209,6 +209,7 @@ async function resolve1688QrUrl(value) {
     { accept: 'text/html,application/xhtml+xml,application/json,text/plain,*/*', 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36' },
     { accept: 'text/html,application/xhtml+xml,application/json,text/plain,*/*', 'user-agent': 'Mozilla/5.0 (Linux; Android 12; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', 'accept-language': 'zh-CN,zh;q=0.9,en;q=0.7', referer: 'https://m.1688.com/' }
   ];
+  let lastBodyLength = 0;
   for (let hop = 0; hop < 5; hop++) {
     let next = null, lastStatus = 0;
     for (const headers of profiles) {
@@ -231,6 +232,7 @@ async function resolve1688QrUrl(value) {
       let body = '';
       try { body = await readBoundedText(response); }
       catch (error) { if (headers === profiles[0] && error.code === 'qr_response_too_large') continue; throw error; }
+      lastBodyLength = body.length;
       body = decode1688ShareResponse(body);
       if (loginRequiredPage(body, current.hostname)) throw itemLinkError('product_requires_authentication', 'صفحة المنتج تتطلب تسجيل الدخول إلى 1688؛ افتح الرابط في التطبيق أو سجّل الدخول ثم أعد المحاولة.', 403);
       if (/验证码|人机验证|访问过于频繁|captcha|verify you are human/i.test(body)) throw itemLinkError('qr_access_blocked', 'منع 1688 فتح صفحة المشاركة آلياً؛ افتح الرابط من تطبيق 1688 ثم أعد المحاولة.', 502);
@@ -247,7 +249,8 @@ async function resolve1688QrUrl(value) {
     if (lastStatus >= 500) throw itemLinkError('qr_resolution_failed', 'تعذر حل رابط 1688 القصير الآن؛ أعد المحاولة بعد قليل.', 502);
     break;
   }
-  throw itemLinkError('qr_product_not_found', 'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.', 404);
+  // Logged for diagnosis only: where the resolver stopped, without the link or the page content.
+  throw Object.assign(itemLinkError('qr_product_not_found', 'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.', 404), { internalReason: ('no_offer_' + current.hostname.replace(/[^a-z0-9]/gi, '_') + '_' + lastBodyLength).slice(0, 80) });
 }
 function decode1688ShareResponse(value) {
   return String(value || '')
