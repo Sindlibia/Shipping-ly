@@ -14,6 +14,10 @@ test('source price adds domestic delivery from the source, else the admin estima
   const { sourcePriceText, cartSourceText } = helpers(6, 10);
   assert.equal(sourcePriceText({}, 580), 'سعر الموقع: 590.00 يوان\nبالدولار: 98.33 $\nشامل توصيل داخلي 10.00 يوان (تقديري)');
   assert.match(sourcePriceText({ originalProduct: { deliveryPrice: 20, deliveryPriceCurrency: 'CNY' } }, 580), /^سعر الموقع: 600\.00 يوان[\s\S]*توصيل داخلي 20\.00 يوان$/);
+  // Shape sent by the real source: delivery in yuan, its dollar conversion in the "currency" field.
+  const real = { originalProduct: { deliveryPrice: 5, deliveryPriceCurrency: '0.8' } };
+  assert.match(sourcePriceText(real, 25), /^سعر الموقع: 30\.00 يوان[\s\S]*توصيل داخلي 5\.00 يوان$/);
+  assert.match(cartSourceText([{ ...real, sourcePriceCNY: 25, qty: 2 }]), /55\.00 يوان/);
   assert.match(cartSourceText([{ sourcePriceCNY: 580, qty: 2 }]), /1180\.00 يوان • 196\.67 \$/);
   assert.match(helpers(6, 0).sourcePriceText({}, 580), /التوصيل الداخلي غير محسوب/);
 });
