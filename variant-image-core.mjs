@@ -94,3 +94,10 @@ export function sizeLabel(variant,siblings,product){
   }
   return names.filter(Boolean).join(' / ');
 }
+
+// All pictures the source sent for a product: gallery, options, then description.
+export function allImageUrls(variants,product){
+  return [...new Set([...list(product?.images),product?.image,...list(variants).map(variant=>variantImageUrl(variant,product)),
+    ...propertiesOf(product).flatMap(property=>list(property.valuesList||property.valueList).map(direct)),...list(product?.descriptionImages)]
+    .map(value=>typeof value==='string'?value:direct(value)||value?.url||'').filter(Boolean))];
+}

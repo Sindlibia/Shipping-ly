@@ -20,7 +20,15 @@ test('size chips show only what differs under one photo', () => {
 });
 
 test('lists and cart also show the source yuan price', () => {
-  assert.match(html, /class="price-source">سعر الموقع: \$\{Number\(sourceYuan\)/);
+  assert.match(html, /class="price-source">\$\{sourcePriceText\(p,sourceYuan\)\}/);
   assert.match(html, /cartSourceText\(\[item\]\)/);
   assert.match(html, /summary-total-sub'\)\.textContent = cartSourceText\(/);
+});
+
+test('source price text carries yuan and dollars, as a range when options differ', () => {
+  const start = html.indexOf('function sourcePriceText');
+  const text = new Function('state', `${html.slice(start, html.indexOf('function storeSellPrice', start))};return sourcePriceText;`)({ rateCNY: 7 });
+  assert.equal(text({}, 70), 'سعر الموقع: 70.00 يوان • $10.00');
+  assert.equal(text({ priceMinCNY: 70, priceMaxCNY: 140 }, 70), 'سعر الموقع: 70.00 - 140.00 يوان • $10.00 - $20.00');
+  assert.equal(text({}, null), '');
 });
