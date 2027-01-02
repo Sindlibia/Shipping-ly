@@ -998,3 +998,6 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 @keyframes sanadTrail{to{stroke-dashoffset:-16}}
 @keyframes sanadBeacon{50%{opacity:.15}}
 @media (prefers-reduced-motion:reduce){.journey .trail path,.journey .beacon{animation:none}}
+
+.journey{touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
+.splash-drop{pointer-events:none}
