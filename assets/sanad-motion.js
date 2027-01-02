@@ -148,3 +148,54 @@ window.sanadCelebrate = function () {
     glide(trip, 200 / 3, 900);
   });
 })();
+
+// Every icon reacts to a tap with a movement that matches what it shows.
+(function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !document.documentElement.animate) return;
+  const moves = {
+    ring: [{ rotate: '0deg' }, { rotate: '25deg' }, { rotate: '-22deg' }, { rotate: '14deg' }, { rotate: '-8deg' }, { rotate: '0deg' }],
+    beat: [{ scale: 1 }, { scale: 1.5 }, { scale: 0.9 }, { scale: 1.3 }, { scale: 1 }],
+    fly: [{ translate: '0 0', opacity: 1 }, { translate: '-18px -16px', opacity: 0, offset: 0.45 }, { translate: '14px 12px', opacity: 0, offset: 0.5 }, { translate: '0 0', opacity: 1 }],
+    drive: [{ translate: '0 0' }, { translate: '-10px 0' }, { translate: '6px -2px' }, { translate: '-3px 0' }, { translate: '0 0' }],
+    sail: [{ translate: '0 0', rotate: '0deg' }, { translate: '0 -4px', rotate: '-12deg' }, { translate: '0 2px', rotate: '10deg' }, { translate: '0 0', rotate: '0deg' }],
+    spin: [{ rotate: '0deg' }, { rotate: '360deg' }],
+    flip: [{ transform: 'perspective(200px) rotateY(0deg)' }, { transform: 'perspective(200px) rotateY(360deg)' }],
+    jump: [{ translate: '0 0', scale: '1 1' }, { translate: '0 0', scale: '1.2 .75' }, { translate: '0 -12px', scale: '.9 1.15' }, { translate: '0 0', scale: '1.1 .9' }, { translate: '0 0', scale: '1 1' }],
+    pop: [{ scale: 1 }, { scale: 0.7 }, { scale: 1.3 }, { scale: 1 }]
+  };
+  // First match wins; names are Font Awesome icon names.
+  const rules = [
+    [/bell/, 'ring'], [/heart|star/, 'beat'], [/plane|paper-plane/, 'fly'], [/truck|cart|basket/, 'drive'], [/ship|water|anchor/, 'sail'],
+    [/cog|gear|sync|redo|circle-notch|globe/, 'spin'], [/money|coin|dollar|exchange|credit|wallet|calculator|camera/, 'flip'],
+    [/home|box|bag|store|gift|user/, 'jump']
+  ];
+
+  function play(icon, delay) {
+    if (icon.classList.contains('fa-spin')) return;
+    const names = icon.className.toString();
+    const rule = rules.find((item) => item[0].test(names));
+    const name = rule ? rule[1] : 'pop';
+    const shown = getComputedStyle(icon).display;
+    if (shown === 'inline') icon.style.display = 'inline-block'; // transforms need a box
+    icon.getAnimations().forEach((animation) => { if (animation.id === 'sanad-icon') animation.cancel(); });
+    icon.animate(moves[name], { duration: name === 'fly' ? 700 : 560, delay: delay || 0, easing: 'ease-in-out', id: 'sanad-icon' });
+  }
+
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target.closest && event.target.closest('button, a, [onclick], [role="button"], .nav-item, i[class*="fa-"]');
+    if (!target) return;
+    const icon = target.matches('i[class*="fa-"]') ? target : target.querySelector('i[class*="fa-"]');
+    if (icon) play(icon, 0);
+  }, { passive: true });
+
+  // When a screen opens, its first icons wake up one after another.
+  const seen = new MutationObserver((records) => {
+    records.forEach((record) => {
+      const screen = record.target;
+      if (!screen.classList.contains('active') || (record.oldValue || '').split(' ').includes('active')) return;
+      Array.from(screen.querySelectorAll('i[class*="fa-"]')).filter((icon) => icon.offsetParent).slice(0, 10)
+        .forEach((icon, index) => play(icon, 150 + index * 70));
+    });
+  });
+  document.querySelectorAll('.screen').forEach((screen) => seen.observe(screen, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }));
+})();
