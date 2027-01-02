@@ -15,6 +15,28 @@ let jwksCache = { expiresAt: 0, keys: [] };
 const userRateLimits = new Map();
 const userTranslationLimits = new Map();
 
+const MAX_REQUEST_BODY_BYTES = 10 * 1024 * 1024;
+async function readJsonBodyLimited(request, limit = MAX_REQUEST_BODY_BYTES) {
+  const tooLarge = () => Object.assign(new Error('حجم الطلب أكبر من المسموح.'), { status: 413, code: 'request_body_too_large', uadNotCalled: true });
+  if (Number(request.headers.get('content-length')) > limit) throw tooLarge();
+  const chunks = [];
+  let size = 0;
+  if (request.body) {
+    const reader = request.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) { await reader.cancel().catch(() => {}); throw tooLarge(); }
+      chunks.push(value);
+    }
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
 function responseJson(data, status = 200, origin = PRIMARY_ORIGIN) {
   return new Response(JSON.stringify(data), { status, headers: {
     'content-type': 'application/json;charset=utf-8',
@@ -100,7 +122,7 @@ function canonical1688Url(value) {
   return offerId ? `https://detail.1688.com/offer/${offerId}.html` : '';
 }
 const TAOBAO_SHORT_HOSTS = new Set(['e.tb.cn', 'm.tb.cn']);
-const TAOBAO_PRODUCT_HOSTS = new Set(['item.taobao.com', 'h5.m.taobao.com', 'm.taobao.com', 'detail.tmall.com', 'detail.m.tmall.com']);
+const TAOBAO_PRODUCT_HOSTS = new Set(['item.taobao.com', 'h5.m.taobao.com', 'm.taobao.com', 'a.m.taobao.com', 'new.m.taobao.com', 'main.m.taobao.com', 'm.intl.taobao.com', 'world.taobao.com', 'detail.tmall.com', 'detail.m.tmall.com']);
 function trustedTaobaoShortHost(host) { return TAOBAO_SHORT_HOSTS.has(String(host || '').toLowerCase()); }
 function trustedTaobaoProductHost(host) { return TAOBAO_PRODUCT_HOSTS.has(String(host || '').toLowerCase()); }
 function taobaoItemIdFromUrl(value) {
@@ -108,7 +130,7 @@ function taobaoItemIdFromUrl(value) {
     const parsed = value instanceof URL ? value : new URL(value);
     if (parsed.protocol !== 'https:' || !trustedTaobaoProductHost(parsed.hostname.toLowerCase()) || parsed.username || parsed.password) return '';
     const queryId = parsed.searchParams.get('id') || parsed.searchParams.get('itemId') || parsed.searchParams.get('itemID') || parsed.searchParams.get('item_id') || parsed.searchParams.get('goodsId');
-    const pathId = parsed.pathname.match(/\/(?:item|product)\/(\d{6,30})(?:\.html?)?\/?$/i)?.[1];
+    const pathId = parsed.pathname.match(/(?:\/(?:item|product)\/|^\/i)(\d{6,30})(?:\.html?)?\/?$/i)?.[1];
     const id = pathId || queryId;
     return /^\d{6,30}$/.test(id || '') ? id : '';
   } catch (_) { return ''; }
@@ -203,13 +225,16 @@ async function resolve1688QrUrl(value) {
         const canonical = canonical1688Url(target);
         if (canonical) return canonical;
         if (host === 'qr.1688.com' && /^\/s\/[A-Za-z0-9_-]{3,80}\/?$/.test(target.pathname)) { next = new URL(`https://qr.1688.com${target.pathname}`); break; }
-        throw itemLinkError('qr_resolution_failed', 'تعذر حل رابط 1688 القصير إلى صفحة منتج موثوقة؛ أعد المحاولة أو استخدم الرابط المباشر.', 502);
+        // صفحة وسيطة على نطاق 1688 موثوق: نتابعها (بحد أقصى 5 قفزات)
+        next = target; break;
       }
       let body = '';
       try { body = await readBoundedText(response); }
       catch (error) { if (headers === profiles[0] && error.code === 'qr_response_too_large') continue; throw error; }
-      body = body.replace(/\\\//g, '/').replace(/&amp;/gi, '&').replace(/\\u0026/gi, '&');
+      body = body.replace(/\\\//g, '/').replace(/&amp;/gi, '&').replace(/\\u0026/gi, '&')
+        .replace(/https?%3a(?:%2f){2}[^\s"'<>]{1,1200}/gi, encoded => { try { return decodeURIComponent(encoded); } catch (_) { return encoded; } });
       if (loginRequiredPage(body, current.hostname)) throw itemLinkError('product_requires_authentication', 'صفحة المنتج تتطلب تسجيل الدخول إلى 1688؛ افتح الرابط في التطبيق أو سجّل الدخول ثم أعد المحاولة.', 403);
+      if (/验证码|人机验证|访问过于频繁|captcha|verify you are human/i.test(body)) throw itemLinkError('qr_access_blocked', 'منع 1688 فتح صفحة المشاركة آلياً؛ افتح الرابط من تطبيق 1688 ثم أعد المحاولة.', 502);
       if (!response.ok) { if (headers === profiles[0]) continue; break; }
       for (const appLink of body.match(/wireless1688:\/\/[^\s"'<>]+/gi) || []) {
         try {
@@ -801,7 +826,7 @@ export default {
     if (!claims) return responseJson({ error: 'unauthorized', message: 'سجل الدخول بحسابك لاستخدام بحث المنتجات.' }, 401);
     let action = '';
     try {
-      const input = await request.json();
+      const input = await readJsonBodyLimited(request);
       action = String(input.action || '');
       if (['status', 'test', 'monitor', 'prefill', 'syncItem'].includes(action)) {
         const admin = await isAdmin(request, claims);
@@ -1007,7 +1032,7 @@ export default {
       const badJson = error?.name === 'SyntaxError' && !action;
       const status = badJson ? 400 : [400,401,402,403,404,409,413,429,503,504].includes(error.status) ? error.status : timeout ? 504 : 502;
       const messages = {401:'مفتاح UAD غير صالح أو غير مخوّل.',402:'رصيد/حد وحدات UAD غير كافٍ.',403:'صفحة المنتج تتطلب التحقق أو تسجيل الدخول عبر تطبيق 1688.',404:'لم يُعثر على المنتج أو النتيجة.',409:'تعذر التحقق من هوية المنتج؛ لم يتم استيراده.',429:'تجاوزت حد الطلبات المؤقت؛ حاول لاحقاً.',503:'تعذر الوصول إلى خدمة التخزين أو التحقق مؤقتاً؛ لم يُرسل الطلب إلى UAD عند فشل KV.',504:'انتهت مهلة الاتصال بمزود UAD. أعد المحاولة بعد قليل.',502:'أعاد مزود UAD خطأ أو بيانات غير مكتملة.'};
-      const linkMessages = {invalid_taobao_short_url:'رابط Taobao المختصر غير صالح.',taobao_short_resolution_failed:'تعذر حل رابط Taobao المختصر؛ أعد المحاولة أو افتح الرابط في التطبيق.',taobao_product_not_found:'لم نعثر على منتج Taobao صالح في الرابط المختصر.',taobao_access_blocked:'Taobao طلب تحققاً داخل التطبيق؛ افتح الرابط هناك ثم أعد المحاولة.',share_code_requires_app_verification:'رمز المشاركة وحده يتطلب التحقق داخل تطبيق 1688؛ الصق رابط QR أو رابط المنتج من رسالة المشاركة.',unsupported_share_format:'صيغة المشاركة غير مدعومة؛ الصق رابط المنتج أو رسالة 1688 التي تحتوي على رابط QR.',qr_resolution_failed:'تعذر حل رابط 1688 القصير؛ أعد المحاولة أو الصق الرابط المباشر.',qr_product_not_found:'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.',product_unavailable:'رابط المشاركة أو المنتج لم يعد متاحاً على 1688.',product_requires_authentication:'الرابط يتطلب تسجيل الدخول أو التحقق داخل تطبيق المتجر؛ افتحه في التطبيق ثم أعد المحاولة.',item_identity_mismatch:'رفضنا استيراد المنتج لأن معرّفه الذي أعاده مزود البيانات لا يطابق عرض 1688 المطلوب.',item_identity_unverified:'لم يُرجع مزود البيانات معرّف عرض يمكن التحقق منه؛ لم يتم استيراد المنتج.'};
+      const linkMessages = {invalid_taobao_short_url:'رابط Taobao المختصر غير صالح.',taobao_short_resolution_failed:'تعذر حل رابط Taobao المختصر؛ أعد المحاولة أو افتح الرابط في التطبيق.',taobao_product_not_found:'لم نعثر على منتج Taobao صالح في الرابط المختصر.',taobao_access_blocked:'Taobao طلب تحققاً داخل التطبيق؛ افتح الرابط هناك ثم أعد المحاولة.',share_code_requires_app_verification:'رمز المشاركة وحده يتطلب التحقق داخل تطبيق 1688؛ الصق رابط QR أو رابط المنتج من رسالة المشاركة.',unsupported_share_format:'صيغة المشاركة غير مدعومة؛ الصق رابط المنتج أو رسالة 1688 التي تحتوي على رابط QR.',qr_access_blocked:'منع 1688 فتح صفحة المشاركة آلياً؛ افتح الرابط من تطبيق 1688 ثم أعد المحاولة.',qr_resolution_failed:'تعذر حل رابط 1688 القصير؛ أعد المحاولة أو الصق الرابط المباشر.',qr_product_not_found:'لم نعثر على رقم عرض 1688 صالح داخل رابط المشاركة؛ تأكد من أن الرابط كامل وغير منتهي.',product_unavailable:'رابط المشاركة أو المنتج لم يعد متاحاً على 1688.',product_requires_authentication:'الرابط يتطلب تسجيل الدخول أو التحقق داخل تطبيق المتجر؛ افتحه في التطبيق ثم أعد المحاولة.',item_identity_mismatch:'رفضنا استيراد المنتج لأن معرّفه الذي أعاده مزود البيانات لا يطابق عرض 1688 المطلوب.',item_identity_unverified:'لم يُرجع مزود البيانات معرّف عرض يمكن التحقق منه؛ لم يتم استيراد المنتج.'};
       const cachedError = Boolean(error.cached); const errorUnits = error.uadNotCalled ? 0 : cachedError ? 0 : Number(error.usage?.units) || ([404,502,504].includes(status) ? (action === 'search' ? 3 : action === 'imageSearch' ? 5 : 1) : 0);
       await logRequest(env, action || 'invalid_request', cachedError, errorUnits, error.dailyUsed ?? null, { traceId, responseMs: Date.now() - requestStartedAt, status, upstreamStatus: error.status, providerRequestId: error.requestId, errorCode: badJson ? 'invalid_json' : error.code || `uad_${status}`, internalReason: error.internalReason, message: badJson ? 'صيغة JSON للطلب غير صالحة.' : error.message });
       const providerMessage = cleanText(error.message || '', 220);

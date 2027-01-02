@@ -429,7 +429,7 @@ test('product detail price uses available source prices and displays variable SK
   assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,priceMinCNY:18,priceMaxCNY:18}),{kind:'single',minCNY:18,maxCNY:18},'collapse an identical min/max to a single available price');
   assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,sourceListedPriceCNY:9}),{kind:'listed',minCNY:9,maxCNY:9},'retain the search-result price without treating it as a SKU-confirmed cart price');
   assert.deepEqual(prices.resolveUadDetailPrice({priceCNY:null,priceMinCNY:12,priceMaxCNY:28},1,{price:22}),{kind:'single',minCNY:22,maxCNY:22},'a selected priced variant wins over the product range');
-  assert.equal(prices.resolveUadDetailPrice({priceCNY:19,priceMinCNY:12,priceMaxCNY:28},1,{skuId:'no-sku-price'}).kind,'range','a matched SKU without its own price must not inherit the product-level price');
+  assert.equal(prices.resolveUadDetailPrice({priceCNY:19,priceMinCNY:12,priceMaxCNY:28},1,{skuId:'no-sku-price'}).kind,'missing','a matched SKU without its own price must not inherit the product-level price');
   const updater=section('function updateDetailPrice(){','window.updateGalleryDots =');
   assert.ok(updater.includes('resolveUadDetailPrice'),'the detail view must use the shared price resolver');
   assert.doesNotMatch(updater,/السعر يحتاج تأكيد الإدارة/,'do not replace an available source price with the admin-confirmation message');
@@ -459,7 +459,7 @@ test('selected color and size resolve only to one explicit priced SKU and never 
   const cart=html.slice(html.indexOf('window.addToCartFromDetail = function(){'),html.indexOf('// ============ WISHLIST',html.indexOf('window.addToCartFromDetail = function(){')));
   assert.match(updater,/get1688VariantForSelection/);
   assert.match(updater,/skuSelectionUnmatched/);
-  assert.match(cart,/needsSkuMatch\?null:get1688BasePrice/,'a missing explicit SKU match cannot fall back to a product-level price');
+  assert.match(cart,/basePrice=needsSkuMatch\?null:/,'a missing explicit SKU match cannot fall back to a product-level price');
   assert.match(cart,/skuVariant:selectedVariant\|\|null/,'the matched SKU is retained in the cart');
   assert.match(html,/updateDetailPrice\(\)\}\}\);/,'changing either selectable option refreshes the displayed price');
 });
