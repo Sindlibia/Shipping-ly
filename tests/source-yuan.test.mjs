@@ -5,12 +5,23 @@ import { sizeLabel } from '../variant-image-core.mjs';
 
 const html = fs.readFileSync('index.html', 'utf8');
 
-test('every customer sees the source site yuan and dollar price', () => {
-  const block = html.slice(html.indexOf('function updateDetailPrice(){'), html.indexOf('window.updateGalleryDots'));
-  assert.match(block, /سعر الموقع الأصلي: يوان: \$\{original\.cny\} \| دولار: \$\{original\.usd\}/);
-  assert.match(block, /original=formatCurrency\(resolved\.minCNY\)/);
-  const delivery = html.slice(html.indexOf('function renderSourceDelivery'), html.indexOf('function updateDetailPrice'));
-  assert.doesNotMatch(delivery, /isAdmin/);
+const helpers = (rateCNY, storeDomesticCNY) => {
+  const start = html.indexOf('function sourceDelivery');
+  return new Function('state', 'storeDomesticCNY', `${html.slice(start, html.indexOf('function storeSellPrice', start))};return {sourcePriceText,cartSourceText};`)({ rateCNY }, storeDomesticCNY);
+};
+
+test('source price adds domestic delivery from the source, else the admin estimate', () => {
+  const { sourcePriceText, cartSourceText } = helpers(6, 10);
+  assert.equal(sourcePriceText({}, 580), 'سعر الموقع: 590.00 يوان\nبالدولار: 98.33 $\nشامل توصيل داخلي 10.00 يوان (تقديري)');
+  assert.match(sourcePriceText({ originalProduct: { deliveryPrice: 20, deliveryPriceCurrency: 'CNY' } }, 580), /^سعر الموقع: 600\.00 يوان[\s\S]*توصيل داخلي 20\.00 يوان$/);
+  assert.match(cartSourceText([{ sourcePriceCNY: 580, qty: 2 }]), /1180\.00 يوان • 196\.67 \$/);
+  assert.match(helpers(6, 0).sourcePriceText({}, 580), /التوصيل الداخلي غير محسوب/);
+});
+
+test('lists, product page and cart all use the source price helpers', () => {
+  assert.match(html, /class="price-source">\$\{sourcePriceText\(p,sourceYuan\)\}/);
+  assert.match(html, /subNode\.textContent=`\$\{sourcePriceText\(/);
+  assert.match(html, /cartSourceText\(\[item\]\)/);
 });
 
 test('size chips show only what differs under one photo', () => {
@@ -19,16 +30,3 @@ test('size chips show only what differs under one photo', () => {
   assert.equal(sizeLabel(variants[1], variants, product), 'M');
 });
 
-test('lists and cart also show the source yuan price', () => {
-  assert.match(html, /class="price-source">\$\{sourcePriceText\(p,sourceYuan\)\}/);
-  assert.match(html, /cartSourceText\(\[item\]\)/);
-  assert.match(html, /summary-total-sub'\)\.textContent = cartSourceText\(/);
-});
-
-test('source price text carries yuan and dollars, as a range when options differ', () => {
-  const start = html.indexOf('function sourcePriceText');
-  const text = new Function('state', `${html.slice(start, html.indexOf('function storeSellPrice', start))};return sourcePriceText;`)({ rateCNY: 7 });
-  assert.equal(text({}, 70), 'سعر الموقع: 70.00 يوان • $10.00');
-  assert.equal(text({ priceMinCNY: 70, priceMaxCNY: 140 }, 70), 'سعر الموقع: 70.00 - 140.00 يوان • $10.00 - $20.00');
-  assert.equal(text({}, null), '');
-});

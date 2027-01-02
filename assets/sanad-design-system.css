@@ -922,3 +922,6 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 .detail-thumb{flex:0 0 66px;height:66px;padding:2px;border:2px solid var(--border);border-radius:10px;background:#fff;cursor:pointer}
 .detail-thumb img{width:100%;height:100%;object-fit:contain;border-radius:7px}
 .detail-thumb.active{border-color:var(--accent)}
+
+#detail-price-sub,.price-source{white-space:pre-line}
+.color-card small{display:block;font-size:.62rem;color:var(--text-muted);line-height:1.5}
