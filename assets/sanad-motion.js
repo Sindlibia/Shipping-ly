@@ -84,3 +84,16 @@ window.sanadCelebrate = function () {
   document.body.appendChild(layer);
   setTimeout(() => layer.remove(), 2100);
 };
+
+// The home journey scene leans a little toward the finger.
+(function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  function lean(event) {
+    const scene = event.target.closest && event.target.closest('.journey');
+    if (!scene) return;
+    const box = scene.getBoundingClientRect();
+    scene.style.setProperty('--tilt', (((event.clientX - box.left) / box.width) * 2 - 1).toFixed(2));
+  }
+  document.addEventListener('pointerdown', lean, { passive: true });
+  document.addEventListener('pointermove', lean, { passive: true });
+})();
