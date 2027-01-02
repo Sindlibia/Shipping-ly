@@ -856,3 +856,21 @@ body.dark-mode #admin-screen .admin-item { background: var(--card-bg); }
 #screen-home .home-search-hero,#screen-home .shipping-choice,#screen-home .qa-card,#screen-account .company-info-card,.company-info-card,.order-card,#screen-cart .badge{border-color:rgba(23,32,51,.1)!important}
 /* smaller floating buttons so they cover less content */
 .sanad-assistant-fab,a[href*="wa.me"].whatsapp-float,.whatsapp-float{width:44px!important;height:44px!important;min-width:44px}
+
+/* ===== 2027 refresh: neutral surfaces, bold search hero ===== */
+:root:root{--bg:#F5F6F8;--bg-alt:#EEF0F4;--card-bg:#FFFFFF;--text-main:#172033;--text-muted:#5B6577;--border:#E4E7EC;--shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);--shadow-hover:0 14px 32px rgba(16,24,40,.14)}
+body:not(.dark-mode) #screen-home .home-main-search{border:0!important;border-radius:26px;padding:22px 18px;background:radial-gradient(120% 90% at 100% 0%,#E4324F 0%,rgba(228,50,79,0) 55%),linear-gradient(160deg,#C8102E 0%,#7E0C20 100%);box-shadow:0 18px 36px rgba(126,12,32,.28)}
+body:not(.dark-mode) #screen-home .home-main-search h2{color:#fff;font-size:1.55rem}
+body:not(.dark-mode) #screen-home .home-main-search>p,body:not(.dark-mode) #screen-home .home-search-kicker,body:not(.dark-mode) #screen-home .home-search-markets>span,body:not(.dark-mode) #screen-home .home-search-status{color:#FFE4E8}
+body:not(.dark-mode) #screen-home .home-main-search .search-container{border:0;border-radius:16px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.16)}
+body:not(.dark-mode) #screen-home .home-main-search .search-container input{border:0!important;box-shadow:none!important;background:transparent}
+body:not(.dark-mode) #screen-home .home-search-submit{background:#172033;color:#fff;border-radius:16px;min-height:52px;justify-content:center;gap:10px}
+body:not(.dark-mode) #screen-home .home-search-hints span{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+body:not(.dark-mode) #screen-home .home-search-market{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
+body:not(.dark-mode) #screen-home .home-search-market.active{background:#fff;border-color:#fff;color:#9E1427}
+body:not(.dark-mode) #screen-home .home-main-search :focus-visible{outline:3px solid #FFD166;outline-offset:2px}
+.screen h2,.screen h3{letter-spacing:0}
+#screen-home .qa-card,#screen-home .shipping-choice{border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);min-height:88px}
+.product-card{border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.header-icon{border-color:var(--border);border-radius:14px}
+.bottom-nav{border-top:1px solid var(--border);border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(16,24,40,.08)}
