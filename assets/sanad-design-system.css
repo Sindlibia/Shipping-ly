@@ -929,13 +929,6 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 .fly-ghost{position:fixed;z-index:9999;width:96px;height:96px;object-fit:cover;border-radius:18px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none}
 .cart-bump i{animation:sanadCartBump .5s ease}
 @keyframes sanadCartBump{30%{transform:scale(1.45) rotate(-8deg)}60%{transform:scale(.9) rotate(5deg)}}
-.ship-scene{display:block;width:100%;height:84px;margin:6px 0 2px;overflow:hidden;direction:ltr}
-.ship-scene .plane{animation:sanadPlane 7s linear infinite}
-.ship-scene .boat{animation:sanadBoat 11s linear infinite}
-.ship-scene .bob{animation:sanadBob 2.2s ease-in-out infinite}
-.ship-scene .wave{animation:sanadWave 3s linear infinite}
-.ship-scene .wave.back{animation-duration:5s;opacity:.4}
-.ship-scene .cloud{animation:sanadCloud 16s linear infinite;opacity:.35}
 @keyframes sanadPlane{from{transform:translate(-50px,26px)}50%{transform:translate(180px,6px)}to{transform:translate(420px,20px)}}
 @keyframes sanadBoat{from{transform:translateX(-80px)}to{transform:translateX(380px)}}
 @keyframes sanadBob{50%{transform:translateY(3px) rotate(-2deg)}}
@@ -972,32 +965,30 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 @keyframes sanadRoad{to{stroke-dashoffset:-28}}
 @media (prefers-reduced-motion:reduce){.empty-state>i,.catalog-empty-icon,.motion-cart *,.truck-loader *{animation:none!important}}
 
-.ship-scene{height:96px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.18))}
 .truck-loader{width:180px;height:77px}
 .motion-cart{width:170px;height:125px}
 .truck-loader .speed{animation:sanadSpeed .5s linear infinite}
 @keyframes sanadSpeed{from{transform:translateX(6px);opacity:1}to{transform:translateX(-6px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.truck-loader .speed{animation:none}}
 
-.ship-scene.journey{height:auto;aspect-ratio:360/170}
-.journey .layer{transition:transform .35s ease-out}
-.journey .far{transform:translateX(calc(var(--tilt,0) * -10px))}
-.journey .near{transform:translateX(calc(var(--tilt,0) * 4px))}
-.journey .boat{transform:translate(140px,70px);animation:sanadSail 14s ease-in-out infinite alternate}
-@keyframes sanadSail{from{transform:translate(188px,70px)}to{transform:translate(90px,70px)}}
-.journey .route{animation:sanadRoute 1s linear infinite}
-.journey .cloud.late{animation-delay:-5s}
-.journey .lit{animation:sanadLight 2.4s ease-in-out infinite alternate}
-@keyframes sanadRoute{to{stroke-dashoffset:-20}}
-@keyframes sanadLight{to{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.journey .route,.journey .lit,.journey .boat{animation:none}.journey .flight{display:none}.journey .layer{transform:none}}
-
-.journey .trail path{animation:sanadTrail .5s linear infinite}
-.journey .beacon{animation:sanadBeacon 1.2s steps(1) infinite}
-.journey .beacon.late{animation-delay:-.6s}
-@keyframes sanadTrail{to{stroke-dashoffset:-16}}
-@keyframes sanadBeacon{50%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){.journey .trail path,.journey .beacon{animation:none}}
-
-.journey{touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none}
-.splash-drop{pointer-events:none}
+.trip{background:#fff;color:#1c1f27;border-radius:18px;padding:14px;margin:0 0 14px;box-shadow:0 8px 22px rgba(0,0,0,.16);--at:0;text-align:start}
+.trip-modes{display:flex;gap:8px;background:#f1f3f6;padding:4px;border-radius:14px}
+.trip-mode{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;color:#4b5563;font:inherit;font-weight:800;cursor:pointer}
+.trip-mode[aria-pressed="true"]{background:#c8102e;color:#fff}
+.trip-track{position:relative;height:64px;margin:8px 20px 0;direction:ltr}
+.trip-line{position:absolute;inset:29px 0 auto;height:6px;border-radius:3px;background:#e5e7eb;overflow:hidden}
+.trip-line span{display:block;height:100%;background:#c8102e;transform:scaleX(var(--at));transform-origin:left}
+.trip-dot{position:absolute;top:25px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;border:3px solid #d1d5db;box-sizing:border-box}
+.trip-dot.done{border-color:#c8102e}
+.trip-dot:nth-of-type(1){left:0}.trip-dot:nth-of-type(2){left:33.333%}.trip-dot:nth-of-type(3){left:66.667%}.trip-dot:nth-of-type(4){left:100%}
+.trip-mover{position:absolute;top:10px;left:calc(var(--at) * 100%);width:44px;height:44px;margin-left:-22px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#fff;border-radius:50%;box-shadow:0 4px 14px rgba(200,16,46,.4);border:2px solid #c8102e;box-sizing:border-box;pointer-events:none}
+.trip-range{position:absolute;left:-22px;width:calc(100% + 44px);top:8px;height:48px;margin:0;opacity:0;cursor:grab;touch-action:pan-y;-webkit-appearance:none;appearance:none;background:transparent}
+.trip-range::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:48px}
+.trip-range::-moz-range-thumb{width:44px;height:48px}
+.trip-range:focus-visible~*,.trip-mover:has(~.trip-range:focus-visible){outline:3px solid #1c1f27}
+.trip-ends{display:flex;justify-content:space-between;direction:ltr;font-size:.8rem;font-weight:800}
+.trip-info{display:flex;gap:10px;align-items:center;margin:10px 0;min-height:52px}
+.trip-icon{font-size:30px}
+.trip-info strong{display:block;font-size:.95rem}
+.trip-info small{display:block;color:#4b5563;font-size:.8rem}
+.trip-cta{width:100%;min-height:44px;border:0;border-radius:12px;background:#1c1f27;color:#fff;font:inherit;font-weight:800;cursor:pointer}
