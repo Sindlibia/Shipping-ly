@@ -49,7 +49,7 @@ test('admin notifications show a count only and delete the notice with its recei
 });
 
 test('service worker caches the notification module and uses a bumped cache version', () => {
-  assert.match(sw, /sanad-pwa-v39/);
+  assert.match(sw, /sanad-pwa-v40/);
   assert.match(sw, /notification-core\.mjs/);
   assert.match(sw, /admin-orders-search-core\.mjs/);
   assert.match(sw, /new Request\(url, \{ cache: 'reload' \}\)/);
