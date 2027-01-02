@@ -28,7 +28,7 @@ export async function showGalleryImage(gallery,dots,url,{onZoom}={}){
   const request=++latest, doc=gallery.ownerDocument;
   let image=[...gallery.querySelectorAll('img')].find(item=>item.getAttribute('src')===url||item.src===url);
   const added=!image;
-  if(added){image=doc.createElement('img');image.src=url;image.alt='صورة الخيار المحدد';if(onZoom)image.onclick=()=>onZoom(url)}
+  if(added){image=doc.createElement('img');image.referrerPolicy='no-referrer';image.src=url;image.alt='صورة الخيار المحدد';if(onZoom)image.onclick=()=>onZoom(url)}
   try{await image.decode()}catch(_){if(added||!image.complete||!image.naturalWidth)return false}
   if(request!==latest)return false;
   const wrapper=gallery.parentElement;
