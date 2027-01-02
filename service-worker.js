@@ -18,6 +18,7 @@ const PRECACHE_URLS = [
   new URL('./remittance-calculator-core.mjs', APP_ROOT).href,
   new URL('./shipping-profit-core.mjs', APP_ROOT).href,
   new URL('./sanad-bot-core.mjs', APP_ROOT).href,
+  new URL('./sanad-bot-skills.mjs', APP_ROOT).href,
   new URL('./ui-sound-core.mjs', APP_ROOT).href,
   new URL('./notification-core.mjs', APP_ROOT).href,
   new URL('./order-shipment-tracking-core.mjs', APP_ROOT).href,

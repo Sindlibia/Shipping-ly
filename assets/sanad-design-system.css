@@ -891,3 +891,7 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 .nav-item.active i{animation:sanadPop .4s cubic-bezier(.3,1.6,.5,1)}
 @keyframes sanadPop{50%{transform:scale(1.25) translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.screen.active,.screen.active>*,.screen.active .product-grid>*,.nav-item.active i{animation:none!important}}
+
+.sanad-bot-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;margin:4px 0 10px}
+.sanad-bot-chip{min-height:38px;padding:7px 13px;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--accent);font:inherit;font-size:.78rem;cursor:pointer}
+.sanad-bot-chip:active{transform:scale(.97)}
