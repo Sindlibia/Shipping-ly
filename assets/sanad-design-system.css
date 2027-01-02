@@ -946,3 +946,28 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 .tap-ripple,.tap-spark{position:fixed;z-index:10000;pointer-events:none;border-radius:50%}
 .tap-ripple{width:90px;height:90px;margin:-45px 0 0 -45px;background:radial-gradient(circle,rgba(255,255,255,.7) 0,var(--accent) 45%,transparent 70%)}
 .tap-spark{width:7px;height:7px;margin:-3px 0 0 -3px;background:var(--accent);box-shadow:0 0 6px var(--accent)}
+
+.celebrate{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.celebrate i{position:absolute;left:50%;top:50%;width:9px;height:14px;border-radius:2px}
+.celebrate svg{width:130px;height:130px;fill:#fff;stroke:#16a05a;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 10px 24px rgba(0,0,0,.3));animation:sanadPop .45s cubic-bezier(.2,1.6,.4,1) both,sanadFadeOut .4s 1.5s forwards}
+.celebrate path{fill:none;stroke-dasharray:90;stroke-dashoffset:90;animation:sanadDraw .45s .3s ease forwards}
+@keyframes sanadPop{from{transform:scale(0)}}
+@keyframes sanadDraw{to{stroke-dashoffset:0}}
+@keyframes sanadFadeOut{to{opacity:0;transform:scale(.8)}}
+.empty-state>i:not(.fa-spin),.catalog-empty-icon{display:inline-block;animation:sanadFloat 2.6s ease-in-out infinite}
+@keyframes sanadFloat{50%{transform:translateY(-10px) rotate(-5deg)}}
+.motion-cart{display:block;width:150px;height:110px;margin:0 auto 6px;direction:ltr;overflow:visible}
+.motion-cart .roll{animation:sanadRoll 2.8s ease-in-out infinite}
+.motion-cart .wheel{animation:sanadSpin 1.4s linear infinite;transform-box:fill-box;transform-origin:center}
+.motion-cart .box{animation:sanadDrop 2.8s ease-in infinite}
+.motion-cart .box.two{animation-delay:.35s}
+@keyframes sanadRoll{50%{transform:translateX(12px)}}
+@keyframes sanadSpin{to{transform:rotate(360deg)}}
+@keyframes sanadDrop{0%{transform:translateY(-45px);opacity:0}35%,85%{transform:translateY(0);opacity:1}100%{opacity:0}}
+.truck-loader{display:block;width:150px;height:64px;margin:14px auto 0;direction:ltr}
+.truck-loader .truck{animation:sanadBounce .45s ease-in-out infinite}
+.truck-loader .wheel{animation:sanadSpin .7s linear infinite;transform-box:fill-box;transform-origin:center}
+.truck-loader .road{animation:sanadRoad .6s linear infinite}
+@keyframes sanadBounce{50%{transform:translateY(-2px)}}
+@keyframes sanadRoad{to{stroke-dashoffset:-28}}
+@media (prefers-reduced-motion:reduce){.empty-state>i,.catalog-empty-icon,.motion-cart *,.truck-loader *{animation:none!important}}
