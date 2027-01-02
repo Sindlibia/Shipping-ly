@@ -836,3 +836,23 @@ body.dark-mode #admin-screen .admin-item { background: var(--card-bg); }
   .calc-service-card:active, .product-card:active, .btn-primary:active, .btn-outline:active, .auth-btn:active,
   .nav-item.active i { transform: none; }
 }
+
+/* ===== Screens polish: home, search, product, cart, admin, orders, account ===== */
+.screen{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+#screen-home .shipping-choice,#screen-home .qa-card,#screen-cart .summary-row,.company-info-card,.order-card,.menu-list,.calc-settings-section,.invoice-card{border-color:var(--border)}
+.company-info-card,.order-card,.invoice-card,.calc-settings-section{border-radius:16px;box-shadow:0 2px 10px rgba(23,32,51,.06)}
+.order-card{padding:14px;margin-bottom:14px}
+.order-card .contact-btn{min-height:44px}
+#screen-cart .summary-row{padding-block:9px}
+#screen-cart .empty-state,#screen-orders .empty-state{padding:36px 18px;border:1px dashed var(--border);border-radius:18px}
+#screen-product-details .variant-btn{min-height:44px;border-radius:12px}
+#screen-product-details #detail-price-lyd{font-size:1.9rem;font-weight:800;font-variant-numeric:tabular-nums}
+.screen input[type="search"],.screen .form-control{min-height:46px;text-overflow:ellipsis}
+#admin-products-list>*,#admin-orders-list>*,#order-invoice-list>*{margin-bottom:10px}
+.admin-panel .admin-toolbar{gap:10px;flex-wrap:wrap}
+.admin-panel .calc-grid label>span{display:block;margin-bottom:4px;font-weight:700}
+@media (max-width:480px){#screen-home h1,#screen-home h2{line-height:1.35}}
+/* softer card outlines */
+#screen-home .home-search-hero,#screen-home .shipping-choice,#screen-home .qa-card,#screen-account .company-info-card,.company-info-card,.order-card,#screen-cart .badge{border-color:rgba(23,32,51,.1)!important}
+/* smaller floating buttons so they cover less content */
+.sanad-assistant-fab,a[href*="wa.me"].whatsapp-float,.whatsapp-float{width:44px!important;height:44px!important;min-width:44px}
