@@ -978,3 +978,16 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 .truck-loader .speed{animation:sanadSpeed .5s linear infinite}
 @keyframes sanadSpeed{from{transform:translateX(6px);opacity:1}to{transform:translateX(-6px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.truck-loader .speed{animation:none}}
+
+.ship-scene.journey{height:auto;aspect-ratio:360/170}
+.journey .layer{transition:transform .35s ease-out}
+.journey .far{transform:translateX(calc(var(--tilt,0) * -10px))}
+.journey .near{transform:translateX(calc(var(--tilt,0) * 4px))}
+.journey .boat{transform:translate(140px,70px);animation:sanadSail 14s ease-in-out infinite alternate}
+@keyframes sanadSail{from{transform:translate(188px,70px)}to{transform:translate(90px,70px)}}
+.journey .route{animation:sanadRoute 1s linear infinite}
+.journey .cloud.late{animation-delay:-5s}
+.journey .lit{animation:sanadLight 2.4s ease-in-out infinite alternate}
+@keyframes sanadRoute{to{stroke-dashoffset:-20}}
+@keyframes sanadLight{to{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.journey .route,.journey .lit,.journey .boat{animation:none}.journey .flight{display:none}.journey .layer{transform:none}}
