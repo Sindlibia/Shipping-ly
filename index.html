@@ -2793,8 +2793,10 @@ function get1688FinalPrice(product,quantity=1,variant=null){return storeSellPric
 function storeFixedCNY(){const fixed=state.rateLYD>0&&state.rateCNY>0?storeMarkupFixedLYD/state.rateLYD*state.rateCNY:0;return Number.isFinite(fixed)?fixed:0}
 // China domestic delivery: what the source sent for this product, otherwise the store's estimate from admin settings.
 function sourceDelivery(product){
- const original=product?.originalProduct||{},currency=String(original.deliveryPriceCurrency||product?.deliveryPriceCurrency||'CNY').toUpperCase();
- const sent=['CNY','RMB','¥'].includes(currency)?Number(original.deliveryPrice??product?.deliveryPrice):NaN;
+ const original=product?.originalProduct||{},currency=String(original.deliveryPriceCurrency??product?.deliveryPriceCurrency??'').trim().toUpperCase();
+ // The source puts the converted amount (a number) in deliveryPriceCurrency; deliveryPrice itself is in yuan.
+ const yuan=currency===''||!Number.isNaN(Number(currency))||['CNY','RMB','¥'].includes(currency);
+ const sent=yuan?Number(original.deliveryPrice??product?.deliveryPrice):NaN;
  if(sent>0)return {value:sent,estimated:false};
  return {value:storeDomesticCNY>0?storeDomesticCNY:0,estimated:true};
 }
@@ -2811,7 +2813,7 @@ function sourcePriceText(product,base){
  return lines.join('\n');
 }
 // Cart lines and totals; empty when any line has no confirmed source price.
-function cartSourceText(items){let total=0;for(const item of items){const base=Number(item.sourcePriceCNY),qty=Number(item.qty)||1;if(!(base>0))return '';total+=(base+sourceDelivery(item).value)*qty}if(!total)return '';return `سعر الموقع مع التوصيل الداخلي: ${total.toFixed(2)} يوان${state.rateCNY>0?` • ${(total/state.rateCNY).toFixed(2)} $`:''}`}
+function cartSourceText(items){let total=0;for(const item of items){const base=Number(item.sourcePriceCNY),qty=Number(item.qty)||1;if(!(base>0))return '';const delivery=sourceDelivery(item);total+=base*qty+(delivery.estimated?delivery.value*qty:delivery.value)}if(!total)return '';return `سعر الموقع مع التوصيل الداخلي: ${total.toFixed(2)} يوان${state.rateCNY>0?` • ${(total/state.rateCNY).toFixed(2)} $`:''}`}
 function storeSellPrice(base){const value=numberOrNull(base);return value===null||value<=0?null:value*(1+store1688CommissionPercent/100)+storeDomesticCNY+storeFixedCNY()}
 function applyStorePricingSettings(data){const clamp=(v,max)=>Math.max(0,Math.min(max,Number(v)||0));store1688CommissionPercent=clamp(data?.commissionPercent,100);storeMarkupFixedLYD=clamp(data?.fixedLYD,100000);storeDomesticCNY=clamp(data?.domesticCNY,100000)}
 function reprice1688Cart(){let changed=false;for(const item of cart){const base=get1688BasePrice(item,Number(item.qty)||1,item.skuVariant),price=storeSellPrice(base);if(price===null)continue;item.sourcePriceCNY=base;item.priceCNY=price;item.commissionPercent=store1688CommissionPercent;item.domesticDeliveryCNY=storeDomesticCNY;changed=true}if(changed)persistCart()}
