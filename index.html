@@ -3759,13 +3759,12 @@ const c = $('flash-products');
 if(!c) return;
 c.innerHTML = '';
 state.products.slice(0, 3).forEach(p => {
-const sell = storeSellPrice(p.priceCNY) ?? 0;
-const price = formatCurrency(sell * 0.8);
-const old = formatCurrency(sell);
+const sell = p.store==='1688' ? get1688FinalPrice(p,Math.max(1,numberOrNull(p.minOrderQuantity)||1),null) : storeSellPrice(positiveProductPrice(p.priceCNY));
+const price = sell===null ? 'السعر عند الطلب' : formatCurrency(sell).lyd;
 const card = document.createElement('div');
 card.className = 'flash-product';
 card.onclick = () => openProduct(p);
-card.innerHTML = `<img src="${p.image}"><div class="fp-price">${price.lyd}</div><div class="fp-old">${old.lyd}</div>`;
+card.innerHTML = `<img src="${p.image}"><div class="fp-price">${price}</div>`;
 c.appendChild(card);
 });
 }
