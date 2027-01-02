@@ -942,3 +942,7 @@ main[data-nav="back"] .screen.active{animation-name:sanadSlideBack}
 @keyframes sanadWave{to{transform:translateX(-60px)}}
 @keyframes sanadCloud{from{transform:translateX(380px)}to{transform:translateX(-80px)}}
 @media (prefers-reduced-motion:reduce){.ship-scene *{animation:none!important}.ship-scene .plane{transform:translate(70px,12px)}.ship-scene .boat{transform:translateX(200px)}}
+
+.tap-ripple,.tap-spark{position:fixed;z-index:10000;pointer-events:none;border-radius:50%}
+.tap-ripple{width:90px;height:90px;margin:-45px 0 0 -45px;background:radial-gradient(circle,rgba(255,255,255,.7) 0,var(--accent) 45%,transparent 70%)}
+.tap-spark{width:7px;height:7px;margin:-3px 0 0 -3px;background:var(--accent);box-shadow:0 0 6px var(--accent)}
